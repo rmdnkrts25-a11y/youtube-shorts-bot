@@ -30,3 +30,4 @@ The Emotional Seesaw
 The Approval Trap
 The IKEA Effect
 The Diderot Effect
+Self-Optimization Fatigue
