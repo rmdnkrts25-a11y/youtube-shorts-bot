@@ -348,8 +348,9 @@ STRICT RULES FOR VIRAL RETENTION & HIGH-RPM AUDIENCE:
 2. Immediate Opening Hook (First 8-10 Words): Start IMMEDIATELY with a razor-sharp personal shock or paradox. NO greetings, NO channel intros, NO academic definitions.
 3. Seamless Loop: The VERY LAST clause must grammatically and logically flow straight into the VERY FIRST word so viewers watch a second loop without realizing the video restarted.
 4. Visuals: Provide:
-   - "art_queries": EXACTLY 7 classical fine-art / dramatic painting / marble sculpture search queries (2-4 words, e.g. "Rembrandt dark portrait", "Goya dark painting", "Roman marble bust", "stormy sea oil painting")
-   - "broll_queries": EXACTLY 3 concrete dark physical atmosphere video queries (2-3 words ONLY from physical atmospheric subjects like "rain window night", "candle flame dark", "foggy forest", "dark storm clouds", "clock gears macro", "ocean waves night")
+   - "hook_banner": 2 to 4 UPPERCASE punchy words for the opening 2.2s visual hook (e.g. "STOP BEING TOO NICE", "THE SILENT TRAP")
+   - "art_queries": EXACTLY 9 classical fine-art / dramatic painting / marble sculpture search queries (2-4 words, e.g. "Rembrandt dark portrait", "Goya dark painting", "Roman marble bust", "stormy sea oil painting")
+   - "broll_queries": EXACTLY 5 concrete dark physical atmosphere video queries (2-3 words ONLY from physical atmospheric subjects like "rain window night", "candle flame dark", "foggy forest", "dark storm clouds", "clock gears macro", "ocean waves night")
 5. Keywords: List 10-14 impactful single words that actually appear in the script.
 6. Title Style: Use this style (DO NOT include #shorts in the title; under 58 characters):
    {title_style}
@@ -360,13 +361,14 @@ Return STRICT JSON with this exact schema:
 {{
   "topic": "Short internal topic name",
   "title": "Compelling Shorts title under 58 chars without #shorts",
+  "hook_banner": "THREE WORDS MAX",
   "description": "2-sentence intriguing description without spoilers.",
   "engagement_question": "One sharp reflective question for the comments section.",
   "tags": ["psychology", "dark psychology", "stoicism", "mindset", "human behavior", "shorts"],
   "script": "Full 68-82 word narration script with seamless loop structure.",
   "highlight_words": ["word1", "word2", "word3"],
-  "art_queries": ["Rembrandt dark portrait", "Caspar David Friedrich mist", "Caravaggio shadow painting", "Roman marble bust", "Goya night painting", "Turner storm sea", "philosopher candlelight painting"],
-  "broll_queries": ["rain window night", "candle flame dark", "foggy forest"]
+  "art_queries": ["Rembrandt dark portrait", "Caspar David Friedrich mist", "Caravaggio shadow painting", "Roman marble bust", "Goya night painting", "Turner storm sea", "philosopher candlelight painting", "antique hourglass painting", "solitary shadow figure"],
+  "broll_queries": ["rain window night", "candle flame dark", "foggy forest", "dark storm clouds", "clock gears macro"]
 }}
 """
     res = call_gemini_json(prompt, max_tokens=8192)
@@ -931,8 +933,9 @@ def build_shorts_kinetic_ass(
     output_ass: Path,
     play_res_x: int = 1080,
     play_res_y: int = 1920,
+    hook_banner: str = "",
 ) -> None:
-    """Builds 2-3 word kinetic active-word karaoke .ass captions avoiding Shorts UI overlays."""
+    """Builds Frame-0 HookBanner + 2-3 word kinetic scale-pop karaoke .ass captions avoiding Shorts UI."""
     _ = {re.sub(r"[^a-z]", "", w.lower()) for w in highlight_words if w}
 
     header = f"""[Script Info]
@@ -944,11 +947,23 @@ ScaledBorderAndShadow: yes
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Default,DejaVu Sans,82,&H00FFFFFF,&H0000D7FF,&H00000000,&H90000000,-1,0,0,0,100,100,1,0,1,6,3,5,80,150,380,1
+Style: HookBanner,DejaVu Sans,68,&H0000D7FF,&H00FFFFFF,&H00000000,&HC0000000,-1,0,0,0,100,100,2,0,1,7,3,8,90,140,240,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     lines = [header]
+
+    clean_banner = sanitize_ass_text(hook_banner).upper()
+    if clean_banner:
+        banner_words = clean_banner.split()[:5]
+        lines.append(
+            "Dialogue: 1,0:00:00.00,0:00:02.30,HookBanner,,0,0,0,,"
+            + r"{\fad(0,250)}"
+            + " ".join(banner_words)
+            + "\n"
+        )
+
     i = 0
     n = len(boundaries)
 
@@ -983,7 +998,11 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             tokens = []
             for idx, word_txt in enumerate(clean_words):
                 if idx == active_idx:
-                    tokens.append(r"{\c&H0000D7FF&}" + word_txt + r"{\c&H00FFFFFF&}")
+                    tokens.append(
+                        r"{\fscx112\fscy112\c&H0000D7FF&}"
+                        + word_txt
+                        + r"{\fscx100\fscy100\c&H00FFFFFF&}"
+                    )
                 else:
                     tokens.append(word_txt)
 
@@ -1306,9 +1325,12 @@ def resolve_scene_media(
     scene_idx: int,
     vertical: bool,
     seen_ids: set[str],
+    prefer_broll_override: Optional[bool] = None,
 ) -> Path:
-    """Alternates Classical Fine Art / AI Art (2/3) with dark atmospheric motion B-roll (1/3)."""
-    prefer_broll = scene_idx % 3 == 2
+    """Alternates Classical Fine Art / AI Art with dark atmospheric motion B-roll."""
+    prefer_broll = (
+        prefer_broll_override if prefer_broll_override is not None else (scene_idx % 3 == 2)
+    )
 
     if prefer_broll:
         broll = download_atmospheric_broll(broll_query, scene_idx, vertical, seen_ids)
@@ -1449,8 +1471,10 @@ def compose_cinematic_score_wav(
     output_wav: Path,
     chapter_offsets: Optional[list[float]] = None,
     fade_out_duration: float = 2.0,
+    hook_impact: bool = False,
+    cut_offsets: Optional[list[float]] = None,
 ) -> None:
-    """Synthesizes an original stereo neoclassical dark-ambient score + chapter SFX (100% Content-ID immune)."""
+    """Synthesizes an original stereo neoclassical dark-ambient score + chapter/hook SFX (100% Content-ID immune)."""
     try:
         import numpy as np
     except ImportError:
@@ -1573,8 +1597,39 @@ def compose_cinematic_score_wav(
                 left[s0 : s0 + sfx_len] += boom * 0.26
                 right[s0 : s0 + sfx_len] += boom * 0.26
 
-    # Global fade-in and fade-out
-    fi_n = min(n_samples // 4, int(1.5 * sr))
+    # Frame-0 swipe-stop impact boom for Shorts
+    if hook_impact and n_samples > int(0.7 * sr):
+        imp_len = min(n_samples, int(0.65 * sr))
+        it = np.arange(imp_len, dtype=np.float32) / float(sr)
+        imp_sweep = 42.0 + 68.0 * np.exp(-it * 6.0)
+        imp_boom = (
+            np.sin(2.0 * np.pi * imp_sweep * it)
+            * np.minimum(1.0, it / 0.012)
+            * np.exp(-it * 4.5)
+        )
+        left[:imp_len] += imp_boom * 0.28
+        right[:imp_len] += imp_boom * 0.28
+
+    # Subtle micro-whoosh tick SFX on scene transitions to reset short-form attention
+    if cut_offsets:
+        rng = np.random.default_rng(42)
+        for cut_t in cut_offsets:
+            if cut_t <= 0.4 or cut_t >= duration - 0.5:
+                continue
+            s0 = int(cut_t * sr)
+            w_len = min(n_samples - s0, int(0.16 * sr))
+            if w_len > 200:
+                wt = np.arange(w_len, dtype=np.float32) / float(sr)
+                noise_burst = rng.normal(0.0, 1.0, w_len).astype(np.float32)
+                # Soft resonant tick envelope
+                env_w = np.sin(np.pi * (wt / (w_len / float(sr)))) ** 2
+                tick = (noise_burst * 0.035 + 0.05 * np.sin(2.0 * np.pi * 160.0 * wt)) * env_w
+                left[s0 : s0 + w_len] += tick
+                right[s0 : s0 + w_len] += tick
+
+    # Global fade-in and fade-out (instant start when hook_impact is active)
+    fi_sec = 0.05 if hook_impact else 1.5
+    fi_n = min(n_samples // 4, int(fi_sec * sr))
     if fi_n > 0:
         fi = np.linspace(0.0, 1.0, fi_n, dtype=np.float32)
         left[:fi_n] *= fi
@@ -1856,14 +1911,17 @@ def run_short_pipeline(
     )
 
     ass_path = WORK_DIR / "captions.ass"
+    banner_text = content.get("hook_banner") or content.get("topic") or ""
     build_shorts_kinetic_ass(
-        boundaries, content.get("highlight_words", []), ass_path, 1080, 1920
+        boundaries, content.get("highlight_words", []), ass_path, 1080, 1920,
+        hook_banner=str(banner_text),
     )
 
     art_qs = list(content.get("art_queries", []))
     broll_qs = list(content.get("broll_queries", []))
+    num_scenes = 14
     scene_pairs: list[tuple[str, str]] = []
-    for idx in range(10):
+    for idx in range(num_scenes):
         aq = art_qs[idx % len(art_qs)] if art_qs else FALLBACK_ART_QUERIES[idx % len(FALLBACK_ART_QUERIES)]
         bq = broll_qs[idx % len(broll_qs)] if broll_qs else FALLBACK_BROLL_QUERIES[idx % len(FALLBACK_BROLL_QUERIES)]
         scene_pairs.append((aq, bq))
@@ -1874,8 +1932,15 @@ def run_short_pipeline(
     seen_ids: set[str] = set()
 
     segments = []
+    cut_offsets: list[float] = []
     for idx, (aq, bq) in enumerate(scene_pairs):
-        raw = resolve_scene_media(aq, bq, idx, vertical=True, seen_ids=seen_ids)
+        if idx > 0 and idx % 2 == 1:
+            cut_offsets.append(idx * scene_dur)
+        # Frame 0 and every 3rd cut prefer dark atmospheric motion B-roll to stop swipes immediately
+        raw = resolve_scene_media(
+            aq, bq, idx, vertical=True, seen_ids=seen_ids,
+            prefer_broll_override=(idx % 3 == 0),
+        )
         seg = WORK_DIR / f"seg_{idx}.mp4"
         render_scene_segment(
             raw, scene_dur, seg, 1080, 1920, contrast, saturation,
@@ -1887,7 +1952,10 @@ def run_short_pipeline(
     concat_video_segments(segments, merged_video)
 
     score_wav = WORK_DIR / "score_short.wav"
-    compose_cinematic_score_wav(total_duration, score_wav, fade_out_duration=0.8)
+    compose_cinematic_score_wav(
+        total_duration, score_wav, fade_out_duration=0.6,
+        hook_impact=True, cut_offsets=cut_offsets,
+    )
 
     final_mp4 = WORK_DIR / "final_short.mp4"
     ass_escaped = str(ass_path.resolve()).replace("\\", "/").replace(":", "\\:")
