@@ -151,6 +151,28 @@ VIDEO_HISTORY_FILE = Path("video_history.json")
 WORK_DIR = Path(tempfile.mkdtemp(prefix="mind_paradox_"))
 
 _GEMINI_IMAGE_AVAILABLE: Optional[bool] = None
+_KOKORO_ENGINE_CACHE: dict[tuple[str, str], Any] = {}
+
+
+def clean_spoken_script(raw_text: str) -> str:
+    """Strips markdown, bracketed stage directions, URLs, and non-spoken formatting."""
+    text = re.sub(r"\[[^\]]{1,40}\]", " ", raw_text)
+    text = re.sub(r"\((?:pause|beat|music|sfx|whisper|sigh)[^)]*\)", " ", text, flags=re.IGNORECASE)
+    text = re.sub(r"https?://\S+", " ", text)
+    text = (
+        text.replace("**", "")
+        .replace("##", "")
+        .replace("#", "")
+        .replace("*", "")
+        .replace("_", " ")
+    )
+    # Normalize spaces while preserving paragraph breaks
+    paragraphs = [
+        " ".join(line.split())
+        for line in re.split(r"\n\s*\n", text)
+        if line.strip()
+    ]
+    return "\n\n".join(paragraphs).strip()
 
 
 def load_used_topics() -> list[str]:
@@ -300,13 +322,7 @@ def call_gemini_text(
                 if not candidates:
                     raise ValueError(f"Empty candidates from {model}: {data}")
                 raw_text = candidates[0]["content"]["parts"][0]["text"].strip()
-                cleaned = (
-                    raw_text.replace("**", "")
-                    .replace("##", "")
-                    .replace("#", "")
-                    .replace("*", "")
-                    .strip()
-                )
+                cleaned = clean_spoken_script(raw_text)
                 word_count = len(cleaned.split())
                 if word_count < min_words:
                     raise ValueError(
@@ -371,7 +387,29 @@ Return STRICT JSON with this exact schema:
   "broll_queries": ["rain window night", "candle flame dark", "foggy forest", "dark storm clouds", "clock gears macro"]
 }}
 """
-    res = call_gemini_json(prompt, max_tokens=8192)
+    res: dict[str, Any] = {}
+    for attempt in range(1, 3):
+        res = call_gemini_json(prompt, max_tokens=8192)
+        cleaned_script = clean_spoken_script(str(res.get("script", ""))).replace("\n", " ")
+        words = cleaned_script.split()
+        if len(words) > 95:
+            # Trim cleanly at the last sentence boundary <= 90 words
+            sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", cleaned_script) if s.strip()]
+            kept: list[str] = []
+            count = 0
+            for sent in sentences:
+                sw = len(sent.split())
+                if kept and count + sw > 90:
+                    break
+                kept.append(sent)
+                count += sw
+            cleaned_script = " ".join(kept) if kept else " ".join(words[:85])
+            words = cleaned_script.split()
+        res["script"] = cleaned_script
+        if len(words) >= 45 or attempt == 2:
+            break
+        print(f"[SHORT] Senaryo çok kısa ({len(words)} kelime), yeniden üretiliyor...")
+
     raw_title = res.get("title", "The Quiet Mind Trap")
     res["title"] = (
         re.sub(r"\s*#shorts\b", "", raw_title, flags=re.IGNORECASE).strip()
@@ -525,9 +563,14 @@ Strict Rules:
 
 
 def split_into_goldilocks_chunks(
-    text: str, target_min_words: int = 22, target_max_words: int = 48
+    text: str,
+    target_min_words: int = 22,
+    target_max_words: int = 45,
+    base_pause: float = 0.34,
+    dramatic_pause: float = 0.62,
+    final_pause: float = 0.25,
 ) -> list[tuple[str, float]]:
-    """Splits narration into 100-200 token Goldilocks chunks with natural pause durations."""
+    """Splits narration into 100-200 token Goldilocks chunks with tuned pause durations."""
     paragraphs = [p.strip() for p in re.split(r"\n+", text.strip()) if p.strip()]
     chunks: list[tuple[str, float]] = []
 
@@ -563,7 +606,7 @@ def split_into_goldilocks_chunks(
             sw = sent.split()
             if current_words and len(current_words) + len(sw) > target_max_words:
                 joined = " ".join(current_words)
-                pause = 0.68 if joined.endswith("?") else 0.36
+                pause = dramatic_pause if joined.endswith("?") else base_pause
                 chunks.append((joined, pause))
                 current_words = list(sw)
             else:
@@ -572,13 +615,13 @@ def split_into_goldilocks_chunks(
             if len(current_words) >= target_min_words or s_idx == len(sentences) - 1:
                 joined = " ".join(current_words)
                 is_para_end = s_idx == len(sentences) - 1 and p_idx < len(paragraphs) - 1
-                pause = 0.70 if (joined.endswith("?") or is_para_end) else 0.36
+                pause = dramatic_pause if (joined.endswith("?") or is_para_end) else base_pause
                 chunks.append((joined, pause))
                 current_words = []
 
     if chunks:
         last_txt, _ = chunks[-1]
-        chunks[-1] = (last_txt, 0.25)
+        chunks[-1] = (last_txt, final_pause)
     return chunks
 
 
@@ -588,8 +631,16 @@ def _resolve_kokoro_paths() -> Optional[tuple[Path, Path]]:
         (Path("kokoro-v1.0.onnx"), Path("voices-v1.0.bin")),
     ]
     for model_p, voices_p in candidates:
-        if model_p.exists() and voices_p.exists():
-            return model_p, voices_p
+        try:
+            if (
+                model_p.exists()
+                and voices_p.exists()
+                and model_p.stat().st_size > 50_000_000
+                and voices_p.stat().st_size > 10_000_000
+            ):
+                return model_p, voices_p
+        except OSError:
+            continue
     return None
 
 
@@ -601,22 +652,44 @@ def synthesize_speech_kokoro(
     output_wav: Path,
     is_long: bool,
 ) -> tuple[list[dict[str, Any]], float]:
-    """Generates natural Kokoro-ONNX narration in Goldilocks chunks with zero-drift word timings."""
+    """Generates natural Kokoro-ONNX narration with cached ONNX session and zero-drift word timings."""
     paths = _resolve_kokoro_paths()
     if not paths:
-        raise FileNotFoundError("Kokoro ONNX model/voices files not found in cache.")
+        raise FileNotFoundError("Valid Kokoro ONNX model/voices files not found in cache.")
 
     import numpy as np
     import soundfile as sf
     from kokoro_onnx import Kokoro
 
     model_p, voices_p = paths
-    kokoro = Kokoro(str(model_p), str(voices_p))
+    cache_key = (str(model_p.resolve()), str(voices_p.resolve()))
+    kokoro = _KOKORO_ENGINE_CACHE.get(cache_key)
+    if kokoro is None:
+        kokoro = Kokoro(str(model_p), str(voices_p))
+        _KOKORO_ENGINE_CACHE[cache_key] = kokoro
 
-    min_w, max_w = (22, 48) if is_long else (8, 16)
-    chunks = split_into_goldilocks_chunks(text, target_min_words=min_w, target_max_words=max_w)
+    if is_long:
+        chunks = split_into_goldilocks_chunks(
+            text, target_min_words=22, target_max_words=45,
+            base_pause=0.34, dramatic_pause=0.62, final_pause=0.25,
+        )
+    else:
+        chunks = split_into_goldilocks_chunks(
+            text, target_min_words=14, target_max_words=28,
+            base_pause=0.16, dramatic_pause=0.28, final_pause=0.12,
+        )
     if not chunks:
         raise ValueError("Empty narration text for Kokoro TTS.")
+
+    extra_kwargs: dict[str, Any] = {}
+    try:
+        create_params = inspect.signature(kokoro.create).parameters
+        if "sentence_pause" in create_params:
+            extra_kwargs["sentence_pause"] = 0.20 if is_long else 0.12
+        if "clause_pause" in create_params:
+            extra_kwargs["clause_pause"] = 0.08 if is_long else 0.05
+    except Exception:
+        pass
 
     audio_segments: list[Any] = []
     boundaries: list[dict[str, Any]] = []
@@ -624,7 +697,9 @@ def synthesize_speech_kokoro(
     sample_rate = 24000
 
     for chunk_text, pause_sec in chunks:
-        samples, sr = kokoro.create(chunk_text, voice=voice, speed=speed, lang=lang)
+        samples, sr = kokoro.create(
+            chunk_text, voice=voice, speed=speed, lang=lang, **extra_kwargs
+        )
         sample_rate = int(sr)
         samples_arr = np.asarray(samples, dtype=np.float32)
         chunk_dur = len(samples_arr) / float(sample_rate)
@@ -942,6 +1017,7 @@ def build_shorts_kinetic_ass(
 ScriptType: v4.00+
 PlayResX: {play_res_x}
 PlayResY: {play_res_y}
+WrapStyle: 0
 ScaledBorderAndShadow: yes
 
 [V4+ Styles]
@@ -1025,6 +1101,7 @@ def build_long_documentary_ass(
 ScriptType: v4.00+
 PlayResX: {play_res_x}
 PlayResY: {play_res_y}
+WrapStyle: 0
 ScaledBorderAndShadow: yes
 
 [V4+ Styles]
@@ -1353,7 +1430,7 @@ def resolve_scene_media(
     # Try safe fallback fine-art queries before procedural chiaroscuro canvas
     for fb_idx in range(2):
         fb_q = FALLBACK_ART_QUERIES[(scene_idx + fb_idx) % len(FALLBACK_ART_QUERIES)]
-        fine_fb = download_classical_art_image(fb_q, scene_idx * 10 + fb_idx, seen_ids)
+        fine_fb = download_classical_art_image(fb_q, 1000 + scene_idx * 10 + fb_idx, seen_ids)
         if fine_fb:
             return fine_fb
 
@@ -1942,8 +2019,9 @@ def run_short_pipeline(
             prefer_broll_override=(idx % 3 == 0),
         )
         seg = WORK_DIR / f"seg_{idx}.mp4"
+        seg_dur = scene_dur + (0.18 if idx == len(scene_pairs) - 1 else 0.0)
         render_scene_segment(
-            raw, scene_dur, seg, 1080, 1920, contrast, saturation,
+            raw, seg_dur, seg, 1080, 1920, contrast, saturation,
             scene_index=idx, fps=30, fade_duration=0.0,
         )
         segments.append(seg)
@@ -1953,7 +2031,7 @@ def run_short_pipeline(
 
     score_wav = WORK_DIR / "score_short.wav"
     compose_cinematic_score_wav(
-        total_duration, score_wav, fade_out_duration=0.6,
+        total_duration + 0.35, score_wav, fade_out_duration=0.6,
         hook_impact=True, cut_offsets=cut_offsets,
     )
 
@@ -1961,9 +2039,10 @@ def run_short_pipeline(
     ass_escaped = str(ass_path.resolve()).replace("\\", "/").replace(":", "\\:")
     filter_complex = (
         f"[0:v]ass='{ass_escaped}'[vout];"
-        f"[1:a]volume=1.18,asplit=2[v][v_sc];"
-        f"[2:a][v_sc]sidechaincompress=threshold=0.02:ratio=5:attack=60:release=450[bg];"
-        f"[v][bg]amix=inputs=2:duration=first:dropout_transition=2[aout]"
+        f"[1:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=1.15,asplit=2[v][v_sc];"
+        f"[2:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=1.05[music];"
+        f"[music][v_sc]sidechaincompress=threshold=0.02:ratio=5:attack=60:release=450[bg];"
+        f"[v][bg]amix=inputs=2:duration=first:dropout_transition=2,volume=1.85,alimiter=limit=0.93[aout]"
     )
     cmd = [
         "ffmpeg", "-y",
@@ -1974,6 +2053,7 @@ def run_short_pipeline(
         "-map", "[vout]", "-map", "[aout]",
         "-c:v", "libx264", "-preset", "medium", "-crf", "21",
         "-c:a", "aac", "-b:a", "192k",
+        "-movflags", "+faststart",
         "-shortest",
         str(final_mp4),
     ]
@@ -2051,8 +2131,10 @@ def run_long_pipeline(
             )
             raw = resolve_scene_media(aq, bq, clip_counter, vertical=False, seen_ids=seen_ids)
             seg = WORK_DIR / f"long_seg_{clip_counter}.mp4"
+            is_last_seg = act_idx == len(acts) - 1 and s_i == scenes_per_act - 1
+            seg_dur = per_clip + (0.45 if is_last_seg else 0.0)
             render_scene_segment(
-                raw, per_clip, seg, 1920, 1080, contrast, saturation,
+                raw, seg_dur, seg, 1920, 1080, contrast, saturation,
                 scene_index=clip_counter, fps=24, fade_duration=0.35,
             )
             video_segments.append(seg)
@@ -2081,7 +2163,7 @@ def run_long_pipeline(
     total_duration = get_media_duration(merged_audio_wav)
     score_wav = WORK_DIR / "score_long.wav"
     compose_cinematic_score_wav(
-        total_duration, score_wav, chapter_offsets=chapter_offsets, fade_out_duration=3.5
+        total_duration + 0.45, score_wav, chapter_offsets=chapter_offsets, fade_out_duration=3.5
     )
 
     long_ass_path = WORK_DIR / "long_captions.ass"
@@ -2091,9 +2173,10 @@ def run_long_pipeline(
     final_mp4 = WORK_DIR / "final_long.mp4"
     filter_complex = (
         f"[0:v]ass='{ass_escaped}'[vout];"
-        f"[1:a]volume=1.18,asplit=2[v][v_sc];"
-        f"[2:a][v_sc]sidechaincompress=threshold=0.02:ratio=5:attack=60:release=450[bg];"
-        f"[v][bg]amix=inputs=2:duration=first:dropout_transition=2[aout]"
+        f"[1:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=1.15,asplit=2[v][v_sc];"
+        f"[2:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=1.05[music];"
+        f"[music][v_sc]sidechaincompress=threshold=0.02:ratio=5:attack=60:release=450[bg];"
+        f"[v][bg]amix=inputs=2:duration=first:dropout_transition=2,volume=1.85,alimiter=limit=0.93[aout]"
     )
     cmd = [
         "ffmpeg", "-y",
@@ -2104,6 +2187,7 @@ def run_long_pipeline(
         "-map", "[vout]", "-map", "[aout]",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
         "-c:a", "aac", "-b:a", "192k",
+        "-movflags", "+faststart",
         "-shortest",
         str(final_mp4),
     ]
