@@ -1,0 +1,64 @@
+name: Mind Paradox Daily Video & Documentary
+
+on:
+  schedule:
+    # Shorts: Her gün 16:00 UTC (19:00 TR)
+    - cron: '0 16 * * *'
+    # Long (11 dk Belgesel): Çarşamba ve Pazar 18:00 UTC (21:00 TR)
+    - cron: '0 18 * * 0,3'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Video türü (short veya long)'
+        required: true
+        default: 'short'
+        type: choice
+        options:
+          - short
+          - long
+
+permissions:
+  contents: write
+
+jobs:
+  create-and-upload-video:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu İndir
+        uses: actions/checkout@v4
+
+      - name: Python 3.11 Kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: FFmpeg ve Fontları Kur
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+      - name: Bağımlılıkları Yükle
+        run: pip install -r requirements.txt
+
+      - name: Video Üret ve YouTube Kanalına Yükle
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          MODE: ${{ github.event.inputs.mode || (github.event.schedule == '0 18 * * 0,3' && 'long' || 'short') }}
+        run: python main.py
+
+      - name: İşlenen Konuyu Hafızaya Kaydet
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add used_topics.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "Yeni video konusu eklendi [skip ci]"
+            git pull --rebase origin main
+            git push origin main
+          else
+            echo "Kaydedilecek yeni konu değişikliği yok."
+          fi
