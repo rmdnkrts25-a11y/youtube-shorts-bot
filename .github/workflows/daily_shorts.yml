@@ -2,10 +2,10 @@ name: Mind Paradox Daily Video & Documentary
 
 on:
   schedule:
-    # Shorts: Her gün 16:00 UTC (19:00 TR)
-    - cron: '0 16 * * *'
-    # Long (11 dk Belgesel): Çarşamba ve Pazar 18:00 UTC (21:00 TR)
-    - cron: '0 18 * * 0,3'
+    # Shorts: Her gün 18:00 UTC (21:00 TR / ABD öğleden sonra prime-time)
+    - cron: '0 18 * * *'
+    # Long (10-12 dk Belgesel): Pazar, Salı, Perşembe 19:00 UTC (22:00 TR)
+    - cron: '0 19 * * 0,2,4'
   workflow_dispatch:
     inputs:
       mode:
@@ -16,6 +16,11 @@ on:
         options:
           - short
           - long
+      dry_run:
+        description: 'Test modu (true = YouTube yüklemeden render doğrulaması)'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -44,13 +49,16 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-          MODE: ${{ github.event.inputs.mode || (github.event.schedule == '0 18 * * 0,3' && 'long' || 'short') }}
+          MODE: ${{ github.event.inputs.mode || (github.event.schedule == '0 19 * * 0,2,4' && 'long' || 'short') }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
         run: python main.py
 
       - name: İşlenen Konuyu Hafızaya Kaydet
+        if: ${{ github.event.inputs.dry_run != true }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
