@@ -23,10 +23,10 @@ from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageStat
+from PIL import Image, ImageDraw, ImageEnhance, ImageFont, ImageStat
 
 # ==============================================================================
-# MIND PARADOX DAILY (V3) — 100% Autonomous High-RPM Psychology & Stoic Engine
+# COSMIC PARADOX (V4) — 100% Autonomous $0 NASA 4K Deep Space & Sleep Engine
 # ==============================================================================
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -39,7 +39,8 @@ YOUTUBE_CLIENT_ID = os.environ.get("YOUTUBE_CLIENT_ID", "").strip()
 YOUTUBE_CLIENT_SECRET = os.environ.get("YOUTUBE_CLIENT_SECRET", "").strip()
 YOUTUBE_REFRESH_TOKEN = os.environ.get("YOUTUBE_REFRESH_TOKEN", "").strip()
 
-MODE = (os.environ.get("MODE") or os.environ.get("VIDEO_MODE") or "short").strip().lower()
+_RAW_MODE = (os.environ.get("MODE") or os.environ.get("VIDEO_MODE") or "short").strip().lower()
+MODE = "sleep" if _RAW_MODE == "deep" else _RAW_MODE
 DRY_RUN = os.environ.get("DRY_RUN", "false").strip().lower() in {"1", "true", "yes"}
 
 KOKORO_CACHE_DIR = Path(
@@ -53,102 +54,152 @@ GEMINI_MODELS = [
 
 # Top-graded documentary narrators from Kokoro-82M (free local CPU inference)
 KOKORO_VOICES: list[tuple[str, str]] = [
+    ("bm_george", "en-gb"),
+    ("bm_fable", "en-gb"),
     ("am_michael", "en-us"),
     ("am_fenrir", "en-us"),
+]
+
+KOKORO_SLEEP_VOICES: list[tuple[str, str]] = [
     ("bm_george", "en-gb"),
     ("bm_fable", "en-gb"),
 ]
 
 # Fallback Edge-TTS voices if Kokoro models are unavailable
 EDGE_VOICE_POOL = [
+    "en-GB-RyanNeural",
     "en-US-ChristopherNeural",
     "en-US-GuyNeural",
     "en-US-EricNeural",
-    "en-US-RogerNeural",
 ]
+EDGE_SLEEP_VOICE = "en-GB-RyanNeural"
 
 SHORT_TITLE_STYLES = [
-    "Direct Silent Habit (e.g. 'The Quiet Habit That Weakens Your Mind', 'The 3-Second Trap You Fall Into Daily')",
-    "Contrarian Stoic Paradox (e.g. 'Stop Chasing Respect — Do This Instead', 'The Brutal Truth About Being Too Nice')",
-    "Second-Person Psychological Hook (e.g. 'Your Brain Is Hiding This From You', 'How People Quietly Lose Control Over You')",
-    "Dark Psychology Revelation (e.g. 'The Silent Power Move Nobody Notices', 'This One Mistake Ruins Your Authority')",
+    "Extreme Alien World (e.g. 'The Planet Where It Rains Molten Glass', 'This World Has 1,000 MPH Diamond Winds')",
+    "Scale-Shock Listicle (e.g. '3 Terrifying Space Facts You Wish Were Fake', '3 Objects Bigger Than Entire Galaxies')",
+    "Survival Physics (e.g. 'What Happens 1 Second After Falling Into Jupiter', 'How Long You Survive On Every Planet')",
+    "JWST / Black Hole Discovery (e.g. 'James Webb Found Something That Breaks Physics', 'The Black Hole Too Big To Exist')",
 ]
 
 LONG_TITLE_STYLES = [
-    "Carl Jung / Depth Psychology Authority + Pain Point (e.g. 'Carl Jung — Why You Stay Attached to What Hurts You', 'Carl Jung — The Hidden Cost of Being Too Nice')",
-    "Stoic Emperor / Roman Authority + Wake-Up Call (e.g. 'Marcus Aurelius — Destroy Your Quiet Weakness', 'Seneca — Why Your Mind Never Feels Satisfied')",
-    "Nietzsche / Schopenhauer Paradox + Modern Trap (e.g. 'Nietzsche — Stop Living for People Who Don't See You', 'Schopenhauer — The Brutal Truth About Solitude')",
-    "Machiavelli / Dostoevsky / Camus Dark Insight (e.g. 'Dostoevsky — Why Intelligent People Feel Quietly Lost', 'Epictetus — The One Habit That Keeps You Weak', 'Albert Camus — Why Arriving Never Feels Enough')",
+    "Cosmic Giant / Black Hole Anchor + Mystery (e.g. 'TON 618 — Why This Monster Breaks Physics', 'Sagittarius A* — What Really Lurks At Our Core')",
+    "James Webb / Anomaly Anchor + Shock (e.g. 'James Webb Just Saw A Galaxy That Shouldn't Exist', 'The Boötes Void — Why Is Nothing Inside?')",
+    "Deep-Time / Spacecraft Journey + Emotion (e.g. 'Voyager 1 — What It's Actually Entering Right Now', 'The Last Light Left In A Dying Universe')",
+    "Hostile World / Ocean Moon + Survival (e.g. 'Europa — What Could Be Swimming Under 15 Miles Of Ice', 'Rogue Planets — Trillions Of Worlds Without A Sun')",
 ]
 
-# Distinct documentary archetypes to pass YouTube's July 2025 "Inauthentic Content" Swap-Test
-DOCUMENTARY_ARCHETYPES = [
+SLEEP_TITLE_STYLES = [
+    "Space Documentary to Fall Asleep To — A Calm Journey Beyond {anchor}",
+    "{anchor} — Deep Space Documentary For Sleep (Calming Science)",
+    "1 Hour of Calming Space Facts to Fall Asleep To — Drifting Past {anchor}",
+    "Fall Asleep Traveling Through {anchor} | Soothing Deep Space Journey",
+]
+
+SLEEP_ANCHORS = [
+    "the Edge of the Observable Universe",
+    "the Pillars of Creation and Deep Nebulae",
+    "Saturn's Rings and Frozen Ocean Moons",
+    "the Quiet Void Between Galaxies",
+    "Ancient Light From the First Stars",
+    "the Event Horizon of Supermassive Black Holes",
+    "Rogue Planets Drifting Through Eternal Night",
+    "the Furthest Reaches of the Milky Way",
+]
+
+# 4 distinct editorial archetypes to pass YouTube's Inauthentic Content Swap-Test
+SPACE_ARCHETYPES = [
     {
-        "name": "Jungian Shadow & Unconscious Case Analysis",
+        "name": "Black Hole & Relativistic Physics Deep Dive",
         "direction": (
-            "Frame the documentary as a deep Carl Jung psychological excavation: unconscious shadow patterns, "
-            "projection, repressed emotions, and integration into grounded adult wholeness."
+            "Explore extreme gravity, time dilation, event horizons, and Hawking radiation through vivid "
+            "second-person thought experiments backed by real astrophysical scale and observations."
         ),
     },
     {
-        "name": "Stoic Classical Armor & Philosopher Portrait",
+        "name": "James Webb & Cosmic Anomalies Investigation",
         "direction": (
-            "Anchor the essay in ancient Stoic mastery (Marcus Aurelius, Seneca, Epictetus): contrast modern "
-            "overstimulation and emotional reactivity with austere, unshakeable inner sovereignty."
+            "Frame the episode as an investigative science documentary uncovering puzzling observations from "
+            "JWST, Hubble, and deep-sky surveys—separating proven physics from haunting unanswered questions."
         ),
     },
     {
-        "name": "Dark Psychology & Manipulation Defense Breakdown",
+        "name": "Hostile Exoplanets & Hidden Ocean Moons",
         "direction": (
-            "Examine covert social manipulation, guilt-tripping, silent resentment, or ego traps strictly through "
-            "an educational self-defense and psychological boundary-building lens."
+            "Transport the viewer across real cataloged alien worlds (hot Jupiters, rogue planets, Europa, "
+            "Enceladus, Titan) contrasting brutal atmospheres with fragile pockets of potential habitability."
         ),
     },
     {
-        "name": "Existential Story-Driven Parable",
+        "name": "Deep-Time Cosmic Journey & Scale Perspective",
         "direction": (
-            "Weave an intimate narrative arc (inspired by Pursuit of Wonder and Dostoevsky/Nietzsche): trace an "
-            "everyday modern human dilemma through philosophical paradoxes into a hauntingly clear transformation."
+            "Trace an awe-inspiring voyage across light-years and billions of years—from Earth's quiet shore "
+            "out past the Laniakea supercluster into the vast silence of cosmic expansion."
         ),
     },
 ]
 
-FALLBACK_ART_QUERIES = [
-    "Rembrandt chiaroscuro portrait",
-    "Caravaggio dramatic shadow painting",
-    "Caspar David Friedrich lone wanderer mist",
-    "Francisco Goya dark oil painting",
-    "classical Roman marble bust",
-    "Turner stormy sea night painting",
-    "philosopher candlelight painting",
-    "monochrome etching solitude",
+NASA_FALLBACK_QUERIES = [
+    "nebula",
+    "galaxy",
+    "black hole",
+    "saturn",
+    "jupiter",
+    "supernova",
+    "exoplanet",
+    "hubble",
+    "webb",
+    "mars",
+    "milky way",
+    "star cluster",
 ]
 
 FALLBACK_BROLL_QUERIES = [
-    "rain window night",
-    "dark storm clouds",
-    "candle flame dark",
-    "foggy forest",
-    "ocean waves night",
-    "clock gears macro",
-    "chess pieces dark",
-    "hourglass sand",
-    "smoke dark",
+    "nebula space",
+    "galaxy stars",
+    "planet orbit",
+    "cosmos",
+    "earth space",
+    "solar system",
+    "milky way night",
+    "supernova",
 ]
+
+# Reject non-cinematic NASA assets (pressers, people, diagrams, logos, patches, charts)
+NASA_TEXT_BLACKLIST = {
+    "press", "conference", "briefing", "engineer", "engineers", "technician",
+    "technicians", "cleanroom", "clean room", "logo", "emblem", "patch", "badge",
+    "insignia", "diagram", "chart", "graph", "plot", "infographic", "poster",
+    "illustration chart", "schematic", "blueprint", "annotated", "label", "labels",
+    "labeled", "map", "table", "spectrum", "spectroscopy", "meeting", "audience",
+    "podium", "administrator", "director", "speech", "ceremony", "portrait of",
+    "astronaut poses", "headshot", "selfie", "award", "signing", "panel", "media",
+    "interview", "workshop", "classroom", "students", "kids", "building", "facility",
+    "office", "laboratory", "lab bench", "truck", "hangar", "warehouse", "control room",
+    "launch pad tour", "ribbon", "group photo", "team photo", "staff", "congress",
+    "whiteboard", "slide", "presentation", "pdf", "poster", "flyer", "sticker",
+    "screenshot", "comparison chart", "wavelength", "histogram",
+}
+
+NASA_VIDEO_EXTRA_BLACKLIST = {
+    "interview", "talk", "q&a", "explains", "live", "telecon", "update", "brief",
+    "webinar", "episode", "podcast", "roundtable", "panel", "news", "media",
+    "press", "briefing", "tour", "hangar", "engineer", "astronaut talks",
+    "downlink", "conference", "highlight reel", "mission control", "countdown clock",
+}
 
 BROLL_TAG_BLACKLIST = {
     "happy", "smile", "smiling", "office", "business", "corporate", "meeting",
     "family", "kids", "child", "baby", "beach", "sunny", "summer", "party",
     "dance", "fitness", "workout", "gym", "food", "cooking", "shopping",
     "wedding", "cartoon", "anime", "comedy", "dog", "cat", "cheerful",
-    "bright", "fashion",
+    "fashion", "person", "people", "woman", "man", "girl", "boy",
 }
 
-ROMAN_NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
+ROMAN_NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV"]
 
 USED_TOPICS_FILE = Path("used_topics.txt")
 VIDEO_HISTORY_FILE = Path("video_history.json")
-WORK_DIR = Path(tempfile.mkdtemp(prefix="mind_paradox_"))
+WORK_DIR = Path(tempfile.mkdtemp(prefix="cosmic_paradox_"))
 
 _GEMINI_IMAGE_AVAILABLE: Optional[bool] = None
 _KOKORO_ENGINE_CACHE: dict[tuple[str, str], Any] = {}
@@ -166,7 +217,6 @@ def clean_spoken_script(raw_text: str) -> str:
         .replace("*", "")
         .replace("_", " ")
     )
-    # Normalize spaces while preserving paragraph breaks
     paragraphs = [
         " ".join(line.split())
         for line in re.split(r"\n\s*\n", text)
@@ -206,29 +256,38 @@ def load_video_history() -> list[dict[str, Any]]:
 def save_video_history_entry(entry: dict[str, Any]) -> None:
     history = load_video_history()
     history.append(entry)
-    history = history[-50:]
+    history = history[-60:]
     VIDEO_HISTORY_FILE.write_text(
         json.dumps(history, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
 
 
+def get_space_long_videos(history: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Returns only Space-niche long/sleep videos so legacy psychology videos are never linked."""
+    return [
+        item
+        for item in history
+        if item.get("niche") == "space"
+        and item.get("mode") in {"long", "sleep", "deep"}
+        and item.get("video_id")
+    ]
+
+
 def get_latest_long_video(history: list[dict[str, Any]]) -> Optional[dict[str, Any]]:
-    for item in reversed(history):
-        if item.get("mode") in {"long", "deep"} and item.get("video_id"):
-            return item
-    return None
+    space_longs = get_space_long_videos(history)
+    return space_longs[-1] if space_longs else None
 
 
 def build_book_reference_line(book_reference: str) -> str:
-    clean_book = book_reference.strip() or "Meditations by Marcus Aurelius"
+    clean_book = book_reference.strip() or "Cosmos by Carl Sagan"
     if AMAZON_PARTNER_TAG:
         q = urllib.parse.quote_plus(clean_book)
         return (
-            f"📖 Recommended Reading: {clean_book} — "
+            f"Recommended Reading: {clean_book} — "
             f"https://www.amazon.com/s?k={q}&tag={urllib.parse.quote_plus(AMAZON_PARTNER_TAG)}"
         )
-    return f"📖 Primary Philosophical Reference: {clean_book}"
+    return f"Recommended Astronomy Reading: {clean_book}"
 
 
 def run_ffmpeg(cmd: list[str], label: str) -> None:
@@ -293,7 +352,7 @@ def call_gemini_json(prompt: str, max_tokens: int = 8192) -> dict[str, Any]:
 
 
 def call_gemini_text(
-    prompt: str, min_words: int = 150, max_tokens: int = 8192
+    prompt: str, min_words: int = 180, max_tokens: int = 8192
 ) -> str:
     """Calls Gemini API for plain spoken prose with fallback model and backoff."""
     if not GEMINI_API_KEY:
@@ -349,42 +408,43 @@ def generate_short_content(
     companion_hint = ""
     if companion_long and companion_long.get("topic"):
         companion_hint = (
-            f"\nOPTIONAL COMPANION SYNERGY: The channel's latest full documentary explores "
+            f"\nOPTIONAL COMPANION SYNERGY: The channel's latest full space documentary explores "
             f"'{companion_long['topic']}' (titled '{companion_long.get('title', '')}'). "
-            f"You may craft a sharp, fresh companion psychological hook that complements that theme without repeating any used topic."
+            f"You may pick a crisp, mind-blowing cosmic fact or scale shock that complements that theme without repeating any used topic."
         )
 
     prompt = f"""
-You are an elite viral YouTube Shorts scriptwriter for the English channel "MIND PARADOX DAILY"
-(dark psychology, stoicism, cognitive biases, silent human habits, mental traps for adults 25-54).
+You are an elite viral YouTube Shorts scriptwriter for the English deep-space channel "COSMIC PARADOX"
+(astronomy, black holes, James Webb discoveries, extreme exoplanets, cosmic scale shocks, survival physics for adults 25-54).
 {companion_hint}
 
-STRICT RULES FOR VIRAL RETENTION & HIGH-RPM AUDIENCE:
-1. Length: STRICTLY 68 to 82 words total (targets 25-30 seconds).
-2. Immediate Opening Hook (First 8-10 Words): Start IMMEDIATELY with a razor-sharp personal shock or paradox. NO greetings, NO channel intros, NO academic definitions.
-3. Seamless Loop: The VERY LAST clause must grammatically and logically flow straight into the VERY FIRST word so viewers watch a second loop without realizing the video restarted.
-4. Visuals: Provide:
-   - "hook_banner": 2 to 4 UPPERCASE punchy words for the opening 2.2s visual hook (e.g. "STOP BEING TOO NICE", "THE SILENT TRAP")
-   - "art_queries": EXACTLY 9 classical fine-art / dramatic painting / marble sculpture search queries (2-4 words, e.g. "Rembrandt dark portrait", "Goya dark painting", "Roman marble bust", "stormy sea oil painting")
-   - "broll_queries": EXACTLY 5 concrete dark physical atmosphere video queries (2-3 words ONLY from physical atmospheric subjects like "rain window night", "candle flame dark", "foggy forest", "dark storm clouds", "clock gears macro", "ocean waves night")
-5. Keywords: List 10-14 impactful single words that actually appear in the script.
-6. Title Style: Use this style (DO NOT include #shorts in the title; under 58 characters):
+STRICT RULES FOR VIRAL RETENTION & SUBSCRIBER GROWTH:
+1. Length: STRICTLY 80 to 105 words total (targets 30-40 seconds).
+2. Immediate Frame-0 Hook (First 8-10 Words): Start IMMEDIATELY with a concrete mind-blowing number, alien world, or survival shock. NO greetings, NO "Did you know", NO intros.
+3. Scientific Accuracy: Use real astronomy facts, distances, speeds, temperatures, or real cataloged objects (TON 618, HD 189733b, Europa, Boötes Void, Voyager 1, neutron stars, JWST, Sagittarius A*).
+4. Seamless Loop: The VERY LAST clause must flow smoothly back into the VERY FIRST word so viewers watch a second loop effortlessly.
+5. Visuals (NASA Public-Domain Library uses strict keyword matching — keep queries SHORT, 1-2 concrete words!):
+   - "hook_banner": 2 to 4 UPPERCASE punchy words with a number or shock (e.g. "5,400 MPH GLASS RAIN", "66 BILLION SUNS", "NO ESCAPE POINT")
+   - "nasa_queries": EXACTLY 9 short 1-2 word NASA image search terms (e.g. "black hole", "nebula", "saturn", "jupiter", "supernova", "exoplanet", "galaxy", "hubble", "webb", "mars", "sun", "milky way")
+   - "broll_queries": EXACTLY 5 short 2-word space motion video queries (e.g. "nebula space", "galaxy stars", "planet orbit", "solar system", "earth space")
+6. Keywords: List 10-14 impactful single words that actually appear in the script.
+7. Title Style (DO NOT include #shorts in the title; under 58 characters):
    {title_style}
-7. Plain spoken English ONLY in "script". No markdown, no asterisks, no emojis, no stage directions.
-8. Never repeat these previously used topics: [{recent_ban}]
+8. Plain spoken English ONLY in "script". No markdown, no asterisks, no emojis, no stage directions.
+9. Never repeat these previously used topics: [{recent_ban}]
 
 Return STRICT JSON with this exact schema:
 {{
-  "topic": "Short internal topic name",
-  "title": "Compelling Shorts title under 58 chars without #shorts",
-  "hook_banner": "THREE WORDS MAX",
-  "description": "2-sentence intriguing description without spoilers.",
-  "engagement_question": "One sharp reflective question for the comments section.",
-  "tags": ["psychology", "dark psychology", "stoicism", "mindset", "human behavior", "shorts"],
-  "script": "Full 68-82 word narration script with seamless loop structure.",
+  "topic": "Short internal space topic name",
+  "title": "Compelling space Shorts title under 58 chars without #shorts",
+  "hook_banner": "66 BILLION SUNS",
+  "description": "2-sentence intriguing astronomy summary without spoilers.",
+  "engagement_question": "One sharp cosmic curiosity question for the comments.",
+  "tags": ["space", "astronomy", "universe", "black hole", "cosmos", "shorts", "nasa", "science"],
+  "script": "Full 80-105 word narration script with concrete numbers and seamless loop.",
   "highlight_words": ["word1", "word2", "word3"],
-  "art_queries": ["Rembrandt dark portrait", "Caspar David Friedrich mist", "Caravaggio shadow painting", "Roman marble bust", "Goya night painting", "Turner storm sea", "philosopher candlelight painting", "antique hourglass painting", "solitary shadow figure"],
-  "broll_queries": ["rain window night", "candle flame dark", "foggy forest", "dark storm clouds", "clock gears macro"]
+  "nasa_queries": ["black hole", "webb", "nebula", "supernova", "galaxy", "saturn", "jupiter", "exoplanet", "hubble"],
+  "broll_queries": ["nebula space", "galaxy stars", "planet orbit", "cosmos", "earth space"]
 }}
 """
     res: dict[str, Any] = {}
@@ -392,28 +452,27 @@ Return STRICT JSON with this exact schema:
         res = call_gemini_json(prompt, max_tokens=8192)
         cleaned_script = clean_spoken_script(str(res.get("script", ""))).replace("\n", " ")
         words = cleaned_script.split()
-        if len(words) > 95:
-            # Trim cleanly at the last sentence boundary <= 90 words
+        if len(words) > 118:
             sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", cleaned_script) if s.strip()]
             kept: list[str] = []
             count = 0
             for sent in sentences:
                 sw = len(sent.split())
-                if kept and count + sw > 90:
+                if kept and count + sw > 110:
                     break
                 kept.append(sent)
                 count += sw
-            cleaned_script = " ".join(kept) if kept else " ".join(words[:85])
+            cleaned_script = " ".join(kept) if kept else " ".join(words[:105])
             words = cleaned_script.split()
         res["script"] = cleaned_script
-        if len(words) >= 45 or attempt == 2:
+        if len(words) >= 60 or attempt == 2:
             break
         print(f"[SHORT] Senaryo çok kısa ({len(words)} kelime), yeniden üretiliyor...")
 
-    raw_title = res.get("title", "The Quiet Mind Trap")
+    raw_title = res.get("title", "The Universe Is Hiding Something Massive")
     res["title"] = (
         re.sub(r"\s*#shorts\b", "", raw_title, flags=re.IGNORECASE).strip()
-        or "The Quiet Mind Trap"
+        or "The Universe Is Hiding Something Massive"
     )
     return res
 
@@ -423,153 +482,181 @@ def generate_long_content(
     mode: str = "long",
     history: Optional[list[dict[str, Any]]] = None,
 ) -> dict[str, Any]:
+    is_sleep = mode == "sleep"
     recent_ban = ", ".join(used_topics[-60:]) if used_topics else "None yet"
-    companion_hints = (
-        ", ".join(used_topics[-10:])
-        if used_topics
-        else "emotional exhaustion, mental loops, inner peace"
-    )
+    space_history = get_space_long_videos(history or [])
     recent_titles = [
         str(item.get("title", "")).strip()
-        for item in (history or [])[-5:]
+        for item in space_history[-5:]
         if item.get("title")
     ]
     recent_titles_str = " | ".join(recent_titles) if recent_titles else "None yet"
-    title_style = random.choice(LONG_TITLE_STYLES)
-    archetype = random.choice(DOCUMENTARY_ARCHETYPES)
+    archetype = random.choice(SPACE_ARCHETYPES)
 
-    if mode == "deep":
-        num_acts = 8
-        scenes_per_act = 5
-        words_range = "365 and 420"
-        target_minutes = "21-26"
+    if is_sleep:
+        num_acts = 12
+        scenes_per_act = 3
+        words_range = "420 and 480"
+        min_act_words = 310
+        target_minutes = "42-52"
+        anchor = random.choice(SLEEP_ANCHORS)
+        title_style = random.choice(SLEEP_TITLE_STYLES).format(anchor=anchor)
+        tone_block = (
+            "SLEEP DOCUMENTARY TONE: Unhurried, deeply soothing, poetic, wonder-filled cosmic narration "
+            "designed to help listeners unwind and fall asleep in a dark bedroom. ZERO alarming cliffhangers, "
+            "ZERO sudden shocks, ZERO loud hype. Smooth gentle transitions between ideas."
+        )
     else:
         num_acts = 6
-        scenes_per_act = 6
-        words_range = "345 and 395"
-        target_minutes = "14-17"
+        scenes_per_act = 5
+        words_range = "390 and 450"
+        min_act_words = 280
+        target_minutes = "16-20"
+        title_style = random.choice(LONG_TITLE_STYLES)
+        tone_block = (
+            "PRESTIGE DOCUMENTARY TONE: Awe-inspiring, cinematic, intellectually rigorous space storytelling "
+            "(comparable to Astrum, Kurzgesagt, Melodysheep, and Sea) with clear curiosity loops and vivid cosmic scale."
+        )
 
     total_scenes = num_acts * scenes_per_act
 
     blueprint_prompt = f"""
-You are the lead documentary producer for "MIND PARADOX DAILY", a prestigious English psychology & stoic philosophy channel for adults aged 25-54 (comparable in craft to Einzelganger, Academy of Ideas, and Pursuit of Wonder).
+You are the executive science documentary producer for "COSMIC PARADOX", a prestige English astronomy & deep-space channel for curious adults aged 25-54.
 
-ARCHETYPE FOR THIS EPISODE (follow strictly so every video feels structurally distinct):
-{archetype['name']} — {archetype['direction']}
+FORMAT: {"SPACE DOCUMENTARY FOR SLEEP" if is_sleep else "HIGH-CTR SPACE DOCUMENTARY"}
+EPISODE ARCHETYPE: {archetype['name']} — {archetype['direction']}
+{tone_block}
 
 Previously covered topics (DO NOT repeat): [{recent_ban}]
-Recent channel themes (inspiration for deep companion essays): [{companion_hints}]
-Recent documentary titles (DO NOT repeat the same opening phrase or the exact same philosopher from the most recent title): [{recent_titles_str}]
+Recent space documentary titles (DO NOT repeat the same object or opening words): [{recent_titles_str}]
 
-Select ONE deeply relatable adult psychological struggle (ambition burnout, quiet resentment, emotional exhaustion, self-sabotage, control loops, fear of stillness, social masks) for a {target_minutes} minute documentary.
-
-CRITICAL CTR & RETENTION RULES:
-1. MANDATORY AUTHORITY TITLE (under 62 chars, NO academic jargon): Anchor the title directly to ONE recognizable thinker (Carl Jung, Nietzsche, Marcus Aurelius, Seneca, Schopenhauer, Dostoevsky, Machiavelli, Epictetus, or Albert Camus) paired with a raw modern pain point, following this style: {title_style}. Format like "Thinker — Sharp Emotional Promise". NEVER repeat the opening words of recent titles!
-2. Thumbnail Hook: "thumbnail_text" MUST be 1 to 2 MASSIVE uppercase words (MAX 13 characters total, e.g. "NEVER ENOUGH", "SILENT CAGE", "SHADOW SELF", "LET GO") that COMPLEMENT the title instead of repeating words from it.
-3. Thumbnail Visual: "thumbnail_query" must describe ONE bright, dramatic, high-contrast classical portrait, human face, or marble sculpture (e.g. "Rembrandt dramatic portrait", "Caravaggio portrait", "classical Roman marble bust", "Renaissance portrait face"). Avoid empty dark landscapes!
-4. Book Citation: Include "book_reference" naming ONE classic philosophical/psychological book that genuinely anchors this topic (e.g. "Meditations by Marcus Aurelius", "Man and His Symbols by Carl Jung", "Letters from a Stoic by Seneca").
-5. Exactly {num_acts} Acts: Each act MUST have:
-   - "chapter_title": Compelling chapter title
-   - "focus": Clear narrative purpose
-   - "philosopher_quote": Optional 8-18 word profound quote from a real thinker (or "" if none fits this act; provide quotes on 2-3 key acts, NOT all acts)
-   - "art_queries": {scenes_per_act - 2} classical fine-art / oil painting / marble sculpture queries (e.g. "Caravaggio dramatic painting", "Goya Saturn oil painting", "Caspar David Friedrich sea fog", "Rembrandt philosopher dark")
-   - "broll_queries": 2 concrete dark physical atmosphere motion queries (ONLY from dark physical imagery like "rain window night", "candle flame dark", "dark storm clouds", "foggy forest", "ocean waves night", "clock gears macro")
+CRITICAL PACKAGING & SCIENTIFIC RULES:
+1. Title (under 72 chars): Follow this exact style: {title_style}. Anchor it to real astronomy (TON 618, James Webb, Voyager 1, Boötes Void, Europa, Enceladus, Saturn's Rings, Pillars of Creation, Sagittarius A*, Andromeda, Neutron Stars, Rogue Planets).
+2. Thumbnail Hook: "thumbnail_text" MUST be 1 to 2 MASSIVE uppercase words (MAX 13 characters total, e.g. "BEYOND TIME", "EMPTY VOID", "DEEP SLEEP", "NO ESCAPE", "STAR GRAVEYARD").
+3. Thumbnail Visual: "thumbnail_query" must be a SHORT 1-2 word NASA query that yields a bright, colorful, high-contrast nebula, planet, black hole, or galaxy (e.g. "carina nebula", "webb nebula", "saturn", "jupiter", "supernova", "hubble galaxy").
+4. Book Reference: Include "book_reference" naming ONE classic astronomy/physics book (e.g. "Cosmos by Carl Sagan", "A Brief History of Time by Stephen Hawking", "The Elegant Universe by Brian Greene", "Black Holes and Time Warps by Kip Thorne").
+5. Exactly {num_acts} Acts: Each act MUST include:
+   - "chapter_title": Evocative chapter title (2-6 words)
+   - "focus": Clear scientific & narrative focus for this chapter
+   - "cosmic_fact": Optional 8-18 word awe-inspiring real measurement or astronomy fact (or "" on acts where none is needed; include on 3-4 acts)
+   - "nasa_queries": {scenes_per_act} SHORT 1-2 word NASA public-domain space search terms (e.g. "nebula", "galaxy", "saturn", "jupiter", "mars", "supernova", "exoplanet", "hubble", "webb", "black hole", "milky way", "star cluster")
+   - "broll_queries": 2 short space motion video queries (e.g. "nebula space", "galaxy stars", "planet orbit", "solar system")
    ({scenes_per_act} scenes per act = {total_scenes} total scenes).
 
 Return STRICT JSON with this exact schema:
 {{
-  "topic": "Short internal topic name",
-  "title": "Compelling documentary title under 62 chars",
-  "thumbnail_text": "TWO WORDS MAX",
-  "thumbnail_query": "Rembrandt chiaroscuro dark portrait",
-  "book_reference": "Meditations by Marcus Aurelius",
-  "description_intro": "2-3 compelling sentences explaining the core emotional shift.",
-  "engagement_question": "Deep, personal reflection question for the comments.",
-  "tags": ["psychology documentary", "stoicism", "dark psychology", "carl jung", "self mastery", "philosophy"],
+  "topic": "Short internal space topic name",
+  "title": "Compelling space documentary title",
+  "thumbnail_text": "TWO WORDS",
+  "thumbnail_query": "webb nebula",
+  "book_reference": "Cosmos by Carl Sagan",
+  "description_intro": "2-3 compelling sentences setting the cosmic scale and wonder.",
+  "engagement_question": "One thoughtful space question for the comments.",
+  "tags": ["space documentary", "space for sleep", "deep space", "astronomy", "universe", "nasa", "james webb", "cosmos"],
   "acts": [
     {{
-      "chapter_title": "The Quiet Trap",
-      "focus": "Intimate opening scene + explicit open loop promising what shifts by the end.",
-      "philosopher_quote": "",
-      "art_queries": ["Rembrandt chiaroscuro portrait", "Caspar David Friedrich mist", "classical marble bust", "Goya night painting"],
-      "broll_queries": ["rain window night", "candle flame dark"]
+      "chapter_title": "Leaving the Pale Blue Dot",
+      "focus": "Intimate opening voyage lifting quietly above Earth into interstellar darkness.",
+      "cosmic_fact": "Light from the nearest star takes over four years to reach your eyes.",
+      "nasa_queries": ["earth space", "milky way", "nebula"],
+      "broll_queries": ["earth space", "galaxy stars"]
     }}
   ]
 }}
 """
     blueprint = call_gemini_json(blueprint_prompt, max_tokens=8192)
     acts = blueprint.get("acts", [])
-    if not acts or len(acts) < 4:
-        raise ValueError(f"Gemini long-form blueprint missing sufficient acts: {blueprint}")
+    if not acts or len(acts) < (8 if is_sleep else 4):
+        raise ValueError(f"Gemini space blueprint missing sufficient acts: {len(acts)}")
 
     print(
-        f"[{mode.upper()}] Konu: {blueprint.get('topic')} | Arketip: {archetype['name']} | Başlık: {blueprint.get('title')} ({len(acts)} bölüm)"
+        f"[{mode.upper()}] Konu: {blueprint.get('topic')} | Arketip: {archetype['name']} | "
+        f"Başlık: {blueprint.get('title')} ({len(acts)} bölüm)"
     )
 
     enriched_acts: list[dict[str, Any]] = []
     total_acts = len(acts)
     for idx, act in enumerate(acts):
         ch_title = act.get("chapter_title", f"Part {idx + 1}")
-        ch_focus = act.get("focus", "Deep psychological insight and human behavior.")
-        quote = str(act.get("philosopher_quote", "")).strip()
+        ch_focus = act.get("focus", "Deep-space scientific storytelling.")
+        fact = str(act.get("cosmic_fact", "")).strip()
 
-        if idx == 0:
-            pacing_rule = (
-                "CRITICAL ACT 1 RULE (FIRST 60 SECONDS): Do NOT open with dry definitions or textbook history. "
-                "Drop the viewer straight into an intimate, vivid second-person ('you') daily moment they instantly recognize, "
-                "and open a compelling curiosity loop promising how the final act will rewire this pattern."
-            )
-        elif idx < total_acts - 1:
-            pacing_rule = (
-                "PATTERN-INTERRUPT RE-HOOK RULE: Open this act with a sharp counter-intuitive question or surprising paradox "
-                "so viewers stay hooked past the early drop-off zone. Weave Stoic/Jungian insight or real psychological findings "
-                "into concrete everyday adult life."
-            )
+        if is_sleep:
+            if idx == 0:
+                pacing_rule = (
+                    "OPENING SLEEP CHAPTER RULE: Gently invite the listener to exhale, close their eyes, "
+                    "and leave the noise of the day behind as we drift slowly out past Earth's atmosphere. "
+                    "Maintain a tranquil, rhythmic, soothing bedside-documentary tone."
+                )
+            elif idx < total_acts - 1:
+                pacing_rule = (
+                    "MID-SLEEP CHAPTER RULE: Continue drifting smoothly through real astronomical wonders, "
+                    "exact gentle measurements, star nurseries, and vast silent distances. Zero sudden excitement, "
+                    "no rhetorical shouting, soft meditative sentence cadence."
+                )
+            else:
+                pacing_rule = (
+                    "FINAL SLEEP CHAPTER RULE: Gradually slow the imagery toward pure quiet starlight and "
+                    "peaceful darkness, wishing the listener deep, restful sleep beneath the ancient stars."
+                )
         else:
-            pacing_rule = (
-                "FINAL ACT RULE: Synthesize everything into a practical 3-step Stoic/Jungian mental shift the viewer can apply tonight, "
-                "close with a hauntingly memorable final line, and include one subtle invitation to watch the linked documentary below."
-            )
+            if idx == 0:
+                pacing_rule = (
+                    "CRITICAL ACT 1 RULE (FIRST 60 SECONDS): Open with a staggering cosmic contrast or "
+                    "vivid second-person scale shock—never dry textbook definitions—and plant a clear "
+                    "scientific mystery that resolves in the final act."
+                )
+            elif idx < total_acts - 1:
+                pacing_rule = (
+                    "PATTERN-INTERRUPT RE-HOOK RULE: Open with a surprising observation, paradox, or "
+                    "real measurement that deepens the mystery. Blend rigorous astrophysics with poetic clarity."
+                )
+            else:
+                pacing_rule = (
+                    "FINAL ACT RULE: Bring the cosmic mystery to a breathtaking synthesis, connect it back "
+                    "to human existence, and end with one hauntingly memorable closing image plus a quiet "
+                    "invitation to explore the linked space documentary below."
+                )
 
-        quote_instruction = (
-            f'Include or naturally illuminate this idea in the narration: "{quote}".'
-            if quote
+        fact_instruction = (
+            f'Naturally weave this real scientific fact into the narration: "{fact}".'
+            if fact
             else ""
         )
 
         act_prompt = f"""
-You are narrating Act {idx + 1} of {total_acts} of a {target_minutes} minute YouTube documentary titled "{blueprint.get('title', 'The Quiet Mind Trap')}".
+You are narrating Act {idx + 1} of {total_acts} of a {target_minutes} minute English space documentary titled "{blueprint.get('title', 'Journey Through Deep Space')}".
 Episode Archetype: {archetype['name']}
 
 Current Chapter: {ch_title}
 Chapter Focus: {ch_focus}
 {pacing_rule}
-{quote_instruction}
+{fact_instruction}
 
-Write between {words_range} words of calm, hypnotic, emotionally resonant spoken English narration.
+Write between {words_range} words of rich, accurate, hypnotic spoken English narration.
 Strict Rules:
 - Output ONLY spoken narration paragraphs. NO titles, NO headers, NO "Act 1", NO bullet points, NO stage directions.
 - Plain spoken English ONLY. No asterisks, no markdown, no emojis.
-- Write rhythmic, varied sentences (mix short punchy observations with reflective passages) so neural TTS breathes naturally.
-- Target intelligent adults (25-54).
+- Use natural spoken numbers and smooth sentence rhythm for neural TTS.
+- Do NOT repeat identical phrasing or filler intros from previous chapters.
 """
-        narration = call_gemini_text(act_prompt, min_words=230, max_tokens=8192)
-        art_qs = list(act.get("art_queries", []))
+        narration = call_gemini_text(act_prompt, min_words=min_act_words, max_tokens=8192)
+        nasa_qs = list(act.get("nasa_queries", []))
         broll_qs = list(act.get("broll_queries", []))
         enriched_acts.append(
             {
                 "chapter_title": ch_title,
                 "focus": ch_focus,
-                "philosopher_quote": quote,
+                "cosmic_fact": fact,
                 "narration": narration,
-                "art_queries": art_qs if art_qs else FALLBACK_ART_QUERIES[:4],
+                "nasa_queries": nasa_qs if nasa_qs else NASA_FALLBACK_QUERIES[:scenes_per_act],
                 "broll_queries": broll_qs if broll_qs else FALLBACK_BROLL_QUERIES[:2],
             }
         )
 
     blueprint["acts"] = enriched_acts
     total_words = sum(len(a["narration"].split()) for a in enriched_acts)
-    print(f"[{mode.upper()}] Belgesel senaryosu tamamlandı: Toplam {total_words} kelime.")
+    print(f"[{mode.upper()}] Uzay belgeseli senaryosu tamamlandı: Toplam {total_words} kelime.")
     return blueprint
 
 
@@ -581,7 +668,7 @@ def split_into_goldilocks_chunks(
     dramatic_pause: float = 0.62,
     final_pause: float = 0.25,
 ) -> list[tuple[str, float]]:
-    """Splits narration into 100-200 token Goldilocks chunks with tuned pause durations."""
+    """Splits narration into natural TTS chunks with tuned pause durations."""
     paragraphs = [p.strip() for p in re.split(r"\n+", text.strip()) if p.strip()]
     chunks: list[tuple[str, float]] = []
 
@@ -661,7 +748,7 @@ def synthesize_speech_kokoro(
     lang: str,
     speed: float,
     output_wav: Path,
-    is_long: bool,
+    mode: str,
 ) -> tuple[list[dict[str, Any]], float]:
     """Generates natural Kokoro-ONNX narration with cached ONNX session and zero-drift word timings."""
     paths = _resolve_kokoro_paths()
@@ -679,16 +766,25 @@ def synthesize_speech_kokoro(
         kokoro = Kokoro(str(model_p), str(voices_p))
         _KOKORO_ENGINE_CACHE[cache_key] = kokoro
 
-    if is_long:
+    if mode == "sleep":
+        chunks = split_into_goldilocks_chunks(
+            text, target_min_words=22, target_max_words=44,
+            base_pause=0.52, dramatic_pause=0.95, final_pause=0.80,
+        )
+        sent_p, clause_p = 0.30, 0.14
+    elif mode == "long":
         chunks = split_into_goldilocks_chunks(
             text, target_min_words=22, target_max_words=45,
-            base_pause=0.34, dramatic_pause=0.62, final_pause=0.25,
+            base_pause=0.34, dramatic_pause=0.62, final_pause=0.28,
         )
+        sent_p, clause_p = 0.20, 0.08
     else:
         chunks = split_into_goldilocks_chunks(
             text, target_min_words=14, target_max_words=28,
-            base_pause=0.16, dramatic_pause=0.28, final_pause=0.12,
+            base_pause=0.14, dramatic_pause=0.24, final_pause=0.10,
         )
+        sent_p, clause_p = 0.10, 0.05
+
     if not chunks:
         raise ValueError("Empty narration text for Kokoro TTS.")
 
@@ -696,9 +792,9 @@ def synthesize_speech_kokoro(
     try:
         create_params = inspect.signature(kokoro.create).parameters
         if "sentence_pause" in create_params:
-            extra_kwargs["sentence_pause"] = 0.20 if is_long else 0.12
+            extra_kwargs["sentence_pause"] = sent_p
         if "clause_pause" in create_params:
-            extra_kwargs["clause_pause"] = 0.08 if is_long else 0.05
+            extra_kwargs["clause_pause"] = clause_p
     except Exception:
         pass
 
@@ -869,20 +965,28 @@ def synthesize_narration(
     text: str,
     kokoro_voice: tuple[str, str],
     edge_voice: str,
-    is_long: bool,
+    mode: str,
     output_wav: Path,
 ) -> tuple[list[dict[str, Any]], float]:
-    """Primary: free local Kokoro-ONNX (8.5/10 realism). Fallback: Edge-TTS."""
-    speed = 0.95 if is_long else 1.06
+    """Primary: free local Kokoro-ONNX. Fallback: Edge-TTS."""
+    if mode == "sleep":
+        speed = 0.88
+        edge_rate = "-10%"
+    elif mode == "long":
+        speed = 0.96
+        edge_rate = "-2%"
+    else:
+        speed = 1.07
+        edge_rate = "+8%"
+
     try:
         wb, dur = synthesize_speech_kokoro(
-            text, kokoro_voice[0], kokoro_voice[1], speed, output_wav, is_long
+            text, kokoro_voice[0], kokoro_voice[1], speed, output_wav, mode
         )
         return wb, dur
     except Exception as err:
         print(f"Kokoro-ONNX kullanılamadı ({err}), Edge-TTS yedeğine geçiliyor...")
-        rate = "-2%" if is_long else "+8%"
-        return synthesize_speech_edge_fallback(text, edge_voice, rate, output_wav)
+        return synthesize_speech_edge_fallback(text, edge_voice, edge_rate, output_wav)
 
 
 def get_media_duration(path: Path) -> float:
@@ -900,9 +1004,13 @@ def get_media_duration(path: Path) -> float:
     return float(out)
 
 
-def is_valid_video(path: Path) -> bool:
+def is_valid_video(path: Path, min_duration: float = 1.0) -> bool:
     try:
-        return path.exists() and path.stat().st_size > 20_000 and get_media_duration(path) > 0.5
+        return (
+            path.exists()
+            and path.stat().st_size > 25_000
+            and get_media_duration(path) >= min_duration
+        )
     except Exception:
         return False
 
@@ -918,10 +1026,13 @@ def is_valid_image(path: Path) -> bool:
         return False
 
 
-def is_moody_editorial_image(
-    path: Path, min_width: int = 600, min_luma: float = 0.0
+def is_cosmic_editorial_image(
+    path: Path,
+    min_width: int = 640,
+    min_luma: float = 10.0,
+    max_luma: float = 190.0,
 ) -> bool:
-    """Validates image dimensions and rejects bright white museum borders, washed-out photos, or pitch-black frames."""
+    """Validates cosmic photos and rejects white-background diagrams, tiny icons, or solid black frames."""
     if not is_valid_image(path):
         return False
     try:
@@ -931,11 +1042,10 @@ def is_moody_editorial_image(
             if w < min_width or h < 360:
                 return False
             gray = rgb.convert("L")
-            overall_luma = ImageStat.Stat(gray).mean[0]
-            if overall_luma > 185.0 or overall_luma < min_luma:
+            mean_luma = ImageStat.Stat(gray).mean[0]
+            if mean_luma < min_luma or mean_luma > max_luma:
                 return False
 
-            # Check 6% outer border luminance to catch museum catalog scans on white backgrounds
             bx = max(4, int(w * 0.06))
             by = max(4, int(h * 0.06))
             strips = [
@@ -945,16 +1055,24 @@ def is_moody_editorial_image(
                 gray.crop((w - bx, 0, w, h)),
             ]
             border_luma = sum(ImageStat.Stat(s).mean[0] for s in strips) / 4.0
-            if border_luma > 215.0:
+            if border_luma > 180.0:
                 return False
         return True
     except Exception:
         return False
 
 
-def is_thumbnail_worthy_image(path: Path) -> bool:
-    """Ensures thumbnails have balanced mid-tone visibility (rejects pitch-black canvases)."""
-    return is_moody_editorial_image(path, min_width=600, min_luma=38.0)
+def is_cosmic_thumbnail_image(path: Path) -> bool:
+    """Requires vivid, high-contrast NASA space photography (rejects flat empty starfields)."""
+    if not is_cosmic_editorial_image(path, min_width=640, min_luma=26.0, max_luma=185.0):
+        return False
+    try:
+        with Image.open(path) as img:
+            gray = img.convert("L")
+            stddev = ImageStat.Stat(gray).stddev[0]
+            return stddev >= 26.0
+    except Exception:
+        return False
 
 
 def is_safe_atmospheric_tags(tags_str: str) -> bool:
@@ -966,15 +1084,15 @@ def is_safe_atmospheric_tags(tags_str: str) -> bool:
     return not bool(tokens & BROLL_TAG_BLACKLIST)
 
 
-def is_dark_video_clip(path: Path) -> bool:
-    if not is_valid_video(path):
+def is_dark_space_clip(path: Path, min_duration: float = 1.5) -> bool:
+    if not is_valid_video(path, min_duration=min_duration):
         return False
     sample_jpg = path.with_suffix(".probe.jpg")
     try:
         run_ffmpeg(
             [
                 "ffmpeg", "-y",
-                "-ss", "0.5",
+                "-ss", "0.6",
                 "-i", str(path),
                 "-frames:v", "1",
                 str(sample_jpg),
@@ -985,11 +1103,52 @@ def is_dark_video_clip(path: Path) -> bool:
             return False
         with Image.open(sample_jpg) as img:
             luma = ImageStat.Stat(img.convert("L")).mean[0]
-        return luma <= 158.0
+        return 8.0 <= luma <= 175.0
     except Exception:
         return False
     finally:
         sample_jpg.unlink(missing_ok=True)
+
+
+def normalize_nasa_url(url: str) -> str:
+    """Upgrades NASA asset URLs to HTTPS and safely percent-encodes spaces in paths."""
+    raw = url.strip()
+    if raw.startswith("http://"):
+        raw = "https://" + raw[len("http://"):]
+    parsed = urllib.parse.urlsplit(raw)
+    safe_path = urllib.parse.quote(urllib.parse.unquote(parsed.path), safe="/~._-(),")
+    return urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, safe_path, parsed.query, parsed.fragment))
+
+
+def _nasa_text_is_clean(item: dict[str, Any], extra_blacklist: Optional[set[str]] = None) -> bool:
+    data = (item.get("data") or [{}])[0]
+    parts = [
+        str(data.get("title", "")),
+        str(data.get("description", ""))[:500],
+        " ".join(str(k) for k in (data.get("keywords") or [])),
+    ]
+    blob = " ".join(parts).lower()
+    blacklist = NASA_TEXT_BLACKLIST | (extra_blacklist or set())
+    for term in blacklist:
+        if " " in term:
+            if term in blob:
+                return False
+        elif re.search(rf"\b{re.escape(term)}\b", blob):
+            return False
+    return True
+
+
+def _sanitize_nasa_queries(query: str) -> list[str]:
+    cleaned = re.sub(r"[^a-zA-Z0-9\s-]", " ", query or "").strip()
+    tokens = [t for t in cleaned.split() if len(t) >= 3]
+    candidates: list[str] = []
+    if len(tokens) >= 2:
+        candidates.append(" ".join(tokens[:2]))
+    if tokens:
+        candidates.append(tokens[0])
+        if len(tokens) >= 2 and tokens[1] != tokens[0]:
+            candidates.append(tokens[1])
+    return candidates or ["nebula"]
 
 
 def format_ass_time(seconds: float) -> str:
@@ -1005,8 +1164,11 @@ def format_ass_time(seconds: float) -> str:
 
 def format_timestamp(seconds: float) -> str:
     total = max(0, int(seconds))
-    m = total // 60
+    h = total // 3600
+    m = (total % 3600) // 60
     s = total % 60
+    if h > 0:
+        return f"{h}:{m:02d}:{s:02d}"
     return f"{m:02d}:{s:02d}"
 
 
@@ -1028,7 +1190,7 @@ def build_shorts_kinetic_ass(
     play_res_y: int = 1920,
     hook_banner: str = "",
 ) -> None:
-    """Builds Frame-0 HookBanner + 2-3 word kinetic scale-pop karaoke .ass captions avoiding Shorts UI."""
+    """Builds Frame-0 HookBanner + 2-3 word kinetic gold/cyan scale-pop .ass captions."""
     _ = {re.sub(r"[^a-z]", "", w.lower()) for w in highlight_words if w}
 
     header = f"""[Script Info]
@@ -1040,8 +1202,8 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,DejaVu Sans,82,&H00FFFFFF,&H0000D7FF,&H00000000,&H90000000,-1,0,0,0,100,100,1,0,1,6,3,5,80,150,380,1
-Style: HookBanner,DejaVu Sans,68,&H0000D7FF,&H00FFFFFF,&H00000000,&HC0000000,-1,0,0,0,100,100,2,0,1,7,3,8,90,140,240,1
+Style: Default,DejaVu Sans,82,&H00FFFFFF,&H00F8BD38,&H00000000,&H90000000,-1,0,0,0,100,100,1,0,1,6,3,5,80,150,380,1
+Style: HookBanner,DejaVu Sans,66,&H0015CCFA,&H00FFFFFF,&H00000000,&HC0000000,-1,0,0,0,100,100,2,0,1,7,3,8,90,140,240,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -1052,7 +1214,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     if clean_banner:
         banner_words = clean_banner.split()[:5]
         lines.append(
-            "Dialogue: 1,0:00:00.00,0:00:02.30,HookBanner,,0,0,0,,"
+            "Dialogue: 1,0:00:00.00,0:00:02.40,HookBanner,,0,0,0,,"
             + r"{\fad(0,250)}"
             + " ".join(banner_words)
             + "\n"
@@ -1060,7 +1222,6 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
     i = 0
     n = len(boundaries)
-
     while i < n:
         group = boundaries[i : i + 3]
         if len(group) == 3 and re.search(r"[.,!?;:]$", str(group[1]["text"])):
@@ -1075,7 +1236,6 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         next_group_start = (
             float(boundaries[i]["start"]) if i < n else float(group[-1]["end"]) + 0.08
         )
-
         clean_words = [sanitize_ass_text(str(item["text"])).upper() for item in group]
         clean_words = [w for w in clean_words if w]
         if not clean_words:
@@ -1092,17 +1252,18 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             tokens = []
             for idx, word_txt in enumerate(clean_words):
                 if idx == active_idx:
+                    # Highlight numbers in electric cyan, power words in solar gold (ASS is BGR)
+                    color = r"&H00F8BD38&" if any(c.isdigit() for c in word_txt) else r"&H0015CCFA&"
                     tokens.append(
-                        r"{\fscx112\fscy112\c&H0000D7FF&}"
+                        r"{\fscx112\fscy112\c" + color + "}"
                         + word_txt
                         + r"{\fscx100\fscy100\c&H00FFFFFF&}"
                     )
                 else:
                     tokens.append(word_txt)
 
-            caption_text = " ".join(tokens)
             lines.append(
-                f"Dialogue: 0,{format_ass_time(w_start)},{format_ass_time(w_end)},Default,,0,0,0,,{caption_text}\n"
+                f"Dialogue: 0,{format_ass_time(w_start)},{format_ass_time(w_end)},Default,,0,0,0,,{' '.join(tokens)}\n"
             )
 
     output_ass.write_text("".join(lines), encoding="utf-8")
@@ -1113,8 +1274,19 @@ def build_long_documentary_ass(
     output_ass: Path,
     play_res_x: int = 1920,
     play_res_y: int = 1080,
+    sleep_mode: bool = False,
 ) -> None:
-    """Combines bottom-center LongSub, ChapterCard banners, and centered philosopher QuoteCard overlays."""
+    """Combines LongSub, ChapterCard, and FactCard; uses dimmed low-glare colors in sleep mode."""
+    if sleep_mode:
+        # Soft silver-blue dimmed palette for dark bedrooms (ASS BGR)
+        sub_style = "Style: LongSub,DejaVu Sans,34,&H00BDA89A,&H00D8B89A,&H00000000,&H60000000,0,0,0,0,100,100,0.4,0,1,2,1,2,180,180,48,1"
+        ch_style = "Style: ChapterCard,DejaVu Sans,38,&H00D8B89A,&H00BDA89A,&H00000000,&H70000000,0,0,0,0,100,100,2,0,1,2.5,1,8,140,140,64,1"
+        fact_style = "Style: FactCard,DejaVu Serif,40,&H00C8B8AA,&H00D8B89A,&H00000000,&H80000000,0,-1,0,0,100,100,0.6,0,1,2,1,5,240,240,180,1"
+    else:
+        sub_style = "Style: LongSub,DejaVu Sans,42,&H00F4F6FA,&H00F8BD38,&H00000000,&H80000000,-1,0,0,0,100,100,0.5,0,1,2.5,1.5,2,140,140,52,1"
+        ch_style = "Style: ChapterCard,DejaVu Sans,44,&H00F8BD38,&H00FFFFFF,&H00000000,&H90000000,-1,0,0,0,100,100,2,0,1,3.5,2,8,120,120,68,1"
+        fact_style = "Style: FactCard,DejaVu Serif,46,&H0015CCFA,&H00FFFFFF,&H00000000,&HA0000000,0,-1,0,0,100,100,0.8,0,1,3,2,5,220,220,180,1"
+
     header = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {play_res_x}
@@ -1124,42 +1296,43 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: LongSub,DejaVu Sans,42,&H00F2F4F8,&H0000D7FF,&H00000000,&H80000000,-1,0,0,0,100,100,0.5,0,1,2.5,1.5,2,140,140,52,1
-Style: ChapterCard,DejaVu Sans,44,&H0000D7FF,&H00FFFFFF,&H00000000,&H90000000,-1,0,0,0,100,100,2,0,1,3.5,2,8,120,120,68,1
-Style: QuoteCard,DejaVu Serif,50,&H00EAE6DC,&H0000D7FF,&H00000000,&HA0000000,0,-1,0,0,100,100,1,0,1,3,2,5,220,220,180,1
+{sub_style}
+{ch_style}
+{fact_style}
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     lines = [header]
 
-    for act_idx, (chapter_title, offset, act_dur, boundaries, quote) in enumerate(act_entries):
+    for act_idx, (chapter_title, offset, act_dur, boundaries, cosmic_fact) in enumerate(act_entries):
         roman = ROMAN_NUMERALS[act_idx] if act_idx < len(ROMAN_NUMERALS) else str(act_idx + 1)
         clean_title = sanitize_ass_text(chapter_title).upper()
-        card_start = offset + 0.35
-        card_end = min(offset + act_dur, card_start + 4.3)
+        card_start = offset + (1.0 if sleep_mode else 0.35)
+        card_dur = 5.5 if sleep_mode else 4.3
+        card_end = min(offset + act_dur, card_start + card_dur)
         if card_end > card_start + 0.5:
-            card_text = r"{\fad(450,650)}" + f"PART {roman}  •  {clean_title}"
+            fade = r"{\fad(900,1200)}" if sleep_mode else r"{\fad(450,650)}"
             lines.append(
-                f"Dialogue: 1,{format_ass_time(card_start)},{format_ass_time(card_end)},ChapterCard,,0,0,0,,{card_text}\n"
+                f"Dialogue: 1,{format_ass_time(card_start)},{format_ass_time(card_end)},ChapterCard,,0,0,0,,"
+                f"{fade}PART {roman}  •  {clean_title}\n"
             )
 
-        clean_quote = sanitize_ass_text(quote)
-        if clean_quote and act_dur > 18.0:
-            q_start = offset + min(act_dur * 0.48, max(7.0, act_dur - 8.5))
-            q_end = min(offset + act_dur - 1.0, q_start + 5.8)
-            if q_end > q_start + 1.5:
-                q_display = f'"{clean_quote}"' if not clean_quote.startswith('"') else clean_quote
+        clean_fact = sanitize_ass_text(cosmic_fact)
+        if clean_fact and act_dur > 24.0 and not sleep_mode:
+            f_start = offset + min(act_dur * 0.46, max(8.0, act_dur - 9.0))
+            f_end = min(offset + act_dur - 1.2, f_start + 6.0)
+            if f_end > f_start + 1.5:
                 lines.append(
-                    f"Dialogue: 2,{format_ass_time(q_start)},{format_ass_time(q_end)},QuoteCard,,0,0,0,,"
-                    + r"{\fad(500,600)}"
-                    + f"{q_display}\n"
+                    f"Dialogue: 2,{format_ass_time(f_start)},{format_ass_time(f_end)},FactCard,,0,0,0,,"
+                    + r"{\fad(550,700)}"
+                    + f"{clean_fact}\n"
                 )
 
         i = 0
         n = len(boundaries)
         while i < n:
-            chunk = boundaries[i : i + 8]
+            chunk = boundaries[i : i + 9]
             cut = len(chunk)
             for j in range(3, len(chunk)):
                 if re.search(r"[.!?;:]$", str(chunk[j]["text"])):
@@ -1186,13 +1359,24 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     output_ass.write_text("".join(lines), encoding="utf-8")
 
 
-def _download_file(url: str, dest: Path, timeout: int = 45) -> bool:
-    headers = {"User-Agent": "MindParadoxBot/1.0 (https://github.com/rmdnkrts25-a11y/youtube-shorts-bot)"}
+def _download_file(url: str, dest: Path, timeout: int = 45, max_bytes: int = 45_000_000) -> bool:
+    headers = {"User-Agent": "CosmicParadoxBot/4.0 (https://github.com/rmdnkrts25-a11y/youtube-shorts-bot)"}
     with requests.get(url, headers=headers, stream=True, timeout=timeout) as r:
         r.raise_for_status()
+        cl = r.headers.get("Content-Length")
+        if cl and cl.isdigit() and int(cl) > max_bytes:
+            return False
+        written = 0
         with dest.open("wb") as f:
-            shutil.copyfileobj(r.raw, f)
-    return dest.exists()
+            for chunk in r.iter_content(chunk_size=131_072):
+                if not chunk:
+                    continue
+                written += len(chunk)
+                if written > max_bytes:
+                    dest.unlink(missing_ok=True)
+                    return False
+                f.write(chunk)
+    return dest.exists() and dest.stat().st_size > 0
 
 
 def _extract_gemini_image_bytes(data: dict[str, Any]) -> Optional[bytes]:
@@ -1206,7 +1390,7 @@ def _extract_gemini_image_bytes(data: dict[str, Any]) -> Optional[bytes]:
 
 
 def generate_ai_image_tier1(prompt_text: str, index: int, vertical: bool) -> Optional[Path]:
-    """Tier 1: Optional FAL FLUX Schnell or cached-probe Gemini Image API (zero wasted retries)."""
+    """Tier 1: Optional FAL FLUX Schnell or cached-probe Gemini Image API (zero cost when absent)."""
     global _GEMINI_IMAGE_AVAILABLE
 
     if FAL_KEY:
@@ -1215,7 +1399,7 @@ def generate_ai_image_tier1(prompt_text: str, index: int, vertical: bool) -> Opt
                 "https://fal.run/fal-ai/flux/schnell",
                 headers={"Authorization": f"Key {FAL_KEY}", "Content-Type": "application/json"},
                 json={
-                    "prompt": f"dark chiaroscuro classical oil painting, {prompt_text}, stoic atmosphere, moody shadow, no text",
+                    "prompt": f"ultra detailed deep space NASA astrophotography, {prompt_text}, glowing cosmic nebula, cinematic 8k, no text",
                     "image_size": "portrait_16_9" if vertical else "landscape_16_9",
                     "num_inference_steps": 4,
                 },
@@ -1246,8 +1430,8 @@ def generate_ai_image_tier1(prompt_text: str, index: int, vertical: bool) -> Opt
                         {
                             "type": "text",
                             "text": (
-                                f"Create a {aspect_hint} moody chiaroscuro dark fine-art painting depicting: "
-                                f"{prompt_text}. Deep charcoal shadows, warm muted gold rim lighting, no text or letters."
+                                f"Create a breathtaking {aspect_hint} deep-space astrophotography image depicting: "
+                                f"{prompt_text}. James Webb style luminous nebula, stars, obsidian shadows, no text."
                             ),
                         }
                     ],
@@ -1260,7 +1444,7 @@ def generate_ai_image_tier1(prompt_text: str, index: int, vertical: bool) -> Opt
             resp.raise_for_status()
             img_bytes = _extract_gemini_image_bytes(resp.json())
             if img_bytes:
-                out_p = WORK_DIR / f"gemini_art_{index}.png"
+                out_p = WORK_DIR / f"gemini_space_{index}.png"
                 out_p.write_bytes(img_bytes)
                 if is_valid_image(out_p):
                     _GEMINI_IMAGE_AVAILABLE = True
@@ -1272,74 +1456,121 @@ def generate_ai_image_tier1(prompt_text: str, index: int, vertical: bool) -> Opt
     return None
 
 
-def download_classical_art_image(
+def download_nasa_space_image(
     query: str,
     index: int,
     seen_ids: set[str],
     validator: Optional[Any] = None,
 ) -> Optional[Path]:
-    """Tier 2: Verified $0 CC0 Classical Fine Art from Cleveland Museum of Art & Met v1.1."""
-    check_fn = validator or is_moody_editorial_image
-    # 1. Cleveland Museum of Art Open Access CC0 Paintings
-    try:
-        resp = requests.get(
-            "https://openaccess-api.clevelandart.org/api/artworks/",
-            params={"q": query, "cc0": 1, "has_image": 1, "type": "Painting", "limit": 10},
-            timeout=20,
-        )
-        if resp.ok:
-            items = resp.json().get("data", [])
+    """Tier 2: Free public-domain NASA 4K space photography (images-api.nasa.gov, zero API key)."""
+    check_fn = validator or is_cosmic_editorial_image
+    for q in _sanitize_nasa_queries(query):
+        try:
+            resp = requests.get(
+                "https://images-api.nasa.gov/search",
+                params={"q": q, "media_type": "image", "page_size": 18},
+                timeout=20,
+            )
+            if not resp.ok:
+                continue
+            items = resp.json().get("collection", {}).get("items", [])
+            if not items:
+                continue
             random.shuffle(items)
-            for item in items:
-                aid = f"cma_{item.get('id')}"
-                if aid in seen_ids:
+            for item in items[:12]:
+                data = (item.get("data") or [{}])[0]
+                nasa_id = str(data.get("nasa_id") or "")
+                aid = f"nasa_img_{nasa_id}"
+                if nasa_id and aid in seen_ids:
                     continue
-                img_url = (item.get("images") or {}).get("web", {}).get("url")
-                if img_url:
-                    out_p = WORK_DIR / f"cma_{index}.jpg"
-                    if _download_file(img_url, out_p, timeout=30) and check_fn(out_p):
+                if not _nasa_text_is_clean(item):
+                    continue
+                href = item.get("href", "")
+                if not href:
+                    continue
+                ar = requests.get(normalize_nasa_url(href), timeout=15)
+                if not ar.ok:
+                    continue
+                assets = ar.json()
+                if not isinstance(assets, list):
+                    continue
+                # Prefer ~large.jpg -> ~medium.jpg (avoid massive ~orig.tif files)
+                jpg_large = [u for u in assets if isinstance(u, str) and u.lower().endswith("~large.jpg")]
+                jpg_med = [u for u in assets if isinstance(u, str) and u.lower().endswith("~medium.jpg")]
+                jpg_any = [
+                    u for u in assets
+                    if isinstance(u, str) and u.lower().endswith(".jpg") and "~thumb" not in u.lower()
+                ]
+                chosen_list = jpg_large or jpg_med or jpg_any
+                if not chosen_list:
+                    continue
+                img_url = normalize_nasa_url(chosen_list[0])
+                out_p = WORK_DIR / f"nasa_{index}.jpg"
+                if _download_file(img_url, out_p, timeout=30, max_bytes=20_000_000) and check_fn(out_p):
+                    if nasa_id:
                         seen_ids.add(aid)
-                        return out_p
-    except Exception as err:
-        print(f"CMA CC0 sanat uyarısı ({query}): {err}")
+                    return out_p
+        except Exception as err:
+            print(f"NASA görsel uyarısı ({q}): {err}")
+    return None
 
-    # 2. Metropolitan Museum of Art v1.1 Public Domain Paintings
-    try:
-        resp = requests.get(
-            "https://collectionapi.metmuseum.org/public/collection/v1.1/search",
-            params={"hasImages": "true", "isPublicDomain": "true", "medium": "Paintings", "q": query},
-            timeout=20,
-        )
-        if resp.ok:
-            obj_ids = resp.json().get("objectIDs") or []
-            random.shuffle(obj_ids)
-            for oid in obj_ids[:8]:
-                mid = f"met_{oid}"
-                if mid in seen_ids:
-                    continue
-                obj_r = requests.get(
-                    f"https://collectionapi.metmuseum.org/public/collection/v1/objects/{oid}",
-                    timeout=15,
-                )
-                if not obj_r.ok:
-                    continue
-                obj = obj_r.json()
-                img_url = obj.get("primaryImageSmall") or obj.get("primaryImage")
-                if img_url:
-                    out_p = WORK_DIR / f"met_{index}.jpg"
-                    if _download_file(img_url, out_p, timeout=30) and check_fn(out_p):
-                        seen_ids.add(mid)
-                        return out_p
-    except Exception as err:
-        print(f"Met CC0 sanat uyarısı ({query}): {err}")
 
+def download_nasa_space_video(
+    query: str, index: int, seen_ids: set[str]
+) -> Optional[Path]:
+    """Tier 2 Motion: Real public-domain NASA .mp4 space animations & telescope flythroughs."""
+    for q in _sanitize_nasa_queries(query):
+        try:
+            resp = requests.get(
+                "https://images-api.nasa.gov/search",
+                params={"q": q, "media_type": "video", "page_size": 12},
+                timeout=20,
+            )
+            if not resp.ok:
+                continue
+            items = resp.json().get("collection", {}).get("items", [])
+            if not items:
+                continue
+            random.shuffle(items)
+            for item in items[:6]:
+                data = (item.get("data") or [{}])[0]
+                nasa_id = str(data.get("nasa_id") or "")
+                vid_id = f"nasa_vid_{nasa_id}"
+                if nasa_id and vid_id in seen_ids:
+                    continue
+                if not _nasa_text_is_clean(item, extra_blacklist=NASA_VIDEO_EXTRA_BLACKLIST):
+                    continue
+                href = item.get("href", "")
+                if not href:
+                    continue
+                ar = requests.get(normalize_nasa_url(href), timeout=15)
+                if not ar.ok:
+                    continue
+                assets = ar.json()
+                if not isinstance(assets, list):
+                    continue
+                mp4_med = [u for u in assets if isinstance(u, str) and u.lower().endswith("~medium.mp4")]
+                mp4_small = [u for u in assets if isinstance(u, str) and u.lower().endswith("~small.mp4")]
+                mp4_mob = [u for u in assets if isinstance(u, str) and u.lower().endswith("~mobile.mp4")]
+                chosen = mp4_med or mp4_small or mp4_mob
+                if not chosen:
+                    continue
+                vid_url = normalize_nasa_url(chosen[0])
+                out_p = WORK_DIR / f"nasa_vid_{index}.mp4"
+                if _download_file(vid_url, out_p, timeout=55, max_bytes=40_000_000) and is_dark_space_clip(out_p, min_duration=3.0):
+                    if nasa_id:
+                        seen_ids.add(vid_id)
+                    return out_p
+                out_p.unlink(missing_ok=True)
+        except Exception as err:
+            print(f"NASA video uyarısı ({q}): {err}")
     return None
 
 
 def download_atmospheric_broll(
     query: str, index: int, vertical: bool, seen_ids: set[str]
 ) -> Optional[Path]:
-    """Tier 3: Strictly tag-filtered and luminance-checked dark atmospheric B-roll video."""
+    """Tier 3: Strictly tag-filtered space B-roll video (Pixabay / Pexels fallback)."""
     if PIXABAY_API_KEY:
         try:
             resp = requests.get(
@@ -1360,9 +1591,10 @@ def download_atmospheric_broll(
                     candidate = videos.get("medium") or videos.get("large") or videos.get("small")
                     if candidate and candidate.get("url"):
                         out_p = WORK_DIR / f"broll_{index}.mp4"
-                        if _download_file(candidate["url"], out_p, timeout=60) and is_dark_video_clip(out_p):
+                        if _download_file(candidate["url"], out_p, timeout=55, max_bytes=40_000_000) and is_dark_space_clip(out_p):
                             seen_ids.add(hid)
                             return out_p
+                        out_p.unlink(missing_ok=True)
         except Exception as err:
             print(f"Pixabay B-roll uyarısı ({query}): {err}")
 
@@ -1389,75 +1621,93 @@ def download_atmospheric_broll(
                     ]
                     if mp4s:
                         out_p = WORK_DIR / f"pexels_{index}.mp4"
-                        if _download_file(mp4s[0]["link"], out_p, timeout=60) and is_dark_video_clip(out_p):
+                        if _download_file(mp4s[0]["link"], out_p, timeout=55, max_bytes=40_000_000) and is_dark_space_clip(out_p):
                             seen_ids.add(hid)
                             return out_p
+                        out_p.unlink(missing_ok=True)
         except Exception as err:
             print(f"Pexels B-roll uyarısı ({query}): {err}")
 
     return None
 
 
-def create_fallback_dark_image(index: int, width: int, height: int) -> Path:
-    """Tier 4: Chiaroscuro radial warm-amber spotlight canvas with organic grain."""
-    img = Image.new("RGB", (width, height), (8, 9, 13))
+def create_fallback_cosmic_image(index: int, width: int, height: int) -> Path:
+    """Tier 4: Procedural deep-space indigo/cyan/amber nebula glow with crisp pinpoint stars."""
+    rng = random.Random(1000 + index)
+    img = Image.new("RGB", (width, height), (3, 5, 14))
     draw = ImageDraw.Draw(img)
-    cx, cy = width // 2, int(height * 0.44)
-    max_r = int((width ** 2 + height ** 2) ** 0.5 / 2)
-    steps = 45
-    for s in range(steps, 0, -1):
-        ratio = s / steps
-        r = int(max_r * ratio)
-        glow = max(0.0, (1 - ratio) ** 1.7)
-        red = int(10 + 34 * glow)
-        green = int(10 + 26 * glow)
-        blue = int(14 + 18 * glow)
-        draw.ellipse([(cx - r, cy - r), (cx + r, cy + r)], fill=(red, green, blue))
-    out_path = WORK_DIR / f"fallback_{index}.png"
+
+    # Twin nebula glows (cool cyan-indigo + subtle warm amber)
+    clouds = [
+        (int(width * rng.uniform(0.28, 0.52)), int(height * rng.uniform(0.32, 0.58)), (18, 72, 130)),
+        (int(width * rng.uniform(0.55, 0.78)), int(height * rng.uniform(0.40, 0.68)), (96, 48, 118)),
+        (int(width * rng.uniform(0.35, 0.68)), int(height * rng.uniform(0.38, 0.62)), (140, 78, 28)),
+    ]
+    max_r = int(min(width, height) * 0.62)
+    for cx, cy, (cr, cg, cb) in clouds:
+        for s in range(36, 0, -1):
+            ratio = s / 36.0
+            r = int(max_r * ratio)
+            glow = ((1.0 - ratio) ** 2.2) * 0.45
+            draw.ellipse(
+                [(cx - r, cy - r), (cx + r, cy + r)],
+                fill=(min(255, int(4 + cr * glow)), min(255, int(6 + cg * glow)), min(255, int(14 + cb * glow))),
+            )
+
+    # Crisp pinpoint starfield
+    star_count = int((width * height) / 4800)
+    for _ in range(star_count):
+        sx = rng.randint(0, width - 1)
+        sy = rng.randint(0, height - 1)
+        bright = rng.randint(145, 255)
+        tint = rng.choice([(bright, bright, bright), (bright - 25, bright - 10, bright), (bright, bright - 15, bright - 35)])
+        size = 2 if rng.random() > 0.92 else 1
+        draw.ellipse([(sx, sy), (sx + size, sy + size)], fill=tint)
+
+    out_path = WORK_DIR / f"cosmic_fallback_{index}.png"
     img.save(out_path)
     return out_path
 
 
 def resolve_scene_media(
-    art_query: str,
+    nasa_query: str,
     broll_query: str,
     scene_idx: int,
     vertical: bool,
     seen_ids: set[str],
-    prefer_broll_override: Optional[bool] = None,
+    prefer_motion: bool = False,
 ) -> Path:
-    """Alternates Classical Fine Art / AI Art with dark atmospheric motion B-roll."""
-    prefer_broll = (
-        prefer_broll_override if prefer_broll_override is not None else (scene_idx % 3 == 2)
-    )
-
-    if prefer_broll:
-        broll = download_atmospheric_broll(broll_query, scene_idx, vertical, seen_ids)
-        if broll:
-            return broll
-
-    ai_art = generate_ai_image_tier1(art_query, scene_idx, vertical)
+    """Fetches NASA 4K photography & real space animations with stock B-roll & procedural nebula fallbacks."""
+    ai_art = generate_ai_image_tier1(nasa_query, scene_idx, vertical)
     if ai_art:
         return ai_art
 
-    fine_art = download_classical_art_image(art_query, scene_idx, seen_ids)
-    if fine_art:
-        return fine_art
-
-    if not prefer_broll:
+    if prefer_motion:
+        nasa_vid = download_nasa_space_video(nasa_query, scene_idx, seen_ids)
+        if nasa_vid:
+            return nasa_vid
         broll = download_atmospheric_broll(broll_query, scene_idx, vertical, seen_ids)
         if broll:
             return broll
 
-    # Try safe fallback fine-art queries before procedural chiaroscuro canvas
-    for fb_idx in range(2):
-        fb_q = FALLBACK_ART_QUERIES[(scene_idx + fb_idx) % len(FALLBACK_ART_QUERIES)]
-        fine_fb = download_classical_art_image(fb_q, 1000 + scene_idx * 10 + fb_idx, seen_ids)
-        if fine_fb:
-            return fine_fb
+    nasa_img = download_nasa_space_image(nasa_query, scene_idx, seen_ids)
+    if nasa_img:
+        return nasa_img
+
+    # Rotate clean NASA fallback keywords before falling back to stock or procedural nebula
+    for fb_i in range(2):
+        fb_q = NASA_FALLBACK_QUERIES[(scene_idx + fb_i) % len(NASA_FALLBACK_QUERIES)]
+        fb_img = download_nasa_space_image(fb_q, 2000 + scene_idx * 10 + fb_i, seen_ids)
+        if fb_img:
+            return fb_img
+
+    if not prefer_motion:
+        broll = download_atmospheric_broll(broll_query, scene_idx, vertical, seen_ids)
+        if broll:
+            return broll
 
     w, h = (1080, 1920) if vertical else (1920, 1080)
-    return create_fallback_dark_image(scene_idx, w, h)
+    return create_fallback_cosmic_image(scene_idx, w, h)
 
 
 def _fit_cover_image(img: Image.Image, target_w: int, target_h: int) -> Image.Image:
@@ -1487,18 +1737,17 @@ def _prepare_overscan_image(media_path: Path, width: int, height: int) -> Path:
 def camera_crop_expression(
     width: int, height: int, duration: float, scene_index: int
 ) -> tuple[str, str]:
-    """Returns linear, wobble-free Ken Burns crop X/Y expressions rotating across 5 glides."""
+    """Returns smooth linear, wobble-free Ken Burns crop X/Y expressions rotating across 5 glides."""
     d = max(0.5, duration)
     mode = scene_index % 5
-    if mode == 0:  # Slow push left-to-right
+    if mode == 0:
         return (f"(iw-{width})*(t/{d:.3f})", f"(ih-{height})/2")
-    if mode == 1:  # Slow push right-to-left
+    if mode == 1:
         return (f"(iw-{width})*(1-t/{d:.3f})", f"(ih-{height})/2")
-    if mode == 2:  # Slow tilt top-to-bottom
+    if mode == 2:
         return (f"(iw-{width})/2", f"(ih-{height})*(t/{d:.3f})")
-    if mode == 3:  # Slow reveal bottom-to-top
+    if mode == 3:
         return (f"(iw-{width})/2", f"(ih-{height})*(1-t/{d:.3f})")
-    # Diagonal drift
     return (f"(iw-{width})*(t/{d:.3f})", f"(ih-{height})*(t/{d:.3f})")
 
 
@@ -1513,9 +1762,11 @@ def render_scene_segment(
     scene_index: int,
     fps: int = 24,
     fade_duration: float = 0.0,
-    brightness: float = -0.05,
+    brightness: float = 0.0,
+    preset: str = "veryfast",
+    crf: int = 21,
 ) -> None:
-    """Renders normalized scene with 5-mode linear Ken Burns glides and subtle 35mm cinema grain."""
+    """Renders normalized space scene with smooth linear Ken Burns glides and vivid cosmic grading."""
     is_image = media_path.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}
     fade_filters = ""
     if fade_duration > 0.0 and duration > fade_duration * 2.2:
@@ -1531,8 +1782,7 @@ def render_scene_segment(
         vf = (
             f"crop={width}:{height}:'{x_expr}':'{y_expr}',"
             f"eq=contrast={contrast:.2f}:brightness={brightness:.2f}:saturation={saturation:.2f},"
-            f"noise=alls=4:allf=t+u,"
-            f"vignette=PI/4{fade_filters},fps={fps},format=yuv420p"
+            f"vignette=PI/4.5{fade_filters},fps={fps},format=yuv420p"
         )
         cmd = [
             "ffmpeg", "-y",
@@ -1541,7 +1791,7 @@ def render_scene_segment(
             "-t", f"{duration:.3f}",
             "-vf", vf,
             "-r", str(fps),
-            "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-an",
+            "-c:v", "libx264", "-preset", preset, "-crf", str(crf), "-an",
             str(output_mp4),
         ]
     else:
@@ -1549,8 +1799,7 @@ def render_scene_segment(
             f"scale={width}:{height}:force_original_aspect_ratio=increase,"
             f"crop={width}:{height},"
             f"eq=contrast={contrast:.2f}:brightness={brightness:.2f}:saturation={saturation:.2f},"
-            f"noise=alls=3:allf=t+u,"
-            f"vignette=PI/4{fade_filters},fps={fps},format=yuv420p"
+            f"vignette=PI/4.5{fade_filters},fps={fps},format=yuv420p"
         )
         cmd = [
             "ffmpeg", "-y",
@@ -1559,234 +1808,264 @@ def render_scene_segment(
             "-t", f"{duration:.3f}",
             "-vf", vf,
             "-r", str(fps),
-            "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-an",
+            "-c:v", "libx264", "-preset", preset, "-crf", str(crf), "-an",
             str(output_mp4),
         ]
 
     run_ffmpeg(cmd, f"render_scene_{output_mp4.name}")
 
 
-def compose_cinematic_score_wav(
+def compose_cosmic_ambient_wav(
     duration: float,
     output_wav: Path,
     chapter_offsets: Optional[list[float]] = None,
-    fade_out_duration: float = 2.0,
+    fade_out_duration: float = 2.5,
     hook_impact: bool = False,
     cut_offsets: Optional[list[float]] = None,
+    sleep_mode: bool = False,
 ) -> None:
-    """Synthesizes an original stereo neoclassical dark-ambient score + chapter/hook SFX (100% Content-ID immune)."""
+    """Streams memory-safe 60s chunks of original stereo cosmic ambience / brown noise (<50 MB RAM)."""
     try:
         import numpy as np
     except ImportError:
-        # Pure FFmpeg fallback if numpy unavailable
-        base_f = random.uniform(55.0, 66.0)
+        base_f = random.uniform(52.0, 62.0)
         fade_st = max(0.0, duration - fade_out_duration)
         expr = (
             f"(0.12*sin(2*PI*{base_f:.2f}*t)+0.08*sin(2*PI*{base_f*1.5:.2f}*t))"
-            f"*(0.85+0.15*sin(2*PI*0.07*t))"
+            f"*(0.86+0.14*sin(2*PI*0.05*t))"
         )
         run_ffmpeg(
             [
                 "ffmpeg", "-y", "-f", "lavfi",
                 "-i", f"aevalsrc='{expr}':s=44100:c=stereo:d={duration:.2f}",
-                "-af", f"lowpass=f=240,afade=t=in:st=0:d=1.5,afade=t=out:st={fade_st:.2f}:d={fade_out_duration:.2f},volume=0.07",
+                "-af", f"lowpass=f=220,afade=t=in:st=0:d=2.0,afade=t=out:st={fade_st:.2f}:d={fade_out_duration:.2f},volume=0.08",
                 "-t", f"{duration:.2f}",
                 str(output_wav),
             ],
-            "compose_score_fallback",
+            "compose_cosmic_fallback",
         )
         return
 
     sr = 44100
-    n_samples = max(sr, int(round(duration * sr)))
-    t = np.arange(n_samples, dtype=np.float32) / float(sr)
+    total_samples = max(sr, int(round(duration * sr)))
+    chunk_samples = sr * 60  # 60-second streaming chunks keep RAM under ~50 MB even for 60-min sleep audio
+    rng = np.random.default_rng(2026)
 
-    # Minor neoclassical progressions (frequencies in Hz)
-    progressions = [
-        [(146.83, 174.61, 220.00), (116.54, 146.83, 174.61), (98.00, 116.54, 146.83), (110.00, 146.83, 164.81)],  # Dm
-        [(130.81, 155.56, 196.00), (103.83, 130.81, 155.56), (116.54, 146.83, 174.61), (98.00, 123.47, 146.83)],  # Cm
-        [(110.00, 130.81, 164.81), (87.31, 110.00, 130.81), (98.00, 123.47, 146.83), (82.41, 110.00, 123.47)],    # Am
-        [(123.47, 146.83, 185.00), (98.00, 123.47, 146.83), (110.00, 138.59, 164.81), (92.50, 116.54, 138.59)],   # Bm
-    ]
+    if sleep_mode:
+        # Warm meditative drone chords (A2/E2/B2 space-sleep voicing)
+        progressions = [
+            [(110.00, 164.81, 246.94), (87.31, 130.81, 196.00), (98.00, 146.83, 220.00), (82.41, 123.47, 164.81)],
+            [(98.00, 146.83, 220.00), (110.00, 164.81, 220.00), (73.42, 110.00, 164.81), (82.41, 123.47, 196.00)],
+        ]
+        chord_len = 24.0
+    else:
+        # Interstellar expansive minor/sus pad progressions
+        progressions = [
+            [(146.83, 220.00, 261.63), (116.54, 174.61, 220.00), (130.81, 196.00, 261.63), (110.00, 164.81, 220.00)],
+            [(130.81, 196.00, 233.08), (103.83, 155.56, 207.65), (116.54, 174.61, 233.08), (98.00, 146.83, 196.00)],
+            [(110.00, 164.81, 196.00), (87.31, 130.81, 174.61), (98.00, 146.83, 220.00), (82.41, 123.47, 164.81)],
+        ]
+        chord_len = 16.0
+
     prog = random.choice(progressions)
-    chord_len = 15.0
-    fade_len = 2.5
+    fade_in_sec = 0.05 if hook_impact else (3.0 if sleep_mode else 1.5)
+    fade_in_n = min(total_samples // 4, int(fade_in_sec * sr))
+    fade_out_n = min(total_samples // 3, int(fade_out_duration * sr))
 
-    pad_l = np.zeros(n_samples, dtype=np.float32)
-    pad_r = np.zeros(n_samples, dtype=np.float32)
+    # Persistent leaky-integrator brown-noise state for sleep mode
+    bn_state_l = 0.0
+    bn_state_r = 0.0
 
-    num_chords = int(math.ceil(duration / chord_len)) + 1
-    for c_idx in range(num_chords):
-        c_start_s = c_idx * chord_len
-        c_end_s = min(duration, c_start_s + chord_len + fade_len)
-        s0 = max(0, int(c_start_s * sr))
-        s1 = min(n_samples, int(c_end_s * sr))
-        if s1 <= s0:
-            continue
-        seg_t = t[s0:s1] - c_start_s
-        seg_dur = (s1 - s0) / float(sr)
-
-        env = np.ones_like(seg_t)
-        fade_n = min(int(fade_len * sr), len(env) // 2)
-        if fade_n > 0:
-            env[:fade_n] = np.linspace(0.0, 1.0, fade_n, dtype=np.float32)
-            env[-fade_n:] = np.linspace(1.0, 0.0, fade_n, dtype=np.float32)
-
-        f1, f2, f3 = prog[c_idx % len(prog)]
-        # Warm cello/string pad with gentle stereo chorus detune
-        w_l = (
-            0.40 * np.sin(2.0 * np.pi * (f1 * 0.5) * seg_t)
-            + 0.25 * np.sin(2.0 * np.pi * f1 * seg_t)
-            + 0.20 * np.sin(2.0 * np.pi * (f2 * 1.002) * seg_t)
-            + 0.15 * np.sin(2.0 * np.pi * (f3 * 0.998) * seg_t)
-        )
-        w_r = (
-            0.40 * np.sin(2.0 * np.pi * (f1 * 0.501) * seg_t)
-            + 0.25 * np.sin(2.0 * np.pi * (f1 * 0.999) * seg_t)
-            + 0.20 * np.sin(2.0 * np.pi * (f2 * 0.998) * seg_t)
-            + 0.15 * np.sin(2.0 * np.pi * (f3 * 1.002) * seg_t)
-        )
-        lfo = 0.85 + 0.15 * np.sin(2.0 * np.pi * 0.09 * seg_t)
-        pad_l[s0:s1] += w_l * env * lfo * 0.16
-        pad_r[s0:s1] += w_r * env * lfo * 0.16
-
-    # Sparse felt-piano minor notes every ~4.0 seconds
-    piano_l = np.zeros(n_samples, dtype=np.float32)
-    piano_r = np.zeros(n_samples, dtype=np.float32)
-    step_s = 4.0
-    note_t = 1.2
-    while note_t < duration - 2.0:
-        chord = prog[int(note_t // chord_len) % len(prog)]
-        freq = random.choice(chord) * random.choice([1.0, 2.0])
-        s0 = int(note_t * sr)
-        n_dur = min(n_samples - s0, int(3.4 * sr))
-        if n_dur > 200:
-            nt = np.arange(n_dur, dtype=np.float32) / float(sr)
-            attack = np.minimum(1.0, nt / 0.025)
-            decay = np.exp(-nt * 1.65)
-            tone = (
-                0.75 * np.sin(2.0 * np.pi * freq * nt)
-                + 0.20 * np.sin(2.0 * np.pi * (freq * 2.0) * nt)
-            ) * attack * decay * 0.11
-            pan = random.uniform(0.35, 0.65)
-            piano_l[s0 : s0 + n_dur] += tone * (1.0 - pan * 0.3)
-            piano_r[s0 : s0 + n_dur] += tone * (0.7 + pan * 0.3)
-        note_t += step_s + random.uniform(-0.4, 0.7)
-
-    # Subtle 0.42s stereo echo on felt piano
-    delay_n = int(0.42 * sr)
-    if n_samples > delay_n:
-        piano_l[delay_n:] += piano_r[:-delay_n] * 0.32
-        piano_r[delay_n:] += piano_l[:-delay_n] * 0.32
-
-    left = pad_l + piano_l
-    right = pad_r + piano_r
-
-    # Chapter transition sub-boom & airy swell SFX
-    if chapter_offsets:
-        for ch_t in chapter_offsets:
-            if ch_t <= 0.1 or ch_t >= duration - 1.5:
-                continue
-            s0 = int(ch_t * sr)
-            sfx_len = min(n_samples - s0, int(1.8 * sr))
-            if sfx_len > 500:
-                st = np.arange(sfx_len, dtype=np.float32) / float(sr)
-                # Smooth descending sub-boom (78 Hz -> 38 Hz)
-                freq_sweep = 38.0 + 40.0 * np.exp(-st * 3.5)
-                boom = np.sin(2.0 * np.pi * freq_sweep * st) * np.minimum(1.0, st / 0.04) * np.exp(-st * 2.4)
-                left[s0 : s0 + sfx_len] += boom * 0.26
-                right[s0 : s0 + sfx_len] += boom * 0.26
-
-    # Frame-0 swipe-stop impact boom for Shorts
-    if hook_impact and n_samples > int(0.7 * sr):
-        imp_len = min(n_samples, int(0.65 * sr))
-        it = np.arange(imp_len, dtype=np.float32) / float(sr)
-        imp_sweep = 42.0 + 68.0 * np.exp(-it * 6.0)
-        imp_boom = (
-            np.sin(2.0 * np.pi * imp_sweep * it)
-            * np.minimum(1.0, it / 0.012)
-            * np.exp(-it * 4.5)
-        )
-        left[:imp_len] += imp_boom * 0.28
-        right[:imp_len] += imp_boom * 0.28
-
-    # Subtle micro-whoosh tick SFX on scene transitions to reset short-form attention
-    if cut_offsets:
-        rng = np.random.default_rng(42)
-        for cut_t in cut_offsets:
-            if cut_t <= 0.4 or cut_t >= duration - 0.5:
-                continue
-            s0 = int(cut_t * sr)
-            w_len = min(n_samples - s0, int(0.16 * sr))
-            if w_len > 200:
-                wt = np.arange(w_len, dtype=np.float32) / float(sr)
-                noise_burst = rng.normal(0.0, 1.0, w_len).astype(np.float32)
-                # Soft resonant tick envelope
-                env_w = np.sin(np.pi * (wt / (w_len / float(sr)))) ** 2
-                tick = (noise_burst * 0.035 + 0.05 * np.sin(2.0 * np.pi * 160.0 * wt)) * env_w
-                left[s0 : s0 + w_len] += tick
-                right[s0 : s0 + w_len] += tick
-
-    # Global fade-in and fade-out (instant start when hook_impact is active)
-    fi_sec = 0.05 if hook_impact else 1.5
-    fi_n = min(n_samples // 4, int(fi_sec * sr))
-    if fi_n > 0:
-        fi = np.linspace(0.0, 1.0, fi_n, dtype=np.float32)
-        left[:fi_n] *= fi
-        right[:fi_n] *= fi
-
-    fo_n = min(n_samples // 3, int(fade_out_duration * sr))
-    if fo_n > 0:
-        fo = np.linspace(1.0, 0.0, fo_n, dtype=np.float32)
-        left[-fo_n:] *= fo
-        right[-fo_n:] *= fo
-
-    stereo = np.stack([np.clip(left, -0.95, 0.95), np.clip(right, -0.95, 0.95)], axis=1)
-    pcm16 = (stereo * 32767.0).astype(np.int16)
+    # Pre-schedule subtle harmonic shimmer notes for non-sleep mode
+    shimmer_events: list[tuple[float, float, float]] = []
+    if not sleep_mode:
+        nt = 1.6
+        while nt < duration - 2.0:
+            ch = prog[int(nt // chord_len) % len(prog)]
+            freq = float(rng.choice(ch)) * (2.0 if rng.random() > 0.45 else 1.0)
+            shimmer_events.append((nt, freq, float(rng.uniform(0.35, 0.65))))
+            nt += float(rng.uniform(3.8, 5.6))
 
     with wave.open(str(output_wav), "wb") as wf:
         wf.setnchannels(2)
         wf.setsampwidth(2)
         wf.setframerate(sr)
-        wf.writeframes(pcm16.tobytes())
+
+        for start in range(0, total_samples, chunk_samples):
+            end = min(total_samples, start + chunk_samples)
+            n = end - start
+            t = (np.arange(start, end, dtype=np.float64) / float(sr)).astype(np.float32)
+
+            # Determine active chord & smooth crossfade with next chord
+            c_idx = (np.floor(t / chord_len).astype(np.int32)) % len(prog)
+            c_pos = np.mod(t, chord_len)
+
+            f1 = np.array([prog[i][0] for i in range(len(prog))], dtype=np.float32)[c_idx]
+            f2 = np.array([prog[i][1] for i in range(len(prog))], dtype=np.float32)[c_idx]
+            f3 = np.array([prog[i][2] for i in range(len(prog))], dtype=np.float32)[c_idx]
+
+            # Gentle amplitude dip around chord transitions avoids clicks
+            edge = np.minimum(c_pos / 2.2, (chord_len - c_pos) / 2.2)
+            chord_env = np.clip(edge, 0.25, 1.0)
+            lfo = 0.86 + 0.14 * np.sin(2.0 * np.pi * (0.04 if sleep_mode else 0.08) * t)
+
+            left = (
+                0.42 * np.sin(2.0 * np.pi * (f1 * 0.5) * t)
+                + 0.26 * np.sin(2.0 * np.pi * f1 * t)
+                + 0.18 * np.sin(2.0 * np.pi * (f2 * 1.0015) * t)
+                + 0.14 * np.sin(2.0 * np.pi * (f3 * 0.9985) * t)
+            ) * chord_env * lfo * (0.14 if sleep_mode else 0.16)
+            right = (
+                0.42 * np.sin(2.0 * np.pi * (f1 * 0.5008) * t)
+                + 0.26 * np.sin(2.0 * np.pi * (f1 * 0.9992) * t)
+                + 0.18 * np.sin(2.0 * np.pi * (f2 * 0.9985) * t)
+                + 0.14 * np.sin(2.0 * np.pi * (f3 * 1.0015) * t)
+            ) * chord_env * lfo * (0.14 if sleep_mode else 0.16)
+
+            if sleep_mode:
+                # Smooth cosmic brown noise bed (vectorized leaky integrator via cumsum reset safely per block)
+                white_l = rng.normal(0.0, 0.028, n).astype(np.float32)
+                white_r = rng.normal(0.0, 0.028, n).astype(np.float32)
+                brown_l = np.cumsum(white_l) + bn_state_l
+                brown_r = np.cumsum(white_r) + bn_state_r
+                # Remove DC drift across chunks softly
+                brown_l -= np.linspace(float(brown_l[0]), float(brown_l[-1]), n, dtype=np.float32) * 0.85
+                brown_r -= np.linspace(float(brown_r[0]), float(brown_r[-1]), n, dtype=np.float32) * 0.85
+                bn_state_l = float(np.clip(brown_l[-1] * 0.1, -0.2, 0.2))
+                bn_state_r = float(np.clip(brown_r[-1] * 0.1, -0.2, 0.2))
+                left += np.clip(brown_l * 0.38, -0.18, 0.18)
+                right += np.clip(brown_r * 0.38, -0.18, 0.18)
+            else:
+                # Ethereal harmonic shimmer notes
+                c_start_s = start / float(sr)
+                c_end_s = end / float(sr)
+                for ev_t, freq, pan in shimmer_events:
+                    if ev_t > c_end_s or ev_t + 3.6 < c_start_s:
+                        continue
+                    s0 = max(start, int(ev_t * sr))
+                    s1 = min(end, int((ev_t + 3.6) * sr))
+                    if s1 <= s0:
+                        continue
+                    nt = (np.arange(s0, s1, dtype=np.float64) / float(sr) - ev_t).astype(np.float32)
+                    env_n = np.minimum(1.0, nt / 0.18) * np.exp(-nt * 1.15)
+                    tone = (
+                        0.78 * np.sin(2.0 * np.pi * freq * nt)
+                        + 0.22 * np.sin(2.0 * np.pi * (freq * 2.0) * nt)
+                    ) * env_n * 0.085
+                    left[s0 - start : s1 - start] += tone * (1.0 - pan * 0.35)
+                    right[s0 - start : s1 - start] += tone * (0.65 + pan * 0.35)
+
+                # Chapter swells for standard documentaries (never in sleep mode)
+                if chapter_offsets:
+                    for ch_t in chapter_offsets:
+                        if ch_t <= 0.2 or ch_t >= duration - 1.5:
+                            continue
+                        if ch_t > c_end_s or ch_t + 2.0 < c_start_s:
+                            continue
+                        s0 = max(start, int(ch_t * sr))
+                        s1 = min(end, int((ch_t + 2.0) * sr))
+                        if s1 <= s0:
+                            continue
+                        st = (np.arange(s0, s1, dtype=np.float64) / float(sr) - ch_t).astype(np.float32)
+                        sweep = 40.0 + 36.0 * np.exp(-st * 3.0)
+                        boom = np.sin(2.0 * np.pi * sweep * st) * np.minimum(1.0, st / 0.06) * np.exp(-st * 2.1) * 0.22
+                        left[s0 - start : s1 - start] += boom
+                        right[s0 - start : s1 - start] += boom
+
+                # Frame-0 swipe-stop impact boom for Shorts
+                if hook_impact and start == 0:
+                    imp_len = min(n, int(0.65 * sr))
+                    it = np.arange(imp_len, dtype=np.float32) / float(sr)
+                    imp_sweep = 42.0 + 70.0 * np.exp(-it * 6.0)
+                    imp_boom = (
+                        np.sin(2.0 * np.pi * imp_sweep * it)
+                        * np.minimum(1.0, it / 0.012)
+                        * np.exp(-it * 4.5)
+                        * 0.28
+                    )
+                    left[:imp_len] += imp_boom
+                    right[:imp_len] += imp_boom
+
+                # Micro-whoosh tick SFX on Short cuts
+                if cut_offsets:
+                    for cut_t in cut_offsets:
+                        if cut_t <= 0.4 or cut_t >= duration - 0.5:
+                            continue
+                        if cut_t > c_end_s or cut_t + 0.16 < c_start_s:
+                            continue
+                        s0 = max(start, int(cut_t * sr))
+                        s1 = min(end, int((cut_t + 0.16) * sr))
+                        if s1 <= s0:
+                            continue
+                        wt = (np.arange(s0, s1, dtype=np.float64) / float(sr) - cut_t).astype(np.float32)
+                        noise_b = rng.normal(0.0, 1.0, s1 - s0).astype(np.float32)
+                        env_w = np.sin(np.pi * np.clip(wt / 0.16, 0.0, 1.0)) ** 2
+                        tick = (noise_b * 0.03 + 0.045 * np.sin(2.0 * np.pi * 170.0 * wt)) * env_w
+                        left[s0 - start : s1 - start] += tick
+                        right[s0 - start : s1 - start] += tick
+
+            # Global fade-in
+            if start < fade_in_n and fade_in_n > 0:
+                fi_end = min(end, fade_in_n)
+                fi = np.linspace(start / float(fade_in_n), fi_end / float(fade_in_n), fi_end - start, dtype=np.float32)
+                left[: fi_end - start] *= fi
+                right[: fi_end - start] *= fi
+
+            # Global fade-out
+            fo_start_idx = total_samples - fade_out_n
+            if end > fo_start_idx and fade_out_n > 0:
+                fo_s = max(start, fo_start_idx)
+                fo = np.linspace(
+                    (total_samples - fo_s) / float(fade_out_n),
+                    (total_samples - end) / float(fade_out_n),
+                    end - fo_s,
+                    dtype=np.float32,
+                )
+                left[fo_s - start :] *= fo
+                right[fo_s - start :] *= fo
+
+            stereo = np.stack([np.clip(left, -0.95, 0.95), np.clip(right, -0.95, 0.95)], axis=1)
+            pcm16 = (stereo * 32767.0).astype(np.int16)
+            wf.writeframes(pcm16.tobytes())
 
 
 def create_high_ctr_thumbnail(
-    query: str, hook_text: str, output_jpg: Path
+    query: str, hook_text: str, output_jpg: Path, is_sleep: bool = False
 ) -> Path:
-    """Generates a bright split-composition 1280x720 thumbnail: vivid portrait on right, stacked bold text on left."""
+    """Vivid NASA 4K split-composition 1280x720 thumbnail with optional DEEP SLEEP • SPACE badge."""
     seen_thumb: set[str] = set()
     bg_path = (
         generate_ai_image_tier1(query, 999, vertical=False)
-        or download_classical_art_image(query, 999, seen_thumb, validator=is_thumbnail_worthy_image)
-        or download_classical_art_image("Caravaggio dramatic portrait", 998, seen_thumb, validator=is_thumbnail_worthy_image)
-        or download_classical_art_image("Rembrandt portrait", 997, seen_thumb, validator=is_thumbnail_worthy_image)
-        or download_classical_art_image("ancient marble bust", 996, seen_thumb, validator=is_thumbnail_worthy_image)
+        or download_nasa_space_image(query, 999, seen_thumb, validator=is_cosmic_thumbnail_image)
+        or download_nasa_space_image("carina nebula", 998, seen_thumb, validator=is_cosmic_thumbnail_image)
+        or download_nasa_space_image("webb nebula", 997, seen_thumb, validator=is_cosmic_thumbnail_image)
+        or download_nasa_space_image("saturn", 996, seen_thumb, validator=is_cosmic_thumbnail_image)
+        or download_nasa_space_image("hubble galaxy", 995, seen_thumb, validator=is_cosmic_thumbnail_image)
     )
     if bg_path and is_valid_image(bg_path):
         with Image.open(bg_path) as raw_img:
             img = _fit_cover_image(raw_img.convert("RGB"), 1280, 720)
     else:
-        fallback = create_fallback_dark_image(999, 1280, 720)
+        fallback = create_fallback_cosmic_image(999, 1280, 720)
         with Image.open(fallback) as fb_img:
             img = fb_img.convert("RGB")
 
-    # Keep classical artwork bright, sharp, and vivid so it stands out on YouTube Dark Mode
-    img = ImageEnhance.Brightness(img).enhance(1.12)
-    img = ImageEnhance.Contrast(img).enhance(1.26)
-    img = ImageEnhance.Sharpness(img).enhance(1.20)
+    # Vivid space pop so thumbnails leap off YouTube Dark Mode
+    img = ImageEnhance.Brightness(img).enhance(1.14)
+    img = ImageEnhance.Contrast(img).enhance(1.28)
+    img = ImageEnhance.Color(img).enhance(1.22)
+    img = ImageEnhance.Sharpness(img).enhance(1.22)
 
-    # Horizontal left-side dark gradient scrim ONLY across x = 0..60% so the right portrait pops cleanly
+    accent = (56, 189, 248) if is_sleep else (250, 204, 21)  # electric cyan for sleep, solar gold for long
     overlay = Image.new("RGBA", (1280, 720), (0, 0, 0, 0))
     ov_draw = ImageDraw.Draw(overlay)
-    scrim_end = int(1280 * 0.60)
+    scrim_end = int(1280 * 0.56)
     for x in range(scrim_end):
         ratio = x / float(scrim_end)
         alpha = int(218 * ((1.0 - ratio) ** 1.35))
-        ov_draw.line([(x, 0), (x, 720)], fill=(6, 8, 12, alpha))
+        ov_draw.line([(x, 0), (x, 720)], fill=(4, 8, 22, alpha))
 
-    # Subtle warm gold frame border so thumbnail pops against dark UI
-    ov_draw.rectangle([(4, 4), (1275, 715)], outline=(255, 208, 47, 150), width=4)
+    ov_draw.rectangle([(4, 4), (1275, 715)], outline=(accent[0], accent[1], accent[2], 165), width=4)
     img = Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
     draw = ImageDraw.Draw(img)
 
@@ -1794,7 +2073,7 @@ def create_high_ctr_thumbnail(
         "".join(ch for ch in w.upper() if ch.isalnum() or ch == "'")
         for w in hook_text.split()
     ]
-    words = [w for w in raw_words if w][:2] or ["MIND", "TRAP"]
+    words = [w for w in raw_words if w][:2] or (["DEEP", "SLEEP"] if is_sleep else ["COSMIC", "ABYSS"])
 
     font_path = None
     for candidate in [
@@ -1812,7 +2091,7 @@ def create_high_ctr_thumbnail(
     for word in words:
         chosen_font: Any = ImageFont.load_default()
         if font_path:
-            for fs in range(164, 68, -8):
+            for fs in range(160, 68, -8):
                 tf = ImageFont.truetype(font_path, fs)
                 bb = draw.textbbox((0, 0), word, font=tf)
                 if (bb[2] - bb[0]) <= max_line_w:
@@ -1822,21 +2101,35 @@ def create_high_ctr_thumbnail(
         line_fonts.append(chosen_font)
         line_sizes.append((bb[2] - bb[0], bb[3] - bb[1]))
 
-    line_gap = 28
+    if is_sleep:
+        badge_font: Any = ImageFont.truetype(font_path, 28) if font_path else ImageFont.load_default()
+        badge_txt = "DEEP SLEEP  •  SPACE"
+        bb = draw.textbbox((0, 0), badge_txt, font=badge_font)
+        bw, bh = bb[2] - bb[0], bb[3] - bb[1]
+        bx0, by0 = 56, 54
+        draw.rounded_rectangle(
+            [(bx0, by0), (bx0 + bw + 44, by0 + bh + 22)],
+            radius=24,
+            fill=(10, 26, 48),
+            outline=accent,
+            width=3,
+        )
+        draw.text((bx0 + 22, by0 + 9), badge_txt, font=badge_font, fill=accent)
+
+    line_gap = 26
     total_h = sum(h for _, h in line_sizes) + line_gap * (len(words) - 1)
-    y_cur = max(120, min(540 - total_h, (720 - total_h) // 2))
+    y_center_shift = 28 if is_sleep else 0
+    y_cur = max(135, min(555 - total_h, (720 - total_h) // 2 + y_center_shift))
     text_x = 84
 
-    # Vertical gold accent bar on the left margin
-    bar_top = max(84, y_cur - 12)
+    bar_top = max(125 if is_sleep else 84, y_cur - 12)
     bar_bottom = min(636, y_cur + total_h + 16)
-    draw.rounded_rectangle([(56, bar_top), (66, bar_bottom)], radius=4, fill=(255, 208, 47))
+    draw.rounded_rectangle([(56, bar_top), (66, bar_bottom)], radius=4, fill=accent)
 
     for idx, word in enumerate(words):
         font = line_fonts[idx]
         _, lh = line_sizes[idx]
-        fill_color = (255, 255, 255) if (len(words) == 2 and idx == 0) else (255, 208, 47)
-        # Drop shadow + heavy crisp black outline
+        fill_color = (255, 255, 255) if (len(words) == 2 and idx == 0) else accent
         draw.text((text_x + 6, y_cur + 8), word, font=font, fill=(0, 0, 0))
         for ox in range(-6, 7, 2):
             for oy in range(-6, 7, 2):
@@ -1851,6 +2144,7 @@ def create_high_ctr_thumbnail(
 def get_youtube_service():
     if not (YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET and YOUTUBE_REFRESH_TOKEN):
         raise RuntimeError("YouTube OAuth secrets are missing.")
+    # Keep EXACT authorized scope — do NOT expand beyond youtube.upload
     creds = Credentials(
         token=None,
         refresh_token=YOUTUBE_REFRESH_TOKEN,
@@ -1876,7 +2170,7 @@ def upload_to_youtube(
             "title": title[:100],
             "description": description[:4900],
             "tags": tags[:15],
-            "categoryId": "27",  # Education
+            "categoryId": "28",  # Science & Technology
             "defaultLanguage": "en",
             "defaultAudioLanguage": "en",
         },
@@ -1916,9 +2210,9 @@ def upload_to_youtube(
                 videoId=video_id,
                 media_body=MediaFileUpload(str(thumbnail_path), mimetype="image/jpeg"),
             ).execute()
-            print("Özel kapak fotoğrafı (thumbnail) başarıyla yüklendi.")
+            print("Özel uzay kapağı (thumbnail) başarıyla yüklendi.")
         except Exception as err:
-            print(f"Thumbnail yükleme uyarısı (hesap doğrulaması gerekebilir): {err}")
+            print(f"Thumbnail yükleme uyarısı: {err}")
 
     return video_id
 
@@ -1945,18 +2239,19 @@ def build_short_description(
     base_desc = content.get("description", "").strip()
     question = content.get(
         "engagement_question",
-        "Have you ever noticed this pattern in yourself? Share your thoughts below.",
+        "Which corner of the universe fascinates you most? Share below.",
     ).strip()
     parts = [base_desc]
     if companion_long and companion_long.get("video_id"):
         parts.append(
-            f"▶ Watch the Full Documentary ({companion_long.get('title', 'Deep Dive')}): "
+            f"Watch the Full Space Documentary ({companion_long.get('title', 'Deep Space')}): "
             f"https://youtu.be/{companion_long['video_id']}"
         )
-    parts.append(f"💬 {question}")
+    parts.append(question)
     parts.append(
-        "Subscribe for daily psychological breakdowns and stoic clarity.\n"
-        "#shorts #psychology #darkpsychology #mindset #stoicism"
+        "Imagery courtesy of NASA / ESA / STScI public-domain archives.\n"
+        "Subscribe to COSMIC PARADOX for daily space mysteries & sleep documentaries.\n"
+        "#shorts #space #astronomy #universe #cosmos #nasa"
     )
     return "\n\n".join(p for p in parts if p)
 
@@ -1969,27 +2264,25 @@ def build_long_description(
     intro = (content.get("description_intro") or content.get("description", "")).strip()
     question = content.get(
         "engagement_question",
-        "Which moment in this documentary hit closest to home? Share your thoughts below.",
+        "Where in the universe would you drift first? Share below.",
     ).strip()
     chapters_block = "\n".join(timestamps)
     book_line = build_book_reference_line(str(content.get("book_reference", "")))
 
-    recent_longs = [
-        item for item in reversed(history)
-        if item.get("mode") in {"long", "deep"} and item.get("video_id")
-    ][:3]
+    recent_space_longs = list(reversed(get_space_long_videos(history)))[:3]
 
-    parts = [intro, f"💬 Reflection Question: {question}", f"⏱️ Chapters:\n{chapters_block}", book_line]
-    if recent_longs:
+    parts = [intro, question, f"Chapters:\n{chapters_block}", book_line]
+    if recent_space_longs:
         links = "\n".join(
-            f"• {item.get('title', 'Documentary')}: https://youtu.be/{item['video_id']}"
-            for item in recent_longs
+            f"- {item.get('title', 'Space Documentary')}: https://youtu.be/{item['video_id']}"
+            for item in recent_space_longs
         )
-        parts.append(f"▶ Continue Your Deep Dive:\n{links}")
+        parts.append(f"Continue Drifting Through Space:\n{links}")
 
     parts.append(
-        "Subscribe to MIND PARADOX DAILY for deep psychological & stoic documentaries.\n"
-        "#psychology #stoicism #mindparadox #selfmastery #documentary"
+        "All imagery sourced from public-domain space agency archives (NASA / ESA / STScI).\n"
+        "Subscribe to COSMIC PARADOX for deep-space documentaries and sleep journeys.\n"
+        "#space #spacedocumentary #spaceforsleep #astronomy #universe #nasa #cosmos"
     )
     return "\n\n".join(p for p in parts if p)
 
@@ -2005,7 +2298,7 @@ def run_short_pipeline(
 
     voice_wav = WORK_DIR / "voice_short.wav"
     boundaries, total_duration = synthesize_narration(
-        content["script"], k_voice, e_voice, is_long=False, output_wav=voice_wav
+        content["script"], k_voice, e_voice, mode="short", output_wav=voice_wav
     )
 
     ass_path = WORK_DIR / "captions.ass"
@@ -2015,36 +2308,37 @@ def run_short_pipeline(
         hook_banner=str(banner_text),
     )
 
-    art_qs = list(content.get("art_queries", []))
+    nasa_qs = list(content.get("nasa_queries") or content.get("art_queries") or [])
     broll_qs = list(content.get("broll_queries", []))
     num_scenes = 14
     scene_pairs: list[tuple[str, str]] = []
     for idx in range(num_scenes):
-        aq = art_qs[idx % len(art_qs)] if art_qs else FALLBACK_ART_QUERIES[idx % len(FALLBACK_ART_QUERIES)]
+        nq = nasa_qs[idx % len(nasa_qs)] if nasa_qs else NASA_FALLBACK_QUERIES[idx % len(NASA_FALLBACK_QUERIES)]
         bq = broll_qs[idx % len(broll_qs)] if broll_qs else FALLBACK_BROLL_QUERIES[idx % len(FALLBACK_BROLL_QUERIES)]
-        scene_pairs.append((aq, bq))
+        scene_pairs.append((nq, bq))
 
     scene_dur = total_duration / len(scene_pairs)
-    contrast = random.uniform(1.08, 1.18)
-    saturation = random.uniform(0.76, 0.92)
     seen_ids: set[str] = set()
-
     segments = []
     cut_offsets: list[float] = []
-    for idx, (aq, bq) in enumerate(scene_pairs):
+
+    for idx, (nq, bq) in enumerate(scene_pairs):
         if idx > 0 and idx % 2 == 1:
             cut_offsets.append(idx * scene_dur)
-        # Frame 0 opens on a bright, sharp classical portrait; scenes 1,4,7,10,13 bring dark motion B-roll
+        # Frame 0 opens on vivid bright NASA 4K space photography; scenes 1,4,7,10,13 pull real space motion
         raw = resolve_scene_media(
-            aq, bq, idx, vertical=True, seen_ids=seen_ids,
-            prefer_broll_override=(idx % 3 == 1),
+            nq, bq, idx, vertical=True, seen_ids=seen_ids,
+            prefer_motion=(idx % 3 == 1),
         )
         seg = WORK_DIR / f"seg_{idx}.mp4"
         seg_dur = scene_dur + (0.18 if idx == len(scene_pairs) - 1 else 0.0)
         render_scene_segment(
-            raw, seg_dur, seg, 1080, 1920, contrast, saturation,
+            raw, seg_dur, seg, 1080, 1920,
+            contrast=(1.14 if idx == 0 else 1.12),
+            saturation=(1.18 if idx == 0 else 1.14),
             scene_index=idx, fps=30, fade_duration=0.0,
-            brightness=(0.02 if idx == 0 else -0.05),
+            brightness=(0.04 if idx == 0 else 0.01),
+            preset="veryfast", crf=21,
         )
         segments.append(seg)
 
@@ -2052,9 +2346,9 @@ def run_short_pipeline(
     concat_video_segments(segments, merged_video)
 
     score_wav = WORK_DIR / "score_short.wav"
-    compose_cinematic_score_wav(
+    compose_cosmic_ambient_wav(
         total_duration + 0.35, score_wav, fade_out_duration=0.6,
-        hook_impact=True, cut_offsets=cut_offsets,
+        hook_impact=True, cut_offsets=cut_offsets, sleep_mode=False,
     )
 
     final_mp4 = WORK_DIR / "final_short.mp4"
@@ -2082,36 +2376,52 @@ def run_short_pipeline(
     run_ffmpeg(cmd, "final_short_render")
 
     full_description = build_short_description(content, companion_long)
+    title = content.get("title", "The Universe Is Hiding Something Massive")
 
     if DRY_RUN:
-        print(f"[DRY_RUN] Short render tamamlandı ({total_duration:.1f}s), YouTube yüklemesi atlandı.")
+        print(f"[DRY_RUN] Space Short render tamamlandı ({total_duration:.1f}s), YouTube yüklemesi atlandı.")
     else:
-        upload_to_youtube(
+        video_id = upload_to_youtube(
             video_path=final_mp4,
-            title=content.get("title", "The Quiet Mind Trap"),
+            title=title,
             description=full_description,
-            tags=content.get("tags", ["psychology", "shorts", "stoicism"]),
+            tags=content.get("tags", ["space", "astronomy", "shorts", "nasa"]),
         )
-    return content.get("topic", content.get("title", "short-topic"))
+        save_video_history_entry(
+            {
+                "video_id": video_id,
+                "title": title,
+                "topic": content.get("topic", title),
+                "mode": "short",
+                "niche": "space",
+                "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            }
+        )
+    return content.get("topic", title)
 
 
 def run_long_pipeline(
     used_topics: list[str], history: list[dict[str, Any]], mode: str = "long"
 ) -> str:
+    is_sleep = mode == "sleep"
     content = generate_long_content(used_topics, mode=mode, history=history)
-    k_voice = random.choice(KOKORO_VOICES)
-    e_voice = random.choice(EDGE_VOICE_POOL)
+    k_voice = random.choice(KOKORO_SLEEP_VOICES if is_sleep else KOKORO_VOICES)
+    e_voice = EDGE_SLEEP_VOICE if is_sleep else random.choice(EDGE_VOICE_POOL)
     print(f"[{mode.upper()}] Konu: {content.get('topic')} | Ses: {k_voice[0]}")
 
     acts = content.get("acts", [])
     if not acts:
-        raise ValueError("Gemini long-form response missing 'acts'.")
+        raise ValueError("Gemini space response missing 'acts'.")
 
-    contrast = random.uniform(1.06, 1.15)
-    saturation = random.uniform(0.74, 0.90)
+    scenes_per_act = 3 if is_sleep else 5
+    contrast = 1.06 if is_sleep else 1.12
+    saturation = 1.05 if is_sleep else 1.14
+    brightness = -0.04 if is_sleep else 0.01
+    seg_preset = "ultrafast" if is_sleep else "veryfast"
+    seg_crf = 23 if is_sleep else 21
+    fade_d = 1.0 if is_sleep else 0.4
+
     seen_ids: set[str] = set()
-    scenes_per_act = 5 if mode == "deep" else 6
-
     act_audios: list[Path] = []
     act_entries: list[tuple[str, float, float, list[dict[str, Any]], str]] = []
     chapter_offsets: list[float] = []
@@ -2127,37 +2437,43 @@ def run_long_pipeline(
 
         act_wav = WORK_DIR / f"act_{act_idx}.wav"
         boundaries, act_dur = synthesize_narration(
-            act["narration"], k_voice, e_voice, is_long=True, output_wav=act_wav
+            act["narration"], k_voice, e_voice, mode=mode, output_wav=act_wav
         )
-
         act_audios.append(act_wav)
         act_entries.append(
-            (chapter_title, elapsed, act_dur, boundaries, str(act.get("philosopher_quote", "")))
+            (chapter_title, elapsed, act_dur, boundaries, str(act.get("cosmic_fact", "")))
         )
         elapsed += act_dur
 
-        art_qs = list(act.get("art_queries", []))
+        nasa_qs = list(act.get("nasa_queries") or act.get("art_queries") or [])
         broll_qs = list(act.get("broll_queries", []))
         per_clip = act_dur / float(scenes_per_act)
 
         for s_i in range(scenes_per_act):
-            aq = (
-                art_qs[s_i % len(art_qs)]
-                if art_qs
-                else FALLBACK_ART_QUERIES[(clip_counter + s_i) % len(FALLBACK_ART_QUERIES)]
+            nq = (
+                nasa_qs[s_i % len(nasa_qs)]
+                if nasa_qs
+                else NASA_FALLBACK_QUERIES[(clip_counter + s_i) % len(NASA_FALLBACK_QUERIES)]
             )
             bq = (
                 broll_qs[s_i % len(broll_qs)]
                 if broll_qs
                 else FALLBACK_BROLL_QUERIES[(clip_counter + s_i) % len(FALLBACK_BROLL_QUERIES)]
             )
-            raw = resolve_scene_media(aq, bq, clip_counter, vertical=False, seen_ids=seen_ids)
+            # Sleep mode uses 100% smooth slow NASA 4K glides (zero jarring cuts); long mode mixes motion clips
+            prefer_motion = (not is_sleep) and (s_i % 3 == 2)
+            raw = resolve_scene_media(
+                nq, bq, clip_counter, vertical=False, seen_ids=seen_ids,
+                prefer_motion=prefer_motion,
+            )
             seg = WORK_DIR / f"long_seg_{clip_counter}.mp4"
             is_last_seg = act_idx == len(acts) - 1 and s_i == scenes_per_act - 1
-            seg_dur = per_clip + (0.45 if is_last_seg else 0.0)
+            seg_dur = per_clip + (0.6 if is_last_seg else 0.0)
             render_scene_segment(
-                raw, seg_dur, seg, 1920, 1080, contrast, saturation,
-                scene_index=clip_counter, fps=24, fade_duration=0.35,
+                raw, seg_dur, seg, 1920, 1080,
+                contrast=contrast, saturation=saturation,
+                scene_index=clip_counter, fps=24, fade_duration=fade_d,
+                brightness=brightness, preset=seg_preset, crf=seg_crf,
             )
             video_segments.append(seg)
             clip_counter += 1
@@ -2184,21 +2500,27 @@ def run_long_pipeline(
 
     total_duration = get_media_duration(merged_audio_wav)
     score_wav = WORK_DIR / "score_long.wav"
-    compose_cinematic_score_wav(
-        total_duration + 0.45, score_wav, chapter_offsets=chapter_offsets, fade_out_duration=3.5
+    compose_cosmic_ambient_wav(
+        total_duration + 0.6, score_wav,
+        chapter_offsets=(None if is_sleep else chapter_offsets),
+        fade_out_duration=(5.0 if is_sleep else 3.5),
+        sleep_mode=is_sleep,
     )
 
     long_ass_path = WORK_DIR / "long_captions.ass"
-    build_long_documentary_ass(act_entries, long_ass_path, 1920, 1080)
+    build_long_documentary_ass(
+        act_entries, long_ass_path, 1920, 1080, sleep_mode=is_sleep
+    )
     ass_escaped = str(long_ass_path.resolve()).replace("\\", "/").replace(":", "\\:")
 
     final_mp4 = WORK_DIR / "final_long.mp4"
+    music_vol = "0.95" if is_sleep else "1.05"
     filter_complex = (
         f"[0:v]ass='{ass_escaped}'[vout];"
         f"[1:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=1.15,asplit=2[v][v_sc];"
-        f"[2:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=1.05[music];"
-        f"[music][v_sc]sidechaincompress=threshold=0.02:ratio=5:attack=60:release=450[bg];"
-        f"[v][bg]amix=inputs=2:duration=first:dropout_transition=2,volume=1.85,alimiter=limit=0.93[aout]"
+        f"[2:a]aformat=sample_rates=44100:channel_layouts=stereo,volume={music_vol}[music];"
+        f"[music][v_sc]sidechaincompress=threshold=0.02:ratio=5:attack=80:release=550[bg];"
+        f"[v][bg]amix=inputs=2:duration=first:dropout_transition=2,volume=1.80,alimiter=limit=0.92[aout]"
     )
     cmd = [
         "ffmpeg", "-y",
@@ -2207,8 +2529,8 @@ def run_long_pipeline(
         "-i", str(score_wav),
         "-filter_complex", filter_complex,
         "-map", "[vout]", "-map", "[aout]",
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
-        "-c:a", "aac", "-b:a", "192k",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", str(seg_crf),
+        "-c:a", "aac", "-b:a", ("160k" if is_sleep else "192k"),
         "-movflags", "+faststart",
         "-shortest",
         str(final_mp4),
@@ -2216,13 +2538,14 @@ def run_long_pipeline(
     run_ffmpeg(cmd, "final_long_render")
 
     thumb_jpg = create_high_ctr_thumbnail(
-        content.get("thumbnail_query", "Rembrandt chiaroscuro portrait"),
-        content.get("thumbnail_text", "MIND TRAP"),
+        content.get("thumbnail_query", "carina nebula"),
+        content.get("thumbnail_text", "DEEP SLEEP" if is_sleep else "COSMIC ABYSS"),
         WORK_DIR / "thumbnail.jpg",
+        is_sleep=is_sleep,
     )
 
     full_description = build_long_description(content, timestamps, history)
-    title = content.get("title", "Why Nothing You Achieve Ever Feels Enough")
+    title = content.get("title", "Space Documentary to Fall Asleep To")
 
     if DRY_RUN:
         print(f"[DRY_RUN] {mode.upper()} render tamamlandı ({total_duration / 60:.1f} dk), YouTube yüklemesi atlandı.")
@@ -2231,7 +2554,7 @@ def run_long_pipeline(
             video_path=final_mp4,
             title=title,
             description=full_description,
-            tags=content.get("tags", ["psychology", "stoicism", "documentary"]),
+            tags=content.get("tags", ["space documentary", "space for sleep", "astronomy", "nasa"]),
             thumbnail_path=thumb_jpg,
         )
         save_video_history_entry(
@@ -2240,6 +2563,7 @@ def run_long_pipeline(
                 "title": title,
                 "topic": content.get("topic", title),
                 "mode": mode,
+                "niche": "space",
                 "book_reference": content.get("book_reference", ""),
                 "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             }
@@ -2251,7 +2575,7 @@ def main() -> None:
     try:
         used_topics = load_used_topics()
         history = load_video_history()
-        if MODE in {"long", "deep"}:
+        if MODE in {"long", "sleep"}:
             new_topic = run_long_pipeline(used_topics, history, mode=MODE)
         else:
             new_topic = run_short_pipeline(used_topics, history)

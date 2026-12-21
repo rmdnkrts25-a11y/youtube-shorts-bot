@@ -1,24 +1,24 @@
-name: Mind Paradox Daily Video & Documentary
+name: Cosmic Paradox — Automated Space Documentaries & Shorts
 
 on:
   schedule:
-    # Shorts (Haftada 4 kez - Pazartesi, Salı, Perşembe, Cumartesi 18:17 UTC / 21:17 TR): Uzun videolara trafik taşır
-    - cron: '17 18 * * 1,2,4,6'
-    # Long (15 Dk Otorite Belgesel - Çarşamba 19:23 UTC / 22:23 TR)
+    # Shorts (Haftada 5 kez - Pzt, Sal, Per, Cum, Cmt 18:17 UTC / 21:17 TR): Abone & Trafik Motoru
+    - cron: '17 18 * * 1,2,4,5,6'
+    # Long (18 Dk Yüksek CTR Uzay Belgeseli - Çarşamba 19:23 UTC / 22:23 TR)
     - cron: '23 19 * * 3'
-    # Deep (22 Dk Pazar Maraton Belgeseli - Pazar 19:23 UTC / 22:23 TR)
+    # Sleep (50 Dk Derin Uzay Uyku Belgeseli - Pazar 19:23 UTC / 22:23 TR): 4.000 Saat Motoru
     - cron: '23 19 * * 0'
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Video türü (short = 27sn, long = 15dk, deep = 23dk)'
+        description: 'Video türü (short = 35sn, long = 18dk, sleep = 50dk)'
         required: true
         default: 'short'
         type: choice
         options:
           - short
           - long
-          - deep
+          - sleep
       dry_run:
         description: 'Test modu (true = YouTube yüklemeden render doğrulaması)'
         required: false
@@ -26,7 +26,7 @@ on:
         type: boolean
 
 concurrency:
-  group: mind-paradox-pipeline
+  group: cosmic-paradox-pipeline
   cancel-in-progress: false
 
 permissions:
@@ -35,7 +35,7 @@ permissions:
 jobs:
   create-and-upload-video:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 95
     steps:
       - name: Depoyu İndir
         uses: actions/checkout@v4
@@ -81,7 +81,7 @@ jobs:
           if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
             echo "MODE=${{ github.event.inputs.mode }}" >> $GITHUB_ENV
           elif [ "${{ github.event.schedule }}" == "23 19 * * 0" ]; then
-            echo "MODE=deep" >> $GITHUB_ENV
+            echo "MODE=sleep" >> $GITHUB_ENV
           elif [ "${{ github.event.schedule }}" == "23 19 * * 3" ]; then
             echo "MODE=long" >> $GITHUB_ENV
           else
@@ -111,7 +111,7 @@ jobs:
             git add video_history.json
           fi
           if ! git diff --cached --quiet; then
-            git commit -m "Yeni video konusu eklendi [skip ci]"
+            git commit -m "Yeni uzay videosu konusu eklendi [skip ci]"
             git pull --rebase origin main
             git push origin main
           else

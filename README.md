@@ -1,24 +1,22 @@
-# MIND PARADOX DAILY (`@MindParadox_Daily`) — V3 Autonomous YouTube Engine
+# Cosmic Paradox — V4 Autonomous $0 Deep Space & "Space for Sleep" Engine
 
-ABD ağırlıklı (`%57+`) 25–54 yaş yetişkin kitleye yönelik İngilizce **Dark Psychology, Carl Jung, Stoicism & Existential Philosophy** kanalının sıfır manuel müdahaleyle çalışan tam otomatik üretim ve yükleme motoru.
+Fully automated English YouTube channel engine powered by **GitHub Actions (Ubuntu CPU)**, **Gemini AI**, **Kokoro-ONNX**, and **NASA's free Public-Domain 4K Image & Video Library (`images-api.nasa.gov`)** — **$0/month operating cost**.
 
-## Yayın Takvimi ve Modlar
-- **`short` (25–30 sn Shorts — Pazartesi, Salı, Perşembe, Cumartesi `18:17 UTC` / `21:17 TR`):**
-  0. saniye aydınlık klasik portre + üst-orta `HookBanner` + `0.01s` sub-impact & kesme SFX + 14 hızlı sahne (~1,8 sn) + `%112` büyümeli altın karaoke altyazı + `video_history.json` üzerinden son uzun belgesel yönlendirme linki.
-- **`long` (14–17 dk Otorite Belgeseli — Çarşamba `19:23 UTC` / `22:23 TR`):**
-  6 bölüm, 36 sahne, düşünür otoritesi çapalı başlıklar (`Carl Jung`, `Marcus Aurelius`, `Nietzsche`, `Seneca`...), aydınlık sağ-portre / sol-dev-tipografi yüksek CTR kapak.
-- **`deep` (21–26 dk Pazar Maraton Belgeseli — Pazar `19:23 UTC` / `22:23 TR`):**
-  8 bölüm, 40 sahne — her uzun videoya 3–4 gün nefes payı vererek gösterimleri bölmeden 4.000 saat eşiğini hızlandırır.
+## V4 Upgrades (From Psychology -> Deep Space & Sleep)
+- **$0 Real NASA 4K Space Visuals:** Automatically fetches public-domain James Webb, Hubble, black hole, nebula, planet, and exoplanet photography + real NASA `.mp4` simulations, with strict blacklist filtering against press conferences, diagrams, logos, and interviews.
+- **3 High-Velocity Formats:**
+  - **`short` (30–40s, 5x/week — Mon/Tue/Thu/Fri/Sat 21:17 TR):** Subscriber engine featuring scale-shock hooks, Frame-0 vivid NASA portrait imagery, rapid cuts with NASA/stock motion clips, Frame-0 sub-bass impact, and kinetic gold/cyan captions.
+  - **`long` (16–20m, Wed 22:23 TR):** High-CTR authority cosmic documentaries anchored to recognizable subjects (TON 618, James Webb, Voyager 1, Boötes Void, Europa, Rogue Planets) with 4 distinct editorial archetypes, vivid split-composition thumbnails, chapters, and astronomical fact cards.
+  - **`sleep` (42–52m, Sun 22:23 TR):** 4,000 watch-hour rocket featuring calming British narration (`bm_george` / `bm_fable` at `0.88x` speed), meditative pauses, slow low-glare NASA 4K Ken Burns glides, dimmed bedroom-friendly captions, streaming cosmic brown noise + warm drone audio (zero harsh booms), and `DEEP SLEEP • SPACE` badge thumbnails.
+- **Streaming Memory-Safe Audio Engine:** Synthesizes up to 60+ minutes of stereo cosmic ambience / brown noise in 60-second chunks (<50 MB peak RAM).
+- **Niche-Isolated History:** All new uploads are tagged `"niche": "space"` in `video_history.json` so Shorts and Long descriptions never link to legacy psychology videos. Existing `used_topics.txt` and `video_history.json` entries are preserved untouched.
+- **YouTube Category:** Uploaded as `categoryId: "28"` (`Science & Technology`) with existing `youtube.upload` OAuth scope strictly preserved.
 
-## Klasör Yapısı
-- `main.py` — Senaryo, Kokoro-ONNX (82M CPU) + Edge-TTS yedekli seslendirme, CC0 klasik sanat & B-roll görsel motoru, prosedürel neoklasik müzik/SFX (`sidechaincompress` + broadcast loudness), kapak üretimi ve YouTube yükleme motoru.
-- `.github/workflows/daily_shorts.yml` — `concurrency` korumalı otomatik zamanlayıcı, Kokoro model boyut doğrulamalı önbellek ve manuel `short` / `long` / `deep` + `dry_run` tetikleme akışı.
-- `requirements.txt` — Python bağımlılıkları.
-- `used_topics.txt` — Tekrar eden konuları engelleyen kalıcı konu hafızası.
-- `video_history.json` — Shorts ve Long videoları birbirine otomatik bağlayan (`https://youtu.be/<id>`) geçmiş kaydı.
-- `ANTIGRAVITY_CONTEXT.md` — Proje mimari özeti.
-- `docs/` — Optimizasyon, OAuth kurulumu ve kanal güvenlik rehberleri.
+## Schedule (GitHub Actions Off-Peak UTC / TR)
+- **Shorts (`short`):** `17 18 * * 1,2,4,5,6` (Mon, Tue, Thu, Fri, Sat 21:17 TR)
+- **Space Documentary (`long`):** `23 19 * * 3` (Wed 22:23 TR)
+- **Space for Sleep (`sleep`):** `23 19 * * 0` (Sun 22:23 TR)
+- **Manual Dispatch:** Supports `mode` = `short` | `long` | `sleep` and `dry_run` = `true` | `false`.
 
-## GitHub Secrets
-Zorunlu: `GEMINI_API_KEY`, `PIXABAY_API_KEY`, `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`  
-Opsiyonel: `PEXELS_API_KEY`, `FAL_KEY`, `AMAZON_PARTNER_TAG`
+## Brand Setup
+See [`BRAND_SETUP_GUIDE.md`](BRAND_SETUP_GUIDE.md) for the YouTube Studio rename steps, copy-paste SEO description/tags, and generated logo & banner paths (`brand/`).
