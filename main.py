@@ -49,8 +49,20 @@ KOKORO_CACHE_DIR = Path(
 
 GEMINI_MODELS = [
     "gemini-3-flash-preview",
-    "gemini-2.5-flash",
+    "gemini-3.6-flash",
+    "gemini-3.8-flash",
 ]
+_LAST_GEMINI_CALL_TS = 0.0
+
+
+def _pace_gemini_call(min_gap: float = 13.0) -> None:
+    """Spaces Gemini calls to stay safely under free-tier RPM limits."""
+    global _LAST_GEMINI_CALL_TS
+    now = time.monotonic()
+    elapsed = now - _LAST_GEMINI_CALL_TS
+    if _LAST_GEMINI_CALL_TS > 0.0 and elapsed < min_gap:
+        time.sleep(min_gap - elapsed)
+    _LAST_GEMINI_CALL_TS = time.monotonic()
 
 # Top-graded documentary narrators from Kokoro-82M (free local CPU inference)
 KOKORO_VOICES: list[tuple[str, str]] = [
@@ -409,7 +421,19 @@ def call_gemini_json(prompt: str, max_tokens: int = 8192) -> dict[str, Any]:
         )
         for attempt in range(1, 4):
             try:
+                _pace_gemini_call()
                 response = requests.post(url, json=payload, timeout=120)
+                if response.status_code == 429:
+                    ra = response.headers.get("Retry-After", "")
+                    wait_sec = max(int(ra) if ra.isdigit() else 0, attempt * 28)
+                    last_err = RuntimeError(f"429 rate limited ({model}, attempt {attempt}/3)")
+                    print(f"JSON yanıt uyarısı ({model} - Deneme {attempt}/3): 429, {wait_sec}s bekleniyor...")
+                    time.sleep(wait_sec)
+                    continue
+                if response.status_code == 404:
+                    last_err = RuntimeError(f"404 model unavailable ({model})")
+                    print(f"JSON model uyarısı ({model}): 404 — sonraki modele geçiliyor.")
+                    break
                 response.raise_for_status()
                 data = response.json()
                 candidates = data.get("candidates", [])
@@ -421,7 +445,7 @@ def call_gemini_json(prompt: str, max_tokens: int = 8192) -> dict[str, Any]:
                 return parsed
             except Exception as err:
                 last_err = err
-                wait_sec = attempt * 10
+                wait_sec = (attempt * 28) if "429" in str(err) else (attempt * 10)
                 print(f"JSON yanıt uyarısı ({model} - Deneme {attempt}/3): {err}")
                 time.sleep(wait_sec)
 
@@ -451,7 +475,19 @@ def call_gemini_text(
         )
         for attempt in range(1, 4):
             try:
+                _pace_gemini_call()
                 response = requests.post(url, json=payload, timeout=120)
+                if response.status_code == 429:
+                    ra = response.headers.get("Retry-After", "")
+                    wait_sec = max(int(ra) if ra.isdigit() else 0, attempt * 28)
+                    last_err = RuntimeError(f"429 rate limited ({model}, attempt {attempt}/3)")
+                    print(f"Metin yanıt uyarısı ({model} - Deneme {attempt}/3): 429, {wait_sec}s bekleniyor...")
+                    time.sleep(wait_sec)
+                    continue
+                if response.status_code == 404:
+                    last_err = RuntimeError(f"404 model unavailable ({model})")
+                    print(f"Metin model uyarısı ({model}): 404 — sonraki modele geçiliyor.")
+                    break
                 response.raise_for_status()
                 data = response.json()
                 candidates = data.get("candidates", [])
@@ -470,7 +506,7 @@ def call_gemini_text(
                 return cleaned
             except Exception as err:
                 last_err = err
-                wait_sec = attempt * 10
+                wait_sec = (attempt * 28) if "429" in str(err) else (attempt * 10)
                 print(f"Metin yanıt uyarısı ({model} - Deneme {attempt}/3): {err}")
                 time.sleep(wait_sec)
 
