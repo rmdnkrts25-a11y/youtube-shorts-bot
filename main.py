@@ -75,10 +75,10 @@ SHORT_TITLE_STYLES = [
 ]
 
 LONG_TITLE_STYLES = [
-    "Quiet Exhaustion / Relatable Pain (e.g. 'Why Nothing You Achieve Ever Feels Enough', 'The Silent Exhaustion of Overthinking Everything')",
-    "Stoic Paradox / Wake-Up Call (e.g. 'The Comfort Trap That Steals Your Best Years', 'Stop Trying to Fix What Is Meant to Break')",
-    "Philosopher Authority + Pain Point (e.g. 'Carl Jung — Why You Stay Attached to What Hurts You', 'Marcus Aurelius — Destroy Your Quiet Weakness')",
-    "Identity & Self-Mastery Shift (e.g. 'What Happens When You Stop Seeking Approval', 'The Day You Realize Control Was an Illusion')",
+    "Carl Jung / Depth Psychology Authority + Pain Point (e.g. 'Carl Jung — Why You Stay Attached to What Hurts You', 'Carl Jung — The Hidden Cost of Being Too Nice')",
+    "Stoic Emperor / Roman Authority + Wake-Up Call (e.g. 'Marcus Aurelius — Destroy Your Quiet Weakness', 'Seneca — Why Your Mind Never Feels Satisfied')",
+    "Nietzsche / Schopenhauer Paradox + Modern Trap (e.g. 'Nietzsche — Stop Living for People Who Don't See You', 'Schopenhauer — The Brutal Truth About Solitude')",
+    "Machiavelli / Dostoevsky / Camus Dark Insight (e.g. 'Dostoevsky — Why Intelligent People Feel Quietly Lost', 'Epictetus — The One Habit That Keeps You Weak', 'Albert Camus — Why Arriving Never Feels Enough')",
 ]
 
 # Distinct documentary archetypes to pass YouTube's July 2025 "Inauthentic Content" Swap-Test
@@ -418,13 +418,23 @@ Return STRICT JSON with this exact schema:
     return res
 
 
-def generate_long_content(used_topics: list[str], mode: str = "long") -> dict[str, Any]:
+def generate_long_content(
+    used_topics: list[str],
+    mode: str = "long",
+    history: Optional[list[dict[str, Any]]] = None,
+) -> dict[str, Any]:
     recent_ban = ", ".join(used_topics[-60:]) if used_topics else "None yet"
     companion_hints = (
         ", ".join(used_topics[-10:])
         if used_topics
         else "emotional exhaustion, mental loops, inner peace"
     )
+    recent_titles = [
+        str(item.get("title", "")).strip()
+        for item in (history or [])[-5:]
+        if item.get("title")
+    ]
+    recent_titles_str = " | ".join(recent_titles) if recent_titles else "None yet"
     title_style = random.choice(LONG_TITLE_STYLES)
     archetype = random.choice(DOCUMENTARY_ARCHETYPES)
 
@@ -449,13 +459,14 @@ ARCHETYPE FOR THIS EPISODE (follow strictly so every video feels structurally di
 
 Previously covered topics (DO NOT repeat): [{recent_ban}]
 Recent channel themes (inspiration for deep companion essays): [{companion_hints}]
+Recent documentary titles (DO NOT repeat the same opening phrase or the exact same philosopher from the most recent title): [{recent_titles_str}]
 
 Select ONE deeply relatable adult psychological struggle (ambition burnout, quiet resentment, emotional exhaustion, self-sabotage, control loops, fear of stillness, social masks) for a {target_minutes} minute documentary.
 
 CRITICAL CTR & RETENTION RULES:
-1. Title (under 62 chars, NO academic jargon, follow this angle): {title_style}
+1. MANDATORY AUTHORITY TITLE (under 62 chars, NO academic jargon): Anchor the title directly to ONE recognizable thinker (Carl Jung, Nietzsche, Marcus Aurelius, Seneca, Schopenhauer, Dostoevsky, Machiavelli, Epictetus, or Albert Camus) paired with a raw modern pain point, following this style: {title_style}. Format like "Thinker — Sharp Emotional Promise". NEVER repeat the opening words of recent titles!
 2. Thumbnail Hook: "thumbnail_text" MUST be 1 to 2 MASSIVE uppercase words (MAX 13 characters total, e.g. "NEVER ENOUGH", "SILENT CAGE", "SHADOW SELF", "LET GO") that COMPLEMENT the title instead of repeating words from it.
-3. Thumbnail Visual: "thumbnail_query" must describe ONE dramatic, high-contrast classical subject (e.g. "Rembrandt chiaroscuro portrait", "ancient Roman marble bust dark", "Caspar David Friedrich wanderer mist").
+3. Thumbnail Visual: "thumbnail_query" must describe ONE bright, dramatic, high-contrast classical portrait, human face, or marble sculpture (e.g. "Rembrandt dramatic portrait", "Caravaggio portrait", "classical Roman marble bust", "Renaissance portrait face"). Avoid empty dark landscapes!
 4. Book Citation: Include "book_reference" naming ONE classic philosophical/psychological book that genuinely anchors this topic (e.g. "Meditations by Marcus Aurelius", "Man and His Symbols by Carl Jung", "Letters from a Stoic by Seneca").
 5. Exactly {num_acts} Acts: Each act MUST have:
    - "chapter_title": Compelling chapter title
@@ -907,8 +918,10 @@ def is_valid_image(path: Path) -> bool:
         return False
 
 
-def is_moody_editorial_image(path: Path, min_width: int = 600) -> bool:
-    """Validates image dimensions and rejects bright white museum borders or washed-out photos."""
+def is_moody_editorial_image(
+    path: Path, min_width: int = 600, min_luma: float = 0.0
+) -> bool:
+    """Validates image dimensions and rejects bright white museum borders, washed-out photos, or pitch-black frames."""
     if not is_valid_image(path):
         return False
     try:
@@ -919,7 +932,7 @@ def is_moody_editorial_image(path: Path, min_width: int = 600) -> bool:
                 return False
             gray = rgb.convert("L")
             overall_luma = ImageStat.Stat(gray).mean[0]
-            if overall_luma > 185.0:
+            if overall_luma > 185.0 or overall_luma < min_luma:
                 return False
 
             # Check 6% outer border luminance to catch museum catalog scans on white backgrounds
@@ -937,6 +950,11 @@ def is_moody_editorial_image(path: Path, min_width: int = 600) -> bool:
         return True
     except Exception:
         return False
+
+
+def is_thumbnail_worthy_image(path: Path) -> bool:
+    """Ensures thumbnails have balanced mid-tone visibility (rejects pitch-black canvases)."""
+    return is_moody_editorial_image(path, min_width=600, min_luma=38.0)
 
 
 def is_safe_atmospheric_tags(tags_str: str) -> bool:
@@ -1255,9 +1273,13 @@ def generate_ai_image_tier1(prompt_text: str, index: int, vertical: bool) -> Opt
 
 
 def download_classical_art_image(
-    query: str, index: int, seen_ids: set[str]
+    query: str,
+    index: int,
+    seen_ids: set[str],
+    validator: Optional[Any] = None,
 ) -> Optional[Path]:
     """Tier 2: Verified $0 CC0 Classical Fine Art from Cleveland Museum of Art & Met v1.1."""
+    check_fn = validator or is_moody_editorial_image
     # 1. Cleveland Museum of Art Open Access CC0 Paintings
     try:
         resp = requests.get(
@@ -1275,7 +1297,7 @@ def download_classical_art_image(
                 img_url = (item.get("images") or {}).get("web", {}).get("url")
                 if img_url:
                     out_p = WORK_DIR / f"cma_{index}.jpg"
-                    if _download_file(img_url, out_p, timeout=30) and is_moody_editorial_image(out_p):
+                    if _download_file(img_url, out_p, timeout=30) and check_fn(out_p):
                         seen_ids.add(aid)
                         return out_p
     except Exception as err:
@@ -1305,7 +1327,7 @@ def download_classical_art_image(
                 img_url = obj.get("primaryImageSmall") or obj.get("primaryImage")
                 if img_url:
                     out_p = WORK_DIR / f"met_{index}.jpg"
-                    if _download_file(img_url, out_p, timeout=30) and is_moody_editorial_image(out_p):
+                    if _download_file(img_url, out_p, timeout=30) and check_fn(out_p):
                         seen_ids.add(mid)
                         return out_p
     except Exception as err:
@@ -1491,6 +1513,7 @@ def render_scene_segment(
     scene_index: int,
     fps: int = 24,
     fade_duration: float = 0.0,
+    brightness: float = -0.05,
 ) -> None:
     """Renders normalized scene with 5-mode linear Ken Burns glides and subtle 35mm cinema grain."""
     is_image = media_path.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}
@@ -1507,7 +1530,7 @@ def render_scene_segment(
         x_expr, y_expr = camera_crop_expression(width, height, duration, scene_index)
         vf = (
             f"crop={width}:{height}:'{x_expr}':'{y_expr}',"
-            f"eq=contrast={contrast:.2f}:brightness=-0.05:saturation={saturation:.2f},"
+            f"eq=contrast={contrast:.2f}:brightness={brightness:.2f}:saturation={saturation:.2f},"
             f"noise=alls=4:allf=t+u,"
             f"vignette=PI/4{fade_filters},fps={fps},format=yuv420p"
         )
@@ -1525,7 +1548,7 @@ def render_scene_segment(
         vf = (
             f"scale={width}:{height}:force_original_aspect_ratio=increase,"
             f"crop={width}:{height},"
-            f"eq=contrast={contrast:.2f}:brightness=-0.05:saturation={saturation:.2f},"
+            f"eq=contrast={contrast:.2f}:brightness={brightness:.2f}:saturation={saturation:.2f},"
             f"noise=alls=3:allf=t+u,"
             f"vignette=PI/4{fade_filters},fps={fps},format=yuv420p"
         )
@@ -1731,11 +1754,14 @@ def compose_cinematic_score_wav(
 def create_high_ctr_thumbnail(
     query: str, hook_text: str, output_jpg: Path
 ) -> Path:
-    """Generates a 1280x720 high-CTR classical-art thumbnail with upper-center two-tone hook."""
+    """Generates a bright split-composition 1280x720 thumbnail: vivid portrait on right, stacked bold text on left."""
+    seen_thumb: set[str] = set()
     bg_path = (
         generate_ai_image_tier1(query, 999, vertical=False)
-        or download_classical_art_image(query, 999, set())
-        or download_classical_art_image("Rembrandt chiaroscuro portrait", 998, set())
+        or download_classical_art_image(query, 999, seen_thumb, validator=is_thumbnail_worthy_image)
+        or download_classical_art_image("Caravaggio dramatic portrait", 998, seen_thumb, validator=is_thumbnail_worthy_image)
+        or download_classical_art_image("Rembrandt portrait", 997, seen_thumb, validator=is_thumbnail_worthy_image)
+        or download_classical_art_image("ancient marble bust", 996, seen_thumb, validator=is_thumbnail_worthy_image)
     )
     if bg_path and is_valid_image(bg_path):
         with Image.open(bg_path) as raw_img:
@@ -1745,21 +1771,22 @@ def create_high_ctr_thumbnail(
         with Image.open(fallback) as fb_img:
             img = fb_img.convert("RGB")
 
-    img = ImageEnhance.Brightness(img).enhance(0.65)
-    img = ImageEnhance.Contrast(img).enhance(1.34)
-    img = img.filter(ImageFilter.GaussianBlur(radius=0.7))
+    # Keep classical artwork bright, sharp, and vivid so it stands out on YouTube Dark Mode
+    img = ImageEnhance.Brightness(img).enhance(1.12)
+    img = ImageEnhance.Contrast(img).enhance(1.26)
+    img = ImageEnhance.Sharpness(img).enhance(1.20)
 
+    # Horizontal left-side dark gradient scrim ONLY across x = 0..60% so the right portrait pops cleanly
     overlay = Image.new("RGBA", (1280, 720), (0, 0, 0, 0))
     ov_draw = ImageDraw.Draw(overlay)
-    for y in range(720):
-        if 105 <= y <= 385:
-            dist = abs(y - 245) / 140.0
-            alpha = int(155 * (1 - dist * 0.55))
-        else:
-            alpha = 45
-        ov_draw.line([(0, y), (1280, y)], fill=(6, 8, 12, alpha))
+    scrim_end = int(1280 * 0.60)
+    for x in range(scrim_end):
+        ratio = x / float(scrim_end)
+        alpha = int(218 * ((1.0 - ratio) ** 1.35))
+        ov_draw.line([(x, 0), (x, 720)], fill=(6, 8, 12, alpha))
 
-    ov_draw.rectangle([(4, 4), (1275, 715)], outline=(255, 208, 47, 135), width=4)
+    # Subtle warm gold frame border so thumbnail pops against dark UI
+    ov_draw.rectangle([(4, 4), (1275, 715)], outline=(255, 208, 47, 150), width=4)
     img = Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
     draw = ImageDraw.Draw(img)
 
@@ -1768,7 +1795,6 @@ def create_high_ctr_thumbnail(
         for w in hook_text.split()
     ]
     words = [w for w in raw_words if w][:2] or ["MIND", "TRAP"]
-    full_text = " ".join(words)
 
     font_path = None
     for candidate in [
@@ -1780,48 +1806,43 @@ def create_high_ctr_thumbnail(
             font_path = candidate
             break
 
-    font: Any = ImageFont.load_default()
-    font_size = 168
-    if font_path:
-        while font_size >= 72:
-            test_font = ImageFont.truetype(font_path, font_size)
-            bbox = draw.textbbox((0, 0), full_text, font=test_font)
-            if (bbox[2] - bbox[0]) <= 1080:
-                font = test_font
-                break
-            font_size -= 8
+    max_line_w = 640
+    line_fonts: list[Any] = []
+    line_sizes: list[tuple[int, int]] = []
+    for word in words:
+        chosen_font: Any = ImageFont.load_default()
+        if font_path:
+            for fs in range(164, 68, -8):
+                tf = ImageFont.truetype(font_path, fs)
+                bb = draw.textbbox((0, 0), word, font=tf)
+                if (bb[2] - bb[0]) <= max_line_w:
+                    chosen_font = tf
+                    break
+        bb = draw.textbbox((0, 0), word, font=chosen_font)
+        line_fonts.append(chosen_font)
+        line_sizes.append((bb[2] - bb[0], bb[3] - bb[1]))
 
-    space_w = draw.textbbox((0, 0), " ", font=font)[2]
-    word_boxes = [draw.textbbox((0, 0), w, font=font) for w in words]
-    word_widths = [b[2] - b[0] for b in word_boxes]
-    total_w = sum(word_widths) + space_w * (len(words) - 1)
-    max_h = max(b[3] - b[1] for b in word_boxes)
+    line_gap = 28
+    total_h = sum(h for _, h in line_sizes) + line_gap * (len(words) - 1)
+    y_cur = max(120, min(540 - total_h, (720 - total_h) // 2))
+    text_x = 84
 
-    start_x = (1280 - total_w) // 2
-    y = int(720 * 0.30) - (max_h // 2)
+    # Vertical gold accent bar on the left margin
+    bar_top = max(84, y_cur - 12)
+    bar_bottom = min(636, y_cur + total_h + 16)
+    draw.rounded_rectangle([(56, bar_top), (66, bar_bottom)], radius=4, fill=(255, 208, 47))
 
-    bar_w = min(220, max(120, total_w // 3))
-    bar_x = (1280 - bar_w) // 2
-    bar_y = max(36, y - 28)
-    draw.rounded_rectangle(
-        [(bar_x, bar_y), (bar_x + bar_w, bar_y + 8)],
-        radius=4,
-        fill=(255, 208, 47),
-    )
-
-    cur_x = start_x
     for idx, word in enumerate(words):
-        fill_color = (
-            (255, 255, 255)
-            if (len(words) == 2 and idx == 0)
-            else (255, 208, 47)
-        )
-        draw.text((cur_x + 6, y + 8), word, font=font, fill=(0, 0, 0))
+        font = line_fonts[idx]
+        _, lh = line_sizes[idx]
+        fill_color = (255, 255, 255) if (len(words) == 2 and idx == 0) else (255, 208, 47)
+        # Drop shadow + heavy crisp black outline
+        draw.text((text_x + 6, y_cur + 8), word, font=font, fill=(0, 0, 0))
         for ox in range(-6, 7, 2):
             for oy in range(-6, 7, 2):
-                draw.text((cur_x + ox, y + oy), word, font=font, fill=(0, 0, 0))
-        draw.text((cur_x, y), word, font=font, fill=fill_color)
-        cur_x += word_widths[idx] + space_w
+                draw.text((text_x + ox, y_cur + oy), word, font=font, fill=(0, 0, 0))
+        draw.text((text_x, y_cur), word, font=font, fill=fill_color)
+        y_cur += lh + line_gap
 
     img.save(output_jpg, "JPEG", quality=94)
     return output_jpg
@@ -2013,16 +2034,17 @@ def run_short_pipeline(
     for idx, (aq, bq) in enumerate(scene_pairs):
         if idx > 0 and idx % 2 == 1:
             cut_offsets.append(idx * scene_dur)
-        # Frame 0 and every 3rd cut prefer dark atmospheric motion B-roll to stop swipes immediately
+        # Frame 0 opens on a bright, sharp classical portrait; scenes 1,4,7,10,13 bring dark motion B-roll
         raw = resolve_scene_media(
             aq, bq, idx, vertical=True, seen_ids=seen_ids,
-            prefer_broll_override=(idx % 3 == 0),
+            prefer_broll_override=(idx % 3 == 1),
         )
         seg = WORK_DIR / f"seg_{idx}.mp4"
         seg_dur = scene_dur + (0.18 if idx == len(scene_pairs) - 1 else 0.0)
         render_scene_segment(
             raw, seg_dur, seg, 1080, 1920, contrast, saturation,
             scene_index=idx, fps=30, fade_duration=0.0,
+            brightness=(0.02 if idx == 0 else -0.05),
         )
         segments.append(seg)
 
@@ -2076,7 +2098,7 @@ def run_short_pipeline(
 def run_long_pipeline(
     used_topics: list[str], history: list[dict[str, Any]], mode: str = "long"
 ) -> str:
-    content = generate_long_content(used_topics, mode=mode)
+    content = generate_long_content(used_topics, mode=mode, history=history)
     k_voice = random.choice(KOKORO_VOICES)
     e_voice = random.choice(EDGE_VOICE_POOL)
     print(f"[{mode.upper()}] Konu: {content.get('topic')} | Ses: {k_voice[0]}")
