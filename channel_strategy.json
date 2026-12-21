@@ -1,15 +1,41 @@
 {
-  "updated_at": "2026-12-21T20:36:13Z",
-  "api_level": "level_1_public",
+  "updated_at": "2026-12-21T20:48:49Z",
+  "api_level": "level_3_full",
   "monetization_progress": {
-    "subscribers": null,
+    "subscribers": 31,
     "target_subs": 1000,
-    "watch_hours_90d": 0.0,
+    "watch_hours_90d": 38.15,
     "target_watch_hours": 4000,
-    "avg_view_duration_sec": 0.0,
-    "avg_view_pct": 0.0,
-    "us_watch_share_pct": 0.0,
-    "top_countries": []
+    "avg_view_duration_sec": 25.0,
+    "avg_view_pct": 39.1,
+    "us_watch_share_pct": 95.4,
+    "top_countries": [
+      {
+        "country": "US",
+        "watch_share_pct": 95.4,
+        "views": 6973
+      },
+      {
+        "country": "IN",
+        "watch_share_pct": 2.1,
+        "views": 226
+      },
+      {
+        "country": "CA",
+        "watch_share_pct": 1.7,
+        "views": 132
+      },
+      {
+        "country": "GB",
+        "watch_share_pct": 0.5,
+        "views": 60
+      },
+      {
+        "country": "DE",
+        "watch_share_pct": 0.3,
+        "views": 38
+      }
+    ]
   },
   "top_longs": [
     {
@@ -19,12 +45,12 @@
       "mode": "long",
       "voice": "",
       "archetype": "",
-      "views": 2,
+      "views": 3,
       "likes": 2,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 280.0
+      "score": 15.24
     }
   ],
   "bottom_longs": [],
@@ -36,39 +62,39 @@
       "mode": "short",
       "voice": "",
       "archetype": "",
-      "views": 4,
-      "likes": 1,
+      "views": 22,
+      "likes": 2,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 122.5
+      "score": 111.76
     }
   ],
   "bottom_shorts": [],
   "double_down_topics": [
-    "Extreme weather exoplanets (WASP-76b/Iron Rain)",
-    "Biosignatures on Ocean Worlds (K2-18b)",
-    "Hostile habitability paradoxes",
-    "Deep-space sleep/ambient exploration"
+    "Exoplanet Biosignatures (K2-18b / Breathing Worlds)",
+    "Extreme Planetary Weather (Iron Rain / WASP-76b)",
+    "Ocean Moon Habitability (Europa / Enceladus)",
+    "JWST Anomalous Findings and Paradoxes"
   ],
   "avoid_patterns": [
-    "Generic solar system facts",
-    "Static astronomical data without narrative",
-    "Low-stakes planetary descriptions"
+    "Generic solar system trivia with no mystery angle",
+    "Silent or slow-burn introductions without a verbal hook",
+    "Broad 'Top 10' lists that lack a specific thematic narrative"
   ],
   "preferred_short_hooks": [
-    "This alien world is literally [Action]...",
-    "We just found [Sign of Life] on [Planet]!",
-    "The planet where it rains [Material]..."
+    "We just found something 'breathing' in deep space.",
+    "This planet shouldn't exist, yet it's raining iron.",
+    "NASA's latest discovery changes everything we know about oceans."
   ],
   "preferred_long_hooks": [
-    "The Terrifying Reality of [Planet Name]",
-    "Why [Planet Name] Shouldn't Exist",
-    "Journey to the Ocean World of [Planet Name]"
+    "The [Planet Name] Paradox: Where [Extreme Condition] Meets [Impossible Feature]",
+    "Deep Space Sleep: A 4K Journey to the Galaxy's Most Terrifying Ocean Worlds",
+    "Why Scientists Are Obsessed With This 'Breathing' Alien World"
   ],
   "preferred_voice": "bm_george",
   "sequel_candidate": null,
-  "weekly_diagnosis": "Current data indicates high initial interest in extreme exoplanetary conditions and biological markers like 'breathing' oceans. The immediate priority is leveraging 'Extreme Habitability' narratives to bridge the gap between low-volume views and high-retention watch hours.",
+  "weekly_diagnosis": "Telemetry shows a strong US-based interest in high-stakes habitability mysteries and 'Ocean World' narratives. The immediate priority is to bridge the gap between high US impressions and low subscriber conversion by utilizing provocative 'Paradox' framing in every title.",
   "pending_rescues": [],
   "completed_rescues": []
 }
