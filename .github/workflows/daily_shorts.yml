@@ -2,6 +2,8 @@ name: Cosmic Paradox — Automated Space Documentaries & Shorts
 
 on:
   schedule:
+    # Optimize (Haftada 2 kez - Salı & Cuma 14:11 UTC / 17:11 TR): Analitik, strateji ve 72s kurtarma
+    - cron: '11 14 * * 2,5'
     # Shorts (Haftada 5 kez - Pzt, Sal, Per, Cum, Cmt 18:17 UTC / 21:17 TR): Abone & Trafik Motoru
     - cron: '17 18 * * 1,2,4,5,6'
     # Long (18 Dk Yüksek CTR Uzay Belgeseli - Çarşamba 19:23 UTC / 22:23 TR)
@@ -11,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Video türü (short = 35sn, long = 18dk, sleep = 50dk)'
+        description: 'Çalışma modu (short, long, sleep, optimize)'
         required: true
         default: 'short'
         type: choice
@@ -19,8 +21,9 @@ on:
           - short
           - long
           - sleep
+          - optimize
       dry_run:
-        description: 'Test modu (true = YouTube yüklemeden render doğrulaması)'
+        description: 'Test modu (true = YouTube yükleme/güncelleme yapmadan doğrulama)'
         required: false
         default: false
         type: boolean
@@ -80,6 +83,8 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
             echo "MODE=${{ github.event.inputs.mode }}" >> $GITHUB_ENV
+          elif [ "${{ github.event.schedule }}" == "11 14 * * 2,5" ]; then
+            echo "MODE=optimize" >> $GITHUB_ENV
           elif [ "${{ github.event.schedule }}" == "23 19 * * 0" ]; then
             echo "MODE=sleep" >> $GITHUB_ENV
           elif [ "${{ github.event.schedule }}" == "23 19 * * 3" ]; then
@@ -88,7 +93,7 @@ jobs:
             echo "MODE=short" >> $GITHUB_ENV
           fi
 
-      - name: Video Üret ve YouTube Kanalına Yükle
+      - name: Video Üret / Analiz Et ve YouTube ile Senkronize Et
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
@@ -101,7 +106,7 @@ jobs:
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
         run: python main.py
 
-      - name: İşlenen Konuyu ve Geçmişi Hafızaya Kaydet
+      - name: İşlenen Konuyu, Geçmişi ve Stratejiyi Hafızaya Kaydet
         if: ${{ github.event.inputs.dry_run != 'true' && inputs.dry_run != true }}
         run: |
           git config user.name "github-actions[bot]"
@@ -110,10 +115,13 @@ jobs:
           if [ -f video_history.json ]; then
             git add video_history.json
           fi
+          if [ -f channel_strategy.json ]; then
+            git add channel_strategy.json
+          fi
           if ! git diff --cached --quiet; then
-            git commit -m "Yeni uzay videosu konusu eklendi [skip ci]"
+            git commit -m "Kanal stratejisi ve geçmiş güncellendi [skip ci]"
             git pull --rebase origin main
             git push origin main
           else
-            echo "Kaydedilecek yeni konu değişikliği yok."
+            echo "Kaydedilecek yeni değişiklik yok."
           fi

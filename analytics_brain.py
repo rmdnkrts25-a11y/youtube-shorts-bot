@@ -1,0 +1,701 @@
+from __future__ import annotations
+
+import json
+import os
+import re
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Optional
+
+import requests
+from google.auth.transport.requests import Request
+from google.oauth2.credentials import Credentials
+from googleapiclient.discovery import build
+from googleapiclient.errors import HttpError
+from googleapiclient.http import MediaFileUpload
+
+CHANNEL_STRATEGY_FILE = Path("channel_strategy.json")
+VIDEO_HISTORY_FILE = Path("video_history.json")
+
+
+def _parse_iso_utc(value: str) -> Optional[datetime]:
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    try:
+        if raw.endswith("Z"):
+            raw = raw[:-1] + "+00:00"
+        dt = datetime.fromisoformat(raw)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+    except Exception:
+        return None
+
+
+def _hours_since(iso_ts: str, now: Optional[datetime] = None) -> float:
+    dt = _parse_iso_utc(iso_ts)
+    if not dt:
+        return 0.0
+    ref = now or datetime.now(timezone.utc)
+    return max(0.0, (ref - dt).total_seconds() / 3600.0)
+
+
+def get_oauth_credentials() -> Credentials:
+    """Builds OAuth creds with scopes=None so both upload-only and Seviye 3 tokens work cleanly."""
+    client_id = os.environ.get("YOUTUBE_CLIENT_ID", "").strip()
+    client_secret = os.environ.get("YOUTUBE_CLIENT_SECRET", "").strip()
+    refresh_token = os.environ.get("YOUTUBE_REFRESH_TOKEN", "").strip()
+    if not (client_id and client_secret and refresh_token):
+        raise RuntimeError("YouTube OAuth secrets are missing.")
+    creds = Credentials(
+        token=None,
+        refresh_token=refresh_token,
+        token_uri="https://oauth2.googleapis.com/token",
+        client_id=client_id,
+        client_secret=client_secret,
+        scopes=None,
+    )
+    creds.refresh(Request())
+    return creds
+
+
+def load_channel_strategy() -> dict[str, Any]:
+    if not CHANNEL_STRATEGY_FILE.exists():
+        return {}
+    try:
+        data = json.loads(CHANNEL_STRATEGY_FILE.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def save_channel_strategy(strategy: dict[str, Any]) -> None:
+    CHANNEL_STRATEGY_FILE.write_text(
+        json.dumps(strategy, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+
+def _load_video_history() -> list[dict[str, Any]]:
+    if not VIDEO_HISTORY_FILE.exists():
+        return []
+    try:
+        data = json.loads(VIDEO_HISTORY_FILE.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else []
+    except Exception:
+        return []
+
+
+def _save_video_history(history: list[dict[str, Any]]) -> None:
+    VIDEO_HISTORY_FILE.write_text(
+        json.dumps(history, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+
+def _fetch_public_video_stats(video_id: str) -> dict[str, Any]:
+    """Graceful Level-1 fallback reading public watch-page metrics when API scopes are upload-only."""
+    url = f"https://www.youtube.com/watch?v={video_id}"
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+            "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+        ),
+        "Accept-Language": "en-US,en;q=0.9",
+    }
+    try:
+        resp = requests.get(url, headers=headers, timeout=15)
+        if not resp.ok:
+            return {}
+        html = resp.text
+        views = 0
+        likes = 0
+        m_views = re.search(r'"viewCount"\s*:\s*"(\d+)"', html)
+        if m_views:
+            views = int(m_views.group(1))
+        m_likes = re.search(r'"likeCount"\s*:\s*"(\d+)"', html)
+        if m_likes:
+            likes = int(m_likes.group(1))
+        if not likes:
+            m_like_lbl = re.search(r'like this video along with ([\d,]+) other', html, re.IGNORECASE)
+            if m_like_lbl:
+                likes = int(m_like_lbl.group(1).replace(",", ""))
+        m_priv = re.search(r'"isUnlisted"\s*:\s*(true|false)', html)
+        privacy = "unlisted" if (m_priv and m_priv.group(1) == "true") else "public"
+        m_pub = re.search(r'"publishDate"\s*:\s*"([^"]+)"', html)
+        pub_date = m_pub.group(1) if m_pub else ""
+        return {
+            "views": views,
+            "likes": likes,
+            "comments": 0,
+            "privacyStatus": privacy,
+            "publishedAt": pub_date,
+        }
+    except Exception:
+        return {}
+
+
+def _check_http_error_scope(err: Exception) -> bool:
+    if isinstance(err, HttpError):
+        status = getattr(err.resp, "status", 0)
+        return status in {401, 403}
+    msg = str(err).lower()
+    return "insufficientpermissions" in msg or "forbidden" in msg or "403" in msg
+
+
+def fetch_channel_telemetry(history: list[dict[str, Any]]) -> dict[str, Any]:
+    """3-Tier telemetry collector: Data API v3 + Analytics API v2 + public fallback."""
+    space_items = [
+        item for item in history
+        if item.get("niche") == "space" and item.get("video_id")
+    ]
+    video_ids = [str(item["video_id"]) for item in space_items]
+
+    channel_stats: dict[str, Any] = {
+        "subscribers": None,
+        "total_views": None,
+        "video_count": None,
+        "title": "COSMIC PARADOX",
+    }
+    analytics_summary: dict[str, Any] = {
+        "views_90d": 0,
+        "watch_hours_90d": 0.0,
+        "avg_view_duration_sec": 0.0,
+        "avg_view_pct": 0.0,
+        "subs_gained_90d": 0,
+        "us_watch_share_pct": 0.0,
+        "top_countries": [],
+    }
+    video_metrics: dict[str, dict[str, Any]] = {}
+    has_data_api = False
+    has_analytics_api = False
+    has_write_scope = False
+
+    creds: Optional[Credentials] = None
+    try:
+        creds = get_oauth_credentials()
+        youtube = build("youtube", "v3", credentials=creds)
+        ch_resp = youtube.channels().list(part="statistics,snippet", mine=True).execute()
+        items = ch_resp.get("items") or []
+        if items:
+            ch = items[0]
+            st = ch.get("statistics") or {}
+            sn = ch.get("snippet") or {}
+            channel_stats = {
+                "subscribers": int(st.get("subscriberCount", 0)),
+                "total_views": int(st.get("viewCount", 0)),
+                "video_count": int(st.get("videoCount", 0)),
+                "title": sn.get("title", "COSMIC PARADOX"),
+            }
+            has_data_api = True
+
+        # Batch fetch Space video details (up to 50 IDs per request)
+        for start in range(0, len(video_ids), 50):
+            batch = video_ids[start : start + 50]
+            if not batch:
+                continue
+            v_resp = youtube.videos().list(
+                part="snippet,statistics,contentDetails,status",
+                id=",".join(batch),
+            ).execute()
+            for v in v_resp.get("items") or []:
+                vid = str(v["id"])
+                st = v.get("statistics") or {}
+                sn = v.get("snippet") or {}
+                stt = v.get("status") or {}
+                video_metrics[vid] = {
+                    "video_id": vid,
+                    "title": sn.get("title", ""),
+                    "publishedAt": sn.get("publishedAt", ""),
+                    "privacyStatus": stt.get("privacyStatus", "public"),
+                    "views": int(st.get("viewCount", 0)),
+                    "likes": int(st.get("likeCount", 0)),
+                    "comments": int(st.get("commentCount", 0)),
+                    "watch_minutes": 0.0,
+                    "avg_view_duration_sec": 0.0,
+                    "avg_view_pct": 0.0,
+                    "subs_gained": 0,
+                }
+    except Exception as err:
+        if _check_http_error_scope(err):
+            print("[OPTIMIZE] YouTube Data API okuma izni henüz eklenmemiş (Seviye 1 genel veri modunda devam ediliyor).")
+        else:
+            print(f"[OPTIMIZE] YouTube Data API uyarısı: {err}")
+
+    # Tier B: YouTube Analytics API v2 (last 90 days)
+    if creds is not None and has_data_api:
+        try:
+            yta = build("youtubeAnalytics", "v2", credentials=creds)
+            end_d = datetime.now(timezone.utc).date()
+            start_d = end_d - timedelta(days=90)
+            s_str, e_str = start_d.isoformat(), end_d.isoformat()
+
+            ch_an = yta.reports().query(
+                ids="channel==MINE",
+                startDate=s_str,
+                endDate=e_str,
+                metrics="views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained",
+            ).execute()
+            rows = ch_an.get("rows") or []
+            if rows:
+                r = rows[0]
+                analytics_summary["views_90d"] = int(r[0] or 0)
+                analytics_summary["watch_hours_90d"] = round(float(r[1] or 0.0) / 60.0, 2)
+                analytics_summary["avg_view_duration_sec"] = round(float(r[2] or 0.0), 1)
+                analytics_summary["avg_view_pct"] = round(float(r[3] or 0.0), 1)
+                analytics_summary["subs_gained_90d"] = int(r[4] or 0)
+
+            # Top countries share
+            geo_an = yta.reports().query(
+                ids="channel==MINE",
+                startDate=s_str,
+                endDate=e_str,
+                dimensions="country",
+                metrics="estimatedMinutesWatched,views",
+                sort="-estimatedMinutesWatched",
+                maxResults=5,
+            ).execute()
+            geo_rows = geo_an.get("rows") or []
+            total_geo_min = sum(float(gr[1] or 0.0) for gr in geo_rows) or 1.0
+            top_countries = []
+            us_share = 0.0
+            for gr in geo_rows:
+                cc = str(gr[0])
+                share = round((float(gr[1] or 0.0) / total_geo_min) * 100.0, 1)
+                top_countries.append({"country": cc, "watch_share_pct": share, "views": int(gr[2] or 0)})
+                if cc == "US":
+                    us_share = share
+            analytics_summary["top_countries"] = top_countries
+            analytics_summary["us_watch_share_pct"] = us_share
+
+            # Per-video metrics for Space videos
+            if video_ids:
+                vid_filter = "video==" + ",".join(video_ids[:50])
+                v_an = yta.reports().query(
+                    ids="channel==MINE",
+                    startDate=s_str,
+                    endDate=e_str,
+                    dimensions="video",
+                    filters=vid_filter,
+                    metrics="views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained",
+                    maxResults=50,
+                ).execute()
+                for vr in v_an.get("rows") or []:
+                    vid = str(vr[0])
+                    entry = video_metrics.setdefault(vid, {"video_id": vid})
+                    entry["views"] = max(int(entry.get("views", 0)), int(vr[1] or 0))
+                    entry["watch_minutes"] = round(float(vr[2] or 0.0), 2)
+                    entry["avg_view_duration_sec"] = round(float(vr[3] or 0.0), 1)
+                    entry["avg_view_pct"] = round(float(vr[4] or 0.0), 1)
+                    entry["subs_gained"] = int(vr[5] or 0)
+            has_analytics_api = True
+        except Exception as err:
+            if _check_http_error_scope(err):
+                print("[OPTIMIZE] YouTube Analytics API izni yok veya API etkinleştirilmemiş.")
+            else:
+                print(f"[OPTIMIZE] YouTube Analytics API uyarısı: {err}")
+
+    # Tier C: Public watch-page fallback for any Space video missing Data API metrics
+    for item in space_items:
+        vid = str(item["video_id"])
+        if vid not in video_metrics:
+            pub = _fetch_public_video_stats(vid)
+            video_metrics[vid] = {
+                "video_id": vid,
+                "title": item.get("title", ""),
+                "publishedAt": pub.get("publishedAt") or item.get("created_at", ""),
+                "privacyStatus": pub.get("privacyStatus", "public"),
+                "views": int(pub.get("views", 0)),
+                "likes": int(pub.get("likes", 0)),
+                "comments": int(pub.get("comments", 0)),
+                "watch_minutes": 0.0,
+                "avg_view_duration_sec": 0.0,
+                "avg_view_pct": 0.0,
+                "subs_gained": 0,
+            }
+
+    # Check if token likely supports force-ssl updates (non-destructive probe via commentThreads or granted scope info)
+    granted_scopes = set(getattr(creds, "scopes", None) or []) if creds else set()
+    if "https://www.googleapis.com/auth/youtube.force-ssl" in granted_scopes:
+        has_write_scope = True
+    elif has_analytics_api:
+        # When Analytics + Data API succeed, rescue attempt itself will cleanly verify force-ssl
+        has_write_scope = True
+
+    if has_data_api and has_analytics_api and has_write_scope:
+        api_level = "level_3_full"
+    elif has_data_api and has_analytics_api:
+        api_level = "level_2_analytics"
+    elif has_data_api:
+        api_level = "level_1_data_api"
+    else:
+        api_level = "level_1_public"
+
+    return {
+        "api_level": api_level,
+        "has_data_api": has_data_api,
+        "has_analytics_api": has_analytics_api,
+        "channel_stats": channel_stats,
+        "analytics_summary": analytics_summary,
+        "video_metrics": video_metrics,
+        "space_items": space_items,
+    }
+
+
+def is_rescue_eligible(
+    item: dict[str, Any],
+    metric: dict[str, Any],
+    now: Optional[datetime] = None,
+) -> bool:
+    """Strict 72h–21d gate so we only rescue public underperforming Space long/sleep documentaries."""
+    if item.get("niche") != "space":
+        return False
+    if item.get("mode") not in {"long", "sleep"}:
+        return False
+    if metric.get("privacyStatus", "public") != "public":
+        return False
+
+    ref_now = now or datetime.now(timezone.utc)
+    pub_ts = metric.get("publishedAt") or item.get("created_at", "")
+    hours_old = _hours_since(pub_ts, now=ref_now)
+    if hours_old < 72.0 or hours_old > 504.0:
+        return False
+
+    rescue_count = int(item.get("rescue_count", 0))
+    if rescue_count >= 2:
+        return False
+    last_rescued = item.get("last_rescued_at", "")
+    if last_rescued and _hours_since(last_rescued, now=ref_now) < 72.0:
+        return False
+
+    views = int(metric.get("views", 0))
+    if views < 35:
+        return True
+    if hours_old >= 120.0 and views < 80:
+        return True
+    return False
+
+
+def _score_video(item: dict[str, Any], metric: dict[str, Any], has_analytics: bool) -> float:
+    views = int(metric.get("views", 0))
+    likes = int(metric.get("likes", 0))
+    hours_old = max(1.0, _hours_since(metric.get("publishedAt") or item.get("created_at", "")))
+    velocity = views / hours_old
+    if has_analytics:
+        watch_min = float(metric.get("watch_minutes", 0.0))
+        ret_pct = float(metric.get("avg_view_pct", 0.0))
+        subs = int(metric.get("subs_gained", 0))
+        return round(watch_min * 3.0 + subs * 18.0 + ret_pct * 0.8 + velocity * 5.0 + views * 0.08, 2)
+    like_ratio = (likes / views) if views > 0 else 0.0
+    return round(views * 1.0 + velocity * 14.0 + like_ratio * 250.0, 2)
+
+
+def rescue_underperforming_videos(
+    telemetry: dict[str, Any],
+    history: list[dict[str, Any]],
+    dry_run: bool = False,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Re-packages at most 1 underperforming public Space long/sleep video per optimization cycle."""
+    import main as engine
+
+    video_metrics = telemetry.get("video_metrics", {})
+    candidates: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    for item in history:
+        vid = str(item.get("video_id", ""))
+        if not vid:
+            continue
+        metric = video_metrics.get(vid, {})
+        if is_rescue_eligible(item, metric):
+            candidates.append((item, metric))
+
+    if not candidates:
+        return [], []
+
+    # Pick the oldest eligible underperformer first (max 1 per cycle)
+    candidates.sort(key=lambda pair: pair[0].get("created_at", ""))
+    target_item, target_metric = candidates[0]
+    vid = str(target_item["video_id"])
+    old_title = str(target_item.get("title", "")).strip()
+    mode = str(target_item.get("mode", "long"))
+    is_sleep = mode == "sleep"
+
+    print(f"[RESCUE] Aday bulundu: {vid} | '{old_title}' | {target_metric.get('views', 0)} izlenme")
+
+    prompt = f"""
+You are a YouTube packaging & CTR optimization expert for the deep-space channel "COSMIC PARADOX".
+This published {"Space Documentary for Sleep" if is_sleep else "Deep Space Documentary"} underperformed after 72+ hours:
+- Current Title: "{old_title}"
+- Topic: "{target_item.get('topic', '')}"
+- Views so far: {target_metric.get('views', 0)}
+- Average View Duration: {target_metric.get('avg_view_duration_sec', 0)} seconds
+
+Produce a DRAMATICALLY stronger, high-CTR replacement package anchored to concrete cosmic wonder and scientific accuracy.
+Return STRICT JSON:
+{{
+  "new_title": "Compelling replacement title under 70 chars (must clearly differ from Current Title)",
+  "thumbnail_text": "1 to 2 MASSIVE UPPERCASE words (max 13 chars)",
+  "thumbnail_query": "short 1-2 word NASA query for bright vivid space imagery (e.g. carina nebula, webb galaxy, saturn, black hole)"
+}}
+"""
+    try:
+        pkg = engine.call_gemini_json(prompt, max_tokens=2048)
+    except Exception as err:
+        print(f"[RESCUE] Gemini yeni paket üretemedi: {err}")
+        return [], []
+
+    new_title = str(pkg.get("new_title", "")).strip()[:95]
+    thumb_text = str(pkg.get("thumbnail_text", "DEEP SLEEP" if is_sleep else "COSMIC ABYSS")).strip()
+    thumb_query = str(pkg.get("thumbnail_query", "carina nebula")).strip()
+    if not new_title or new_title.lower() == old_title.lower():
+        return [], []
+
+    pending_entry = {
+        "video_id": vid,
+        "old_title": old_title,
+        "suggested_title": new_title,
+        "thumbnail_text": thumb_text,
+        "thumbnail_query": thumb_query,
+        "views_at_check": int(target_metric.get("views", 0)),
+        "checked_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+
+    if dry_run:
+        print(f"[RESCUE][DRY_RUN] Güncelleme simüle edildi: '{old_title}' -> '{new_title}'")
+        return [pending_entry], []
+
+    try:
+        thumb_path = engine.WORK_DIR / f"rescue_{vid}.jpg"
+        engine.create_high_ctr_thumbnail(thumb_query, thumb_text, thumb_path, is_sleep=is_sleep)
+
+        creds = get_oauth_credentials()
+        youtube = build("youtube", "v3", credentials=creds)
+        current_resp = youtube.videos().list(part="snippet", id=vid).execute()
+        c_items = current_resp.get("items") or []
+        if not c_items:
+            return [pending_entry], []
+
+        snippet = c_items[0]["snippet"]
+        # Preserve description, tags, categoryId, defaultLanguage intact — ONLY update title
+        snippet["title"] = new_title
+        snippet["categoryId"] = str(snippet.get("categoryId") or "28")
+        youtube.videos().update(part="snippet", body={"id": vid, "snippet": snippet}).execute()
+        youtube.thumbnails().set(
+            videoId=vid,
+            media_body=MediaFileUpload(str(thumb_path), mimetype="image/jpeg"),
+        ).execute()
+
+        now_str = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        for h_item in history:
+            if str(h_item.get("video_id")) == vid:
+                prev = list(h_item.get("previous_titles") or [])
+                prev.append(old_title)
+                h_item["previous_titles"] = prev[-5:]
+                h_item["title"] = new_title
+                h_item["rescue_count"] = int(h_item.get("rescue_count", 0)) + 1
+                h_item["last_rescued_at"] = now_str
+                break
+        _save_video_history(history)
+        print(f"[RESCUE] BAŞARILI! '{old_title}' -> '{new_title}' (kapak dahil güncellendi).")
+        return [], [{**pending_entry, "applied_at": now_str}]
+    except Exception as err:
+        if _check_http_error_scope(err):
+            print("[RESCUE] Yazma izni (youtube.force-ssl) henüz yok — öneri channel_strategy.json 'pending_rescues' içine kaydedildi.")
+        else:
+            print(f"[RESCUE] Güncelleme hatası: {err}")
+        return [pending_entry], []
+
+
+def synthesize_strategy(
+    telemetry: dict[str, Any],
+    history: list[dict[str, Any]],
+    pending_rescues: list[dict[str, Any]],
+    completed_rescues: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Computes composite monetization velocity scores and writes actionable channel_strategy.json."""
+    import main as engine
+
+    has_analytics = bool(telemetry.get("has_analytics_api"))
+    ch_stats = telemetry.get("channel_stats", {})
+    an_sum = telemetry.get("analytics_summary", {})
+    v_metrics = telemetry.get("video_metrics", {})
+
+    long_rows: list[dict[str, Any]] = []
+    short_rows: list[dict[str, Any]] = []
+    voice_scores: dict[str, list[float]] = {}
+
+    for item in telemetry.get("space_items", []):
+        vid = str(item.get("video_id", ""))
+        metric = v_metrics.get(vid, {})
+        score = _score_video(item, metric, has_analytics)
+        row = {
+            "video_id": vid,
+            "title": item.get("title", ""),
+            "topic": item.get("topic", ""),
+            "mode": item.get("mode", "short"),
+            "voice": item.get("voice", ""),
+            "archetype": item.get("archetype", ""),
+            "views": int(metric.get("views", 0)),
+            "likes": int(metric.get("likes", 0)),
+            "watch_minutes": float(metric.get("watch_minutes", 0.0)),
+            "avg_view_pct": float(metric.get("avg_view_pct", 0.0)),
+            "subs_gained": int(metric.get("subs_gained", 0)),
+            "score": score,
+        }
+        if row["mode"] in {"long", "sleep"}:
+            long_rows.append(row)
+        else:
+            short_rows.append(row)
+        if row["voice"]:
+            voice_scores.setdefault(row["voice"], []).append(score)
+
+    long_rows.sort(key=lambda r: r["score"], reverse=True)
+    short_rows.sort(key=lambda r: r["score"], reverse=True)
+
+    preferred_voice = ""
+    if voice_scores:
+        preferred_voice = max(voice_scores.items(), key=lambda kv: sum(kv[1]) / len(kv[1]))[0]
+
+    top_longs = long_rows[:3]
+    bottom_longs = list(reversed(long_rows[-3:])) if len(long_rows) >= 3 else []
+    top_shorts = short_rows[:4]
+    bottom_shorts = list(reversed(short_rows[-3:])) if len(short_rows) >= 4 else []
+
+    existing = load_channel_strategy()
+    prev_completed = list(existing.get("completed_rescues") or [])
+    all_completed = (prev_completed + completed_rescues)[-20:]
+
+    strategy: dict[str, Any] = {
+        "updated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "api_level": telemetry.get("api_level", "level_1_public"),
+        "monetization_progress": {
+            "subscribers": ch_stats.get("subscribers"),
+            "target_subs": 1000,
+            "watch_hours_90d": an_sum.get("watch_hours_90d", 0.0),
+            "target_watch_hours": 4000,
+            "avg_view_duration_sec": an_sum.get("avg_view_duration_sec", 0.0),
+            "avg_view_pct": an_sum.get("avg_view_pct", 0.0),
+            "us_watch_share_pct": an_sum.get("us_watch_share_pct", 0.0),
+            "top_countries": an_sum.get("top_countries", []),
+        },
+        "top_longs": top_longs,
+        "bottom_longs": bottom_longs,
+        "top_shorts": top_shorts,
+        "bottom_shorts": bottom_shorts,
+        "double_down_topics": [
+            "Extreme exoplanets with shocking weather (molten iron rain, diamond storms, glass rain)",
+            "Supermassive black holes & event horizon physics (TON 618, Sagittarius A*)",
+            "Calming 50-minute James Webb nebula & deep-time space journeys for sleep",
+        ],
+        "avoid_patterns": [
+            "Vague poetic titles without a concrete named planet, black hole, or telescope anchor",
+            "Overly slow openings in Shorts without a number or scale shock in the first 8 words",
+        ],
+        "preferred_short_hooks": [
+            "Extreme Alien World with concrete speed/temperature number",
+            "3 Terrifying Space Facts listicle structure",
+        ],
+        "preferred_long_hooks": [
+            "Named Cosmic Object + Scientific Paradox",
+            "Space Documentary to Fall Asleep To — Named Cosmic Destination",
+        ],
+        "preferred_voice": preferred_voice or "bm_george",
+        "sequel_candidate": (top_longs[0] if (top_longs and top_longs[0]["views"] >= 50) else None),
+        "weekly_diagnosis": (
+            "Fresh Space relaunch detected — collecting baseline telemetry for Cosmic Paradox. "
+            "Focus on high-CTR named cosmic objects and Sunday 50-min Sleep documentaries to accelerate 4,000 watch hours."
+        ),
+        "pending_rescues": pending_rescues,
+        "completed_rescues": all_completed,
+    }
+
+    total_space_videos = len(long_rows) + len(short_rows)
+    if total_space_videos >= 2 and os.environ.get("GEMINI_API_KEY", "").strip():
+        try:
+            prompt = f"""
+You are the autonomous Chief Growth Strategist for the English deep-space YouTube channel "COSMIC PARADOX".
+Analyze this live telemetry and output concrete next-week optimization rules to reach 1,000 subscribers and 4,000 watch hours FASTEST.
+
+API Level: {strategy['api_level']}
+Monetization Progress: {json.dumps(strategy['monetization_progress'])}
+Top Space Long/Sleep Videos: {json.dumps(top_longs)}
+Weak Space Long/Sleep Videos: {json.dumps(bottom_longs)}
+Top Space Shorts: {json.dumps(top_shorts)}
+Weak Space Shorts: {json.dumps(bottom_shorts)}
+
+Return STRICT JSON:
+{{
+  "double_down_topics": ["3-5 specific winning cosmic topics/angles to prioritize"],
+  "avoid_patterns": ["2-4 specific weak title/hook/topic patterns to avoid"],
+  "preferred_short_hooks": ["2-3 winning Shorts hook formulas"],
+  "preferred_long_hooks": ["2-3 winning Long/Sleep title formulas"],
+  "weekly_diagnosis": "2 concise plain sentences summarizing what is working and the #1 priority for next week."
+}}
+"""
+            ai_strat = engine.call_gemini_json(prompt, max_tokens=2048)
+            for key in [
+                "double_down_topics",
+                "avoid_patterns",
+                "preferred_short_hooks",
+                "preferred_long_hooks",
+                "weekly_diagnosis",
+            ]:
+                val = ai_strat.get(key)
+                if val:
+                    strategy[key] = val
+        except Exception as err:
+            print(f"[OPTIMIZE] Gemini strateji özeti uyarısı (varsayılan strateji korundu): {err}")
+
+    return strategy
+
+
+def format_strategy_prompt_block(strategy: dict[str, Any], mode: str = "short") -> str:
+    """Formats live channel_strategy.json feedback cleanly for injection into Gemini script prompts."""
+    if not strategy:
+        return ""
+    lines = ["LIVE CHANNEL PERFORMANCE FEEDBACK (follow closely to maximize growth & watch hours):"]
+    dd = strategy.get("double_down_topics") or []
+    if dd:
+        lines.append("- DOUBLE DOWN ON: " + " | ".join(str(x) for x in dd[:4]))
+    av = strategy.get("avoid_patterns") or []
+    if av:
+        lines.append("- AVOID THESE WEAK PATTERNS: " + " | ".join(str(x) for x in av[:3]))
+    hooks = strategy.get("preferred_short_hooks" if mode == "short" else "preferred_long_hooks") or []
+    if hooks:
+        lines.append("- WINNING HOOK STYLES: " + " | ".join(str(x) for x in hooks[:3]))
+    seq = strategy.get("sequel_candidate")
+    if isinstance(seq, dict) and seq.get("title") and mode in {"long", "sleep"}:
+        lines.append(
+            f"- BREAKOUT SEQUEL OPPORTUNITY: '{seq['title']}' ({seq.get('views', 0)} views) is performing well — consider a fresh companion angle without repeating the topic."
+        )
+    return "\n".join(lines)
+
+
+def run_optimization_cycle(dry_run: bool = False) -> dict[str, Any]:
+    """Full V5 autonomous optimization cycle: telemetry -> 72h rescue -> channel_strategy.json."""
+    history = _load_video_history()
+    telemetry = fetch_channel_telemetry(history)
+    print(
+        f"[OPTIMIZE] API Seviyesi: {telemetry['api_level']} | "
+        f"Takip edilen Uzay videosu: {len(telemetry['space_items'])} | "
+        f"90g İzlenme Saati: {telemetry['analytics_summary'].get('watch_hours_90d', 0.0)}"
+    )
+
+    pending_rescues, completed_rescues = rescue_underperforming_videos(
+        telemetry, history, dry_run=dry_run
+    )
+    strategy = synthesize_strategy(telemetry, history, pending_rescues, completed_rescues)
+
+    if dry_run:
+        print("[OPTIMIZE][DRY_RUN] channel_strategy.json dosyasına yazılmadı.")
+    else:
+        save_channel_strategy(strategy)
+        print(f"[OPTIMIZE] channel_strategy.json güncellendi ({strategy['api_level']}).")
+
+    return {
+        "api_level": strategy["api_level"],
+        "space_videos": len(telemetry["space_items"]),
+        "pending_rescues": len(pending_rescues),
+        "completed_rescues": len(completed_rescues),
+        "watch_hours_90d": strategy["monetization_progress"].get("watch_hours_90d", 0.0),
+    }

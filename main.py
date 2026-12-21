@@ -197,8 +197,11 @@ BROLL_TAG_BLACKLIST = {
 
 ROMAN_NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV"]
 
+import analytics_brain
+
 USED_TOPICS_FILE = Path("used_topics.txt")
 VIDEO_HISTORY_FILE = Path("video_history.json")
+CHANNEL_STRATEGY_FILE = Path("channel_strategy.json")
 WORK_DIR = Path(tempfile.mkdtemp(prefix="cosmic_paradox_"))
 
 _GEMINI_IMAGE_AVAILABLE: Optional[bool] = None
@@ -277,6 +280,14 @@ def get_space_long_videos(history: list[dict[str, Any]]) -> list[dict[str, Any]]
 def get_latest_long_video(history: list[dict[str, Any]]) -> Optional[dict[str, Any]]:
     space_longs = get_space_long_videos(history)
     return space_longs[-1] if space_longs else None
+
+
+def load_channel_strategy() -> dict[str, Any]:
+    return analytics_brain.load_channel_strategy()
+
+
+def format_strategy_prompt_block(strategy: dict[str, Any], mode: str = "short") -> str:
+    return analytics_brain.format_strategy_prompt_block(strategy, mode=mode)
 
 
 def build_book_reference_line(book_reference: str) -> str:
@@ -405,6 +416,7 @@ def generate_short_content(
 ) -> dict[str, Any]:
     recent_ban = ", ".join(used_topics[-60:]) if used_topics else "None yet"
     title_style = random.choice(SHORT_TITLE_STYLES)
+    strategy_block = format_strategy_prompt_block(load_channel_strategy(), mode="short")
     companion_hint = ""
     if companion_long and companion_long.get("topic"):
         companion_hint = (
@@ -417,6 +429,7 @@ def generate_short_content(
 You are an elite viral YouTube Shorts scriptwriter for the English deep-space channel "COSMIC PARADOX"
 (astronomy, black holes, James Webb discoveries, extreme exoplanets, cosmic scale shocks, survival physics for adults 25-54).
 {companion_hint}
+{strategy_block}
 
 STRICT RULES FOR VIRAL RETENTION & SUBSCRIBER GROWTH:
 1. Length: STRICTLY 80 to 105 words total (targets 30-40 seconds).
@@ -519,6 +532,7 @@ def generate_long_content(
         )
 
     total_scenes = num_acts * scenes_per_act
+    strategy_block = format_strategy_prompt_block(load_channel_strategy(), mode=mode)
 
     blueprint_prompt = f"""
 You are the executive science documentary producer for "COSMIC PARADOX", a prestige English astronomy & deep-space channel for curious adults aged 25-54.
@@ -526,6 +540,7 @@ You are the executive science documentary producer for "COSMIC PARADOX", a prest
 FORMAT: {"SPACE DOCUMENTARY FOR SLEEP" if is_sleep else "HIGH-CTR SPACE DOCUMENTARY"}
 EPISODE ARCHETYPE: {archetype['name']} — {archetype['direction']}
 {tone_block}
+{strategy_block}
 
 Previously covered topics (DO NOT repeat): [{recent_ban}]
 Recent space documentary titles (DO NOT repeat the same object or opening words): [{recent_titles_str}]
@@ -655,6 +670,7 @@ Strict Rules:
         )
 
     blueprint["acts"] = enriched_acts
+    blueprint["archetype"] = archetype["name"]
     total_words = sum(len(a["narration"].split()) for a in enriched_acts)
     print(f"[{mode.upper()}] Uzay belgeseli senaryosu tamamlandı: Toplam {total_words} kelime.")
     return blueprint
@@ -2144,14 +2160,14 @@ def create_high_ctr_thumbnail(
 def get_youtube_service():
     if not (YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET and YOUTUBE_REFRESH_TOKEN):
         raise RuntimeError("YouTube OAuth secrets are missing.")
-    # Keep EXACT authorized scope — do NOT expand beyond youtube.upload
+    # scopes=None works cleanly for both upload-only and upgraded Seviye 3 tokens
     creds = Credentials(
         token=None,
         refresh_token=YOUTUBE_REFRESH_TOKEN,
         token_uri="https://oauth2.googleapis.com/token",
         client_id=YOUTUBE_CLIENT_ID,
         client_secret=YOUTUBE_CLIENT_SECRET,
-        scopes=["https://www.googleapis.com/auth/youtube.upload"],
+        scopes=None,
     )
     creds.refresh(Request())
     return build("youtube", "v3", credentials=creds)
@@ -2394,6 +2410,8 @@ def run_short_pipeline(
                 "topic": content.get("topic", title),
                 "mode": "short",
                 "niche": "space",
+                "voice": k_voice[0],
+                "rescue_count": 0,
                 "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             }
         )
@@ -2564,6 +2582,9 @@ def run_long_pipeline(
                 "topic": content.get("topic", title),
                 "mode": mode,
                 "niche": "space",
+                "voice": k_voice[0],
+                "archetype": content.get("archetype", ""),
+                "rescue_count": 0,
                 "book_reference": content.get("book_reference", ""),
                 "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             }
@@ -2573,6 +2594,11 @@ def run_long_pipeline(
 
 def main() -> None:
     try:
+        if MODE == "optimize":
+            summary = analytics_brain.run_optimization_cycle(dry_run=DRY_RUN)
+            print(f"[OPTIMIZE] Tamamlandı: {json.dumps(summary, ensure_ascii=False)}")
+            return
+
         used_topics = load_used_topics()
         history = load_video_history()
         if MODE in {"long", "sleep"}:
