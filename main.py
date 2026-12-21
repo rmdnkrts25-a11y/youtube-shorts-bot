@@ -290,6 +290,72 @@ def format_strategy_prompt_block(strategy: dict[str, Any], mode: str = "short") 
     return analytics_brain.format_strategy_prompt_block(strategy, mode=mode)
 
 
+TREND_SEEDS: dict[str, list[str]] = {
+    "sleep": [
+        "space documentary for sleep",
+        "deep space sleep",
+        "universe for sleep",
+        "calming space facts",
+    ],
+    "long": [
+        "james webb just",
+        "black hole what happens",
+        "terrifying exoplanet",
+        "voyager 1 just",
+        "unexplained space",
+    ],
+    "short": [
+        "terrifying space facts",
+        "james webb just",
+        "scariest planet in",
+        "black hole facts",
+        "what happens if you fall into",
+    ],
+}
+
+TREND_STOP_TERMS = {
+    "hindi", "urdu", "tamil", "spanish", "french", "german", "arabic",
+    "no ads", "no ai", "asmr", "minecraft", "roblox", "fortnite",
+}
+
+
+def fetch_live_youtube_trends(mode: str = "short") -> list[str]:
+    """Fetches real active English YouTube search autocomplete queries (zero API key/cost)."""
+    seeds = list(TREND_SEEDS.get(mode, TREND_SEEDS["short"]))
+    random.shuffle(seeds)
+    results: list[str] = []
+    seen: set[str] = set()
+    for seed in seeds[:2]:
+        try:
+            resp = requests.get(
+                "https://suggestqueries.google.com/complete/search",
+                params={"client": "firefox", "ds": "yt", "q": seed},
+                timeout=10,
+            )
+            if not resp.ok:
+                continue
+            payload = resp.json()
+            if not isinstance(payload, list) or len(payload) < 2:
+                continue
+            for item in payload[1]:
+                q = str(item).strip()
+                ql = q.lower()
+                if not q or ql in seen:
+                    continue
+                if any(bad in ql for bad in TREND_STOP_TERMS):
+                    continue
+                # Skip non-ASCII scripts to stay cleanly English for Tier-1 US/CA/UK/DE traffic
+                if not all(ord(ch) < 128 or ch in "—–’‘“”•" for ch in q):
+                    continue
+                seen.add(ql)
+                results.append(q)
+                if len(results) >= 8:
+                    return results
+        except Exception:
+            continue
+    return results
+
+
 def build_book_reference_line(book_reference: str) -> str:
     clean_book = book_reference.strip() or "Cosmos by Carl Sagan"
     if AMAZON_PARTNER_TAG:
@@ -417,6 +483,12 @@ def generate_short_content(
     recent_ban = ", ".join(used_topics[-60:]) if used_topics else "None yet"
     title_style = random.choice(SHORT_TITLE_STYLES)
     strategy_block = format_strategy_prompt_block(load_channel_strategy(), mode="short")
+    live_trends = fetch_live_youtube_trends("short")
+    trends_block = (
+        f"\nLIVE YOUTUBE SEARCH DEMAND RIGHT NOW (ride these active viewer searches when relevant): {', '.join(live_trends)}"
+        if live_trends
+        else ""
+    )
     companion_hint = ""
     if companion_long and companion_long.get("topic"):
         companion_hint = (
@@ -429,7 +501,7 @@ def generate_short_content(
 You are an elite viral YouTube Shorts scriptwriter for the English deep-space channel "COSMIC PARADOX"
 (astronomy, black holes, James Webb discoveries, extreme exoplanets, cosmic scale shocks, survival physics for adults 25-54).
 {companion_hint}
-{strategy_block}
+{strategy_block}{trends_block}
 
 STRICT RULES FOR VIRAL RETENTION & SUBSCRIBER GROWTH:
 1. Length: STRICTLY 80 to 105 words total (targets 30-40 seconds).
@@ -533,6 +605,12 @@ def generate_long_content(
 
     total_scenes = num_acts * scenes_per_act
     strategy_block = format_strategy_prompt_block(load_channel_strategy(), mode=mode)
+    live_trends = fetch_live_youtube_trends(mode)
+    trends_block = (
+        f"\nLIVE YOUTUBE SEARCH DEMAND RIGHT NOW (ride these active viewer searches when relevant): {', '.join(live_trends)}"
+        if live_trends
+        else ""
+    )
 
     blueprint_prompt = f"""
 You are the executive science documentary producer for "COSMIC PARADOX", a prestige English astronomy & deep-space channel for curious adults aged 25-54.
@@ -540,7 +618,7 @@ You are the executive science documentary producer for "COSMIC PARADOX", a prest
 FORMAT: {"SPACE DOCUMENTARY FOR SLEEP" if is_sleep else "HIGH-CTR SPACE DOCUMENTARY"}
 EPISODE ARCHETYPE: {archetype['name']} — {archetype['direction']}
 {tone_block}
-{strategy_block}
+{strategy_block}{trends_block}
 
 Previously covered topics (DO NOT repeat): [{recent_ban}]
 Recent space documentary titles (DO NOT repeat the same object or opening words): [{recent_titles_str}]
@@ -2173,12 +2251,39 @@ def get_youtube_service():
     return build("youtube", "v3", credentials=creds)
 
 
+def post_creator_engagement_comment(
+    youtube: Any, video_id: str, comment_text: str
+) -> bool:
+    """Posts an engagement / companion-link comment automatically via youtube.force-ssl (non-fatal)."""
+    clean_text = (comment_text or "").strip()
+    if not clean_text or not video_id:
+        return False
+    try:
+        youtube.commentThreads().insert(
+            part="snippet",
+            body={
+                "snippet": {
+                    "videoId": video_id,
+                    "topLevelComment": {
+                        "snippet": {"textOriginal": clean_text[:9500]}
+                    },
+                }
+            },
+        ).execute()
+        print("Otomatik etkileşim yorumu başarıyla eklendi.")
+        return True
+    except Exception as err:
+        print(f"Etkileşim yorumu uyarısı (yükleme başarılı, yorum atlandı): {err}")
+        return False
+
+
 def upload_to_youtube(
     video_path: Path,
     title: str,
     description: str,
     tags: list[str],
     thumbnail_path: Optional[Path] = None,
+    comment_text: str = "",
 ) -> str:
     youtube = get_youtube_service()
     body = {
@@ -2197,7 +2302,7 @@ def upload_to_youtube(
     }
     media = MediaFileUpload(
         str(video_path),
-        chunksize=5 * 1024 * 1024,
+        chunksize=10 * 1024 * 1024,
         resumable=True,
         mimetype="video/mp4",
     )
@@ -2229,6 +2334,9 @@ def upload_to_youtube(
             print("Özel uzay kapağı (thumbnail) başarıyla yüklendi.")
         except Exception as err:
             print(f"Thumbnail yükleme uyarısı: {err}")
+
+    if comment_text:
+        post_creator_engagement_comment(youtube, video_id, comment_text)
 
     return video_id
 
@@ -2393,6 +2501,17 @@ def run_short_pipeline(
 
     full_description = build_short_description(content, companion_long)
     title = content.get("title", "The Universe Is Hiding Something Massive")
+    short_q = str(
+        content.get("engagement_question")
+        or "Which planet or cosmic mystery should we explore next?"
+    ).strip()
+    if companion_long and companion_long.get("video_id"):
+        auto_comment = (
+            f"{short_q}\n\n"
+            f"Watch the full Deep Space Journey here -> https://youtu.be/{companion_long['video_id']}"
+        )
+    else:
+        auto_comment = short_q
 
     if DRY_RUN:
         print(f"[DRY_RUN] Space Short render tamamlandı ({total_duration:.1f}s), YouTube yüklemesi atlandı.")
@@ -2402,6 +2521,7 @@ def run_short_pipeline(
             title=title,
             description=full_description,
             tags=content.get("tags", ["space", "astronomy", "shorts", "nasa"]),
+            comment_text=auto_comment,
         )
         save_video_history_entry(
             {
@@ -2532,6 +2652,7 @@ def run_long_pipeline(
     ass_escaped = str(long_ass_path.resolve()).replace("\\", "/").replace(":", "\\:")
 
     final_mp4 = WORK_DIR / "final_long.mp4"
+    final_preset = "ultrafast" if is_sleep else "veryfast"
     music_vol = "0.95" if is_sleep else "1.05"
     filter_complex = (
         f"[0:v]ass='{ass_escaped}'[vout];"
@@ -2547,7 +2668,7 @@ def run_long_pipeline(
         "-i", str(score_wav),
         "-filter_complex", filter_complex,
         "-map", "[vout]", "-map", "[aout]",
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", str(seg_crf),
+        "-c:v", "libx264", "-preset", final_preset, "-crf", str(seg_crf),
         "-c:a", "aac", "-b:a", ("160k" if is_sleep else "192k"),
         "-movflags", "+faststart",
         "-shortest",
@@ -2564,6 +2685,10 @@ def run_long_pipeline(
 
     full_description = build_long_description(content, timestamps, history)
     title = content.get("title", "Space Documentary to Fall Asleep To")
+    auto_comment = str(
+        content.get("engagement_question")
+        or "Where in the universe should our next deep-space journey take you? Tell us below."
+    ).strip()
 
     if DRY_RUN:
         print(f"[DRY_RUN] {mode.upper()} render tamamlandı ({total_duration / 60:.1f} dk), YouTube yüklemesi atlandı.")
@@ -2574,6 +2699,7 @@ def run_long_pipeline(
             description=full_description,
             tags=content.get("tags", ["space documentary", "space for sleep", "astronomy", "nasa"]),
             thumbnail_path=thumb_jpg,
+            comment_text=auto_comment,
         )
         save_video_history_entry(
             {

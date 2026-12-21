@@ -8,9 +8,16 @@ Fully automated English YouTube channel engine powered by **GitHub Actions (Ubun
 - **72-Hour Autonomous Rescue Engine:** Detects public Space `long`/`sleep` documentaries that underperform after 72 hours (`<35` views, or `<80` views after 120h; capped at 1 video/run, max 2 rescues/video), crafts a stronger title + vivid fresh NASA 4K thumbnail, and updates YouTube automatically when `youtube.force-ssl` is authorized (otherwise queues recommendations in `pending_rescues`).
 - **Flexible OAuth (`scopes=None`):** Zero `invalid_scope` risk — works today with upload-only tokens and upgrades automatically to `level_3_full` the moment the user refreshes `YOUTUBE_REFRESH_TOKEN`.
 
+## V5.1 Maximum Monetization Velocity
+- **Live YouTube Search Autocomplete (`fetch_live_youtube_trends`):** Pulls real active English YouTube search suggestions right before writing every `short`, `long`, and `sleep` script (zero cost, non-English/spam filtered).
+- **Auto Creator Engagement Comments (`post_creator_engagement_comment`):** Uses `youtube.force-ssl` to post a non-fatal engagement question + direct companion documentary link on every new upload.
+- **2x/Day Shorts Velocity (14/week):** Dual US-timezone drops (`17:17 TR` + `01:17 TR`) paired with Wed `long` (18m) and Sun `sleep` (50m) documentaries.
+- **Ultrafast 50-Min Sleep Encoding + 10 MB Upload Chunks:** Finishes 45–50m 1080p sleep renders comfortably within GitHub Actions limits.
+
 ## Formats & Schedule (GitHub Actions Off-Peak UTC / TR)
-- **Self-Optimization (`optimize`):** `11 14 * * 2,5` (Tue & Fri 17:11 TR)
-- **Space Shorts (`short`, 30–40s):** `17 18 * * 1,2,4,5,6` (Mon, Tue, Thu, Fri, Sat 21:17 TR)
+- **Self-Optimization (`optimize`):** `11 11 * * 2,5` (Tue & Fri 14:11 TR)
+- **Space Shorts — US Morning (`short`, 30–40s):** `17 14 * * *` (Daily 17:17 TR)
+- **Space Shorts — US Prime (`short`, 30–40s):** `17 22 * * *` (Daily 01:17 TR)
 - **Space Documentary (`long`, 16–20m):** `23 19 * * 3` (Wed 22:23 TR)
 - **Space for Sleep (`sleep`, 42–52m):** `23 19 * * 0` (Sun 22:23 TR)
 
