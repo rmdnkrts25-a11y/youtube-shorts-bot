@@ -1,0 +1,74 @@
+{
+  "updated_at": "2026-12-21T20:36:13Z",
+  "api_level": "level_1_public",
+  "monetization_progress": {
+    "subscribers": null,
+    "target_subs": 1000,
+    "watch_hours_90d": 0.0,
+    "target_watch_hours": 4000,
+    "avg_view_duration_sec": 0.0,
+    "avg_view_pct": 0.0,
+    "us_watch_share_pct": 0.0,
+    "top_countries": []
+  },
+  "top_longs": [
+    {
+      "video_id": "eqhd8oAETAQ",
+      "title": "WASP-76b — Where Iron Rain Meets Hidden Oceans",
+      "topic": "Extreme Habitability and Ocean Moons",
+      "mode": "long",
+      "voice": "",
+      "archetype": "",
+      "views": 2,
+      "likes": 2,
+      "watch_minutes": 0.0,
+      "avg_view_pct": 0.0,
+      "subs_gained": 0,
+      "score": 280.0
+    }
+  ],
+  "bottom_longs": [],
+  "top_shorts": [
+    {
+      "video_id": "oqCumu-fQyQ",
+      "title": "This Alien Ocean World Might Be Breathing",
+      "topic": "K2-18b Life Discovery",
+      "mode": "short",
+      "voice": "",
+      "archetype": "",
+      "views": 4,
+      "likes": 1,
+      "watch_minutes": 0.0,
+      "avg_view_pct": 0.0,
+      "subs_gained": 0,
+      "score": 122.5
+    }
+  ],
+  "bottom_shorts": [],
+  "double_down_topics": [
+    "Extreme weather exoplanets (WASP-76b/Iron Rain)",
+    "Biosignatures on Ocean Worlds (K2-18b)",
+    "Hostile habitability paradoxes",
+    "Deep-space sleep/ambient exploration"
+  ],
+  "avoid_patterns": [
+    "Generic solar system facts",
+    "Static astronomical data without narrative",
+    "Low-stakes planetary descriptions"
+  ],
+  "preferred_short_hooks": [
+    "This alien world is literally [Action]...",
+    "We just found [Sign of Life] on [Planet]!",
+    "The planet where it rains [Material]..."
+  ],
+  "preferred_long_hooks": [
+    "The Terrifying Reality of [Planet Name]",
+    "Why [Planet Name] Shouldn't Exist",
+    "Journey to the Ocean World of [Planet Name]"
+  ],
+  "preferred_voice": "bm_george",
+  "sequel_candidate": null,
+  "weekly_diagnosis": "Current data indicates high initial interest in extreme exoplanetary conditions and biological markers like 'breathing' oceans. The immediate priority is leveraging 'Extreme Habitability' narratives to bridge the gap between low-volume views and high-retention watch hours.",
+  "pending_rescues": [],
+  "completed_rescues": []
+}
