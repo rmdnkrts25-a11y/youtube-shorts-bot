@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-22T16:43:25Z",
+  "updated_at": "2026-12-22T16:59:06Z",
   "api_level": "level_3_full",
   "monetization_progress": {
     "subscribers": 34,
@@ -50,7 +50,7 @@
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 2.93
+      "score": 2.9
     },
     {
       "video_id": "GzYULUmPB-M",
@@ -64,7 +64,7 @@
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 2.06
+      "score": 2.04
     }
   ],
   "bottom_longs": [],
@@ -81,7 +81,7 @@
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 133.38
+      "score": 131.27
     },
     {
       "video_id": "oqCumu-fQyQ",
@@ -95,34 +95,53 @@
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 70.44
+      "score": 69.76
+    },
+    {
+      "video_id": "qdA-KLDVkBE",
+      "title": "JWST Just Found Galaxies That Break Physics",
+      "topic": "JWST Impossible Early Galaxies",
+      "mode": "short",
+      "voice": "am_michael",
+      "archetype": "",
+      "views": 0,
+      "likes": 0,
+      "watch_minutes": 0.0,
+      "avg_view_pct": 0.0,
+      "subs_gained": 0,
+      "score": 0.0
     }
   ],
   "bottom_shorts": [],
   "double_down_topics": [
     "James Webb (JWST) Impossible Discoveries",
-    "Exoplanet Bio-signatures and Breathing Oceans",
-    "The Boötes Void and Cosmic Anomalies",
-    "Habitability Paradoxes of WASP-class Gas Giants"
+    "Physics-breaking Galaxy Anomalies",
+    "Habitable Alien Ocean Worlds (K2-18b Focus)",
+    "Pluto and Outer Rim Paradoxes"
   ],
   "avoid_patterns": [
-    "Generic 'Soothing Journey' titles without a specific scientific hook",
-    "Broad 'Deep Space' themes lacking a central 'Paradox' or 'Impossible' angle",
-    "Passive descriptions of planets that lack active verbs like 'Breathing' or 'Screaming'"
+    "Generic 'Fall Asleep' titles lacking a specific mystery or hook",
+    "Niche exoplanet designations (e.g., WASP-76b) without an immediate emotional anchor",
+    "Passive atmospheric descriptions that lack a sense of 'discovery' or 'threat'"
   ],
   "preferred_short_hooks": [
-    "James Webb just found something impossible on [Planet Name].",
-    "This alien ocean world might actually be [Action: Breathing/Alive].",
-    "NASA can't explain what JWST just saw at the edge of [Location]."
+    "James Webb's Impossible Discovery on [Planet]...",
+    "This [Object] just broke the laws of physics...",
+    "Scientists found something on [Planet] that shouldn't be there..."
   ],
   "preferred_long_hooks": [
-    "The [Object] Paradox: Why Science Can't Explain This Discovery",
-    "Sleep Through the Impossible Void: A [Specific Anomaly] Journey",
-    "JWST's Most Terrifying Discovery at the Edge of the Universe"
+    "The [Object] Paradox: Why it shouldn't exist",
+    "JWST Investigation: The mystery of [Discovery]",
+    "Traveling through the [Anomaly]: A Deep Space Journey"
   ],
   "preferred_voice": "bm_fable",
   "sequel_candidate": null,
-  "weekly_diagnosis": "Your JWST-themed 'Impossible' shorts are successfully capturing US-based interest, but watch hour accumulation is severely lagging due to low long-form retention. The immediate priority is leveraging the 'Paradox' branding to bridge the gap between high-velocity Shorts and high-retention Sleep/Long content.",
+  "weekly_diagnosis": "Shorts featuring James Webb and 'Impossible' discoveries are successfully capturing a high-value US audience, yet long-form content is failing to leverage this momentum for watch hours. The priority is to create 10-20 minute deep-dives that specifically expand on the 'Paradox' themes introduced in your top-performing Shorts.",
   "pending_rescues": [],
-  "completed_rescues": []
+  "completed_rescues": [],
+  "playlists": {
+    "sleep": "PLYsGQ5N82YX0",
+    "long": "PLYs5_YeTGvuI",
+    "short": "PLUFsF4euJW0w"
+  }
 }

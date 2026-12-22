@@ -38,7 +38,8 @@
     "mode": "long",
     "niche": "space",
     "book_reference": "Pale Blue Dot by Carl Sagan",
-    "created_at": "2026-12-21T20:19:56Z"
+    "created_at": "2026-12-21T20:19:56Z",
+    "localized": true
   },
   {
     "video_id": "oqCumu-fQyQ",
@@ -46,7 +47,9 @@
     "topic": "K2-18b Life Discovery",
     "mode": "short",
     "niche": "space",
-    "created_at": "2026-12-21T20:24:00Z"
+    "created_at": "2026-12-21T20:24:00Z",
+    "playlist_added": true,
+    "localized": true
   },
   {
     "video_id": "GzYULUmPB-M",
@@ -58,7 +61,9 @@
     "archetype": "James Webb & Cosmic Anomalies Investigation",
     "rescue_count": 0,
     "book_reference": "A Brief History of Time by Stephen Hawking",
-    "created_at": "2026-12-21T21:45:54Z"
+    "created_at": "2026-12-21T21:45:54Z",
+    "playlist_added": true,
+    "localized": true
   },
   {
     "video_id": "QdH8OdhpdtQ",
@@ -68,7 +73,9 @@
     "niche": "space",
     "voice": "bm_fable",
     "rescue_count": 0,
-    "created_at": "2026-12-22T03:23:30Z"
+    "created_at": "2026-12-22T03:23:30Z",
+    "playlist_added": true,
+    "localized": true
   },
   {
     "video_id": "qdA-KLDVkBE",
@@ -78,6 +85,8 @@
     "niche": "space",
     "voice": "am_michael",
     "rescue_count": 0,
-    "created_at": "2026-12-22T16:46:11Z"
+    "created_at": "2026-12-22T16:46:11Z",
+    "playlist_added": true,
+    "localized": true
   }
 ]
