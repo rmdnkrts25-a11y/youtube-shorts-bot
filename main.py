@@ -77,12 +77,11 @@ KOKORO_SLEEP_VOICES: list[tuple[str, str]] = [
     ("bm_fable", "en-gb"),
 ]
 
-# Fallback Edge-TTS voices if Kokoro models are unavailable
+# Primary: Microsoft Azure Neural Edge-TTS (native broadcast English + exact WordBoundary sync)
 EDGE_VOICE_POOL = [
+    "en-US-BrianNeural",
+    "en-US-AndrewNeural",
     "en-GB-RyanNeural",
-    "en-US-ChristopherNeural",
-    "en-US-GuyNeural",
-    "en-US-EricNeural",
 ]
 EDGE_SLEEP_VOICE = "en-GB-RyanNeural"
 
@@ -205,6 +204,16 @@ BROLL_TAG_BLACKLIST = {
     "dance", "fitness", "workout", "gym", "food", "cooking", "shopping",
     "wedding", "cartoon", "anime", "comedy", "dog", "cat", "cheerful",
     "fashion", "person", "people", "woman", "man", "girl", "boy",
+    "volcano", "lava", "mountain", "forest", "trees", "city", "building",
+    "road", "car", "water", "ocean", "sea", "river", "fire", "flame",
+    "desert", "clouds", "sky", "sunset", "sunrise", "landscape", "nature",
+    "flower", "animal", "bird",
+}
+
+BROLL_SPACE_REQUIRED_TAGS = {
+    "space", "galaxy", "nebula", "stars", "universe", "cosmos", "planet",
+    "astronomy", "milky", "solar", "black", "earth", "astronaut", "moon",
+    "mars", "saturn", "jupiter", "supernova", "asteroid", "comet", "orbit",
 }
 
 ROMAN_NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV"]
@@ -222,7 +231,8 @@ _KOKORO_ENGINE_CACHE: dict[tuple[str, str], Any] = {}
 
 def clean_spoken_script(raw_text: str) -> str:
     """Strips markdown, bracketed stage directions, URLs, and non-spoken formatting."""
-    text = re.sub(r"\[[^\]]{1,40}\]", " ", raw_text)
+    text = re.sub(r"\bSagittarius\s+A\*", "Sagittarius A Star", raw_text, flags=re.IGNORECASE)
+    text = re.sub(r"\[[^\]]{1,40}\]", " ", text)
     text = re.sub(r"\((?:pause|beat|music|sfx|whisper|sigh)[^)]*\)", " ", text, flags=re.IGNORECASE)
     text = re.sub(r"https?://\S+", " ", text)
     text = (
@@ -238,6 +248,43 @@ def clean_spoken_script(raw_text: str) -> str:
         if line.strip()
     ]
     return "\n\n".join(paragraphs).strip()
+
+
+def normalize_spoken_english_for_tts(raw_text: str) -> str:
+    """Expands astronomy catalog codes, acronyms, and symbols into crisp natural spoken English."""
+    text = clean_spoken_script(raw_text)
+    replacements = [
+        (r"\bJWST\b", "James Webb Space Telescope"),
+        (r"\bBo[öo]tes\b", "Bo-oh-tees"),
+        (r"\bTON[\s-]?618\b", "T O N six eighteen"),
+        (r"\bWASP[\s-]?(\d+)([a-zA-Z])\b", r"Wasp \1 \2"),
+        (r"\bK2[\s-]?(\d+)([a-zA-Z])\b", r"K two \1 \2"),
+        (r"\bHD[\s-]?(\d+)([a-zA-Z]?)\b", r"H D \1 \2"),
+        (r"\bNGC[\s-]?(\d+)\b", r"N G C \1"),
+        (r"\bPSR[\s-]?([A-Z0-9+-]+)\b", r"pulsar \1"),
+        (r"\bMPH\b", "miles per hour"),
+        (r"\bmph\b", "miles per hour"),
+        (r"\bkm/s\b", "kilometers per second"),
+        (r"\bkm/h\b", "kilometers per hour"),
+        (r"°C\b", " degrees Celsius"),
+        (r"°F\b", " degrees Fahrenheit"),
+        (r"°K\b", " Kelvin"),
+        (r"\b(\d+)\s*Hz\b", r"\1 Hertz"),
+        (r"\bAU\b", "astronomical units"),
+    ]
+    for pattern, repl in replacements:
+        text = re.sub(pattern, repl, text)
+    text = (
+        text.replace("—", ", ")
+        .replace("–", ", ")
+        .replace("’", "'")
+        .replace("‘", "'")
+        .replace("“", '"')
+        .replace("”", '"')
+    )
+    text = re.sub(r"\s{2,}", " ", text)
+    text = re.sub(r"\s+([,.!?;:])", r"\1", text)
+    return text.strip()
 
 
 def load_used_topics() -> list[str]:
@@ -551,7 +598,7 @@ STRICT RULES FOR VIRAL RETENTION & BREAKING 300-VIEW TEST JAIL:
 6. Keywords: List 10-14 impactful single words that actually appear in the script.
 7. Title Style (DO NOT include #shorts in the title; under 58 characters):
    {title_style}
-8. Plain spoken English ONLY in "script". No markdown, no asterisks, no emojis, no stage directions.
+8. Plain spoken English ONLY in "script". Write all astronomy names, abbreviations, and units in natural spoken English (e.g. 'James Webb Space Telescope', 'miles per hour', 'degrees Fahrenheit', 'T O N six eighteen'). Never output bare acronyms like JWST or MPH. No markdown, no asterisks, no emojis, no stage directions.
 9. Never repeat these previously used topics: [{recent_ban}]
 
 Return STRICT JSON with this exact schema:
@@ -765,7 +812,7 @@ Chapter Focus: {ch_focus}
 Write between {words_range} words of rich, accurate, hypnotic spoken English narration.
 Strict Rules:
 - Output ONLY spoken narration paragraphs. NO titles, NO headers, NO "Act 1", NO bullet points, NO stage directions.
-- Plain spoken English ONLY. No asterisks, no markdown, no emojis.
+- Plain spoken English ONLY. Write all astronomy names, abbreviations, and units in natural spoken English (e.g. 'James Webb Space Telescope', 'miles per hour', 'degrees Fahrenheit', 'T O N six eighteen'). Never output bare acronyms like JWST or MPH. No asterisks, no markdown, no emojis.
 - Use natural spoken numbers and smooth sentence rhythm for neural TTS.
 - Do NOT repeat identical phrasing or filler intros from previous chapters.
 """
@@ -939,6 +986,12 @@ def synthesize_speech_kokoro(
         )
         sample_rate = int(sr)
         samples_arr = np.asarray(samples, dtype=np.float32)
+        # 15 ms cosine fade-in/out removes hard chunk boundary clicks/pops
+        ramp_n = min(len(samples_arr) // 4, int(0.015 * sample_rate))
+        if ramp_n > 8:
+            ramp = 0.5 - 0.5 * np.cos(np.linspace(0.0, np.pi, ramp_n, dtype=np.float32))
+            samples_arr[:ramp_n] *= ramp
+            samples_arr[-ramp_n:] *= ramp[::-1]
         chunk_dur = len(samples_arr) / float(sample_rate)
 
         words = [w for w in chunk_text.split() if w]
@@ -1098,25 +1151,27 @@ def synthesize_narration(
     mode: str,
     output_wav: Path,
 ) -> tuple[list[dict[str, Any]], float]:
-    """Primary: free local Kokoro-ONNX. Fallback: Edge-TTS."""
+    """Primary: native Microsoft Azure Neural Edge-TTS (clean English + exact WordBoundary sync). Fallback: Kokoro-ONNX."""
+    spoken_text = normalize_spoken_english_for_tts(text)
     if mode == "sleep":
-        speed = 0.88
         edge_rate = "-10%"
+        kokoro_speed = 0.92
     elif mode == "long":
-        speed = 0.96
         edge_rate = "-2%"
+        kokoro_speed = 0.96
     else:
-        speed = 1.12
-        edge_rate = "+12%"
+        edge_rate = "+6%"
+        kokoro_speed = 1.02
 
     try:
-        wb, dur = synthesize_speech_kokoro(
-            text, kokoro_voice[0], kokoro_voice[1], speed, output_wav, mode
-        )
+        wb, dur = synthesize_speech_edge_fallback(spoken_text, edge_voice, edge_rate, output_wav)
+        print(f"Seslendirme tamamlandı (Edge-TTS: {edge_voice}, {dur:.1f}s, {len(wb)} kelime senkron).")
         return wb, dur
     except Exception as err:
-        print(f"Kokoro-ONNX kullanılamadı ({err}), Edge-TTS yedeğine geçiliyor...")
-        return synthesize_speech_edge_fallback(text, edge_voice, edge_rate, output_wav)
+        print(f"Edge-TTS kullanılamadı ({err}), Kokoro-ONNX yedeğine geçiliyor...")
+        return synthesize_speech_kokoro(
+            spoken_text, kokoro_voice[0], kokoro_voice[1], kokoro_speed, output_wav, mode
+        )
 
 
 def get_media_duration(path: Path) -> float:
@@ -1211,7 +1266,9 @@ def is_safe_atmospheric_tags(tags_str: str) -> bool:
         for tok in re.split(r"[,;\s]+", tags_str or "")
         if tok.strip()
     }
-    return not bool(tokens & BROLL_TAG_BLACKLIST)
+    if tokens & BROLL_TAG_BLACKLIST:
+        return False
+    return bool(tokens & BROLL_SPACE_REQUIRED_TAGS)
 
 
 def is_dark_space_clip(path: Path, min_duration: float = 1.5) -> bool:
@@ -1332,8 +1389,8 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,DejaVu Sans,82,&H00FFFFFF,&H00F8BD38,&H00000000,&H90000000,-1,0,0,0,100,100,1,0,1,6,3,5,80,150,380,1
-Style: HookBanner,DejaVu Sans,66,&H0015CCFA,&H00FFFFFF,&H00000000,&HC0000000,-1,0,0,0,100,100,2,0,1,7,3,8,90,140,240,1
+Style: Default,DejaVu Sans,74,&H00FFFFFF,&H00F8BD38,&H00000000,&H90000000,-1,0,0,0,100,100,1,0,1,7,3,5,90,90,420,1
+Style: HookBanner,DejaVu Sans,60,&H0015CCFA,&H00FFFFFF,&H00000000,&HC0000000,-1,0,0,0,100,100,2,0,1,7,3,8,90,90,230,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -1681,8 +1738,7 @@ def download_nasa_space_video(
                     continue
                 mp4_med = [u for u in assets if isinstance(u, str) and u.lower().endswith("~medium.mp4")]
                 mp4_small = [u for u in assets if isinstance(u, str) and u.lower().endswith("~small.mp4")]
-                mp4_mob = [u for u in assets if isinstance(u, str) and u.lower().endswith("~mobile.mp4")]
-                chosen = mp4_med or mp4_small or mp4_mob
+                chosen = mp4_med or mp4_small
                 if not chosen:
                     continue
                 vid_url = normalize_nasa_url(chosen[0])
@@ -2002,9 +2058,12 @@ def compose_cosmic_ambient_wav(
     fade_in_n = min(total_samples // 4, int(fade_in_sec * sr))
     fade_out_n = min(total_samples // 3, int(fade_out_duration * sr))
 
-    # Persistent leaky-integrator brown-noise state for sleep mode
-    bn_state_l = 0.0
-    bn_state_r = 0.0
+    # Persistent continuous phase accumulators (eliminates chord-boundary clicks/pops)
+    ph_l = [0.0, 0.0, 0.0, 0.0]
+    ph_r = [0.0, 0.0, 0.0, 0.0]
+    # Pre-built Hann lowpass kernel for velvety bounded brown-noise ambience (zero clipping/buzz)
+    lp_kernel = np.hanning(64).astype(np.float32)
+    lp_kernel /= float(np.sum(lp_kernel))
 
     # Pre-schedule subtle harmonic shimmer notes for non-sleep mode
     shimmer_events: list[tuple[float, float, float]] = []
@@ -2026,45 +2085,49 @@ def compose_cosmic_ambient_wav(
             n = end - start
             t = (np.arange(start, end, dtype=np.float64) / float(sr)).astype(np.float32)
 
-            # Determine active chord & smooth crossfade with next chord
-            c_idx = (np.floor(t / chord_len).astype(np.int32)) % len(prog)
-            c_pos = np.mod(t, chord_len)
+            # Smooth frequency interpolation across chord transitions (continuous phase, zero clicks)
+            pos_f = t / chord_len
+            c_idx = np.floor(pos_f).astype(np.int32) % len(prog)
+            n_idx = (c_idx + 1) % len(prog)
+            frac = np.clip((np.mod(t, chord_len) - (chord_len - 2.5)) / 2.5, 0.0, 1.0)
+            p_arr = np.array(prog, dtype=np.float64)
+            f1 = p_arr[c_idx, 0] * (1.0 - frac) + p_arr[n_idx, 0] * frac
+            f2 = p_arr[c_idx, 1] * (1.0 - frac) + p_arr[n_idx, 1] * frac
+            f3 = p_arr[c_idx, 2] * (1.0 - frac) + p_arr[n_idx, 2] * frac
 
-            f1 = np.array([prog[i][0] for i in range(len(prog))], dtype=np.float32)[c_idx]
-            f2 = np.array([prog[i][1] for i in range(len(prog))], dtype=np.float32)[c_idx]
-            f3 = np.array([prog[i][2] for i in range(len(prog))], dtype=np.float32)[c_idx]
+            dt_scale = (2.0 * np.pi) / float(sr)
+            freqs_l = [f1 * 0.5, f1, f2 * 1.0012, f3 * 0.9988]
+            freqs_r = [f1 * 0.5005, f1 * 0.9995, f2 * 0.9988, f3 * 1.0012]
+            weights = [0.42, 0.26, 0.18, 0.14]
 
-            # Gentle amplitude dip around chord transitions avoids clicks
-            edge = np.minimum(c_pos / 2.2, (chord_len - c_pos) / 2.2)
-            chord_env = np.clip(edge, 0.25, 1.0)
-            lfo = 0.86 + 0.14 * np.sin(2.0 * np.pi * (0.04 if sleep_mode else 0.08) * t)
+            pad_l = np.zeros(n, dtype=np.float32)
+            pad_r = np.zeros(n, dtype=np.float32)
+            for k in range(4):
+                inc_l = freqs_l[k] * dt_scale
+                ang_l = ph_l[k] + np.cumsum(inc_l)
+                ph_l[k] = float(ang_l[-1] % (2.0 * np.pi))
+                pad_l += (weights[k] * np.sin(ang_l)).astype(np.float32)
 
-            left = (
-                0.42 * np.sin(2.0 * np.pi * (f1 * 0.5) * t)
-                + 0.26 * np.sin(2.0 * np.pi * f1 * t)
-                + 0.18 * np.sin(2.0 * np.pi * (f2 * 1.0015) * t)
-                + 0.14 * np.sin(2.0 * np.pi * (f3 * 0.9985) * t)
-            ) * chord_env * lfo * (0.14 if sleep_mode else 0.16)
-            right = (
-                0.42 * np.sin(2.0 * np.pi * (f1 * 0.5008) * t)
-                + 0.26 * np.sin(2.0 * np.pi * (f1 * 0.9992) * t)
-                + 0.18 * np.sin(2.0 * np.pi * (f2 * 0.9985) * t)
-                + 0.14 * np.sin(2.0 * np.pi * (f3 * 1.0015) * t)
-            ) * chord_env * lfo * (0.14 if sleep_mode else 0.16)
+                inc_r = freqs_r[k] * dt_scale
+                ang_r = ph_r[k] + np.cumsum(inc_r)
+                ph_r[k] = float(ang_r[-1] % (2.0 * np.pi))
+                pad_r += (weights[k] * np.sin(ang_r)).astype(np.float32)
+
+            lfo = (0.88 + 0.12 * np.sin(2.0 * np.pi * (0.04 if sleep_mode else 0.08) * t)).astype(np.float32)
+            gain = 0.16 if sleep_mode else 0.18
+            left = pad_l * lfo * gain
+            right = pad_r * lfo * gain
 
             if sleep_mode:
-                # Smooth cosmic brown noise bed (vectorized leaky integrator via cumsum reset safely per block)
-                white_l = rng.normal(0.0, 0.028, n).astype(np.float32)
-                white_r = rng.normal(0.0, 0.028, n).astype(np.float32)
-                brown_l = np.cumsum(white_l) + bn_state_l
-                brown_r = np.cumsum(white_r) + bn_state_r
-                # Remove DC drift across chunks softly
-                brown_l -= np.linspace(float(brown_l[0]), float(brown_l[-1]), n, dtype=np.float32) * 0.85
-                brown_r -= np.linspace(float(brown_r[0]), float(brown_r[-1]), n, dtype=np.float32) * 0.85
-                bn_state_l = float(np.clip(brown_l[-1] * 0.1, -0.2, 0.2))
-                bn_state_r = float(np.clip(brown_r[-1] * 0.1, -0.2, 0.2))
-                left += np.clip(brown_l * 0.38, -0.18, 0.18)
-                right += np.clip(brown_r * 0.38, -0.18, 0.18)
+                # Silky bounded double-Hann lowpass rumble (zero DC drift, zero clipping, zero buzz)
+                wl = rng.normal(0.0, 1.0, n).astype(np.float32)
+                wr = rng.normal(0.0, 1.0, n).astype(np.float32)
+                bl = np.convolve(np.convolve(wl, lp_kernel, mode="same"), lp_kernel, mode="same")
+                br = np.convolve(np.convolve(wr, lp_kernel, mode="same"), lp_kernel, mode="same")
+                rms_l = float(np.sqrt(np.mean(bl * bl)) + 1e-6)
+                rms_r = float(np.sqrt(np.mean(br * br)) + 1e-6)
+                left += np.clip(bl * (0.045 / rms_l), -0.14, 0.14)
+                right += np.clip(br * (0.045 / rms_r), -0.14, 0.14)
             else:
                 # Ethereal harmonic shimmer notes
                 c_start_s = start / float(sr)
@@ -2081,7 +2144,7 @@ def compose_cosmic_ambient_wav(
                     tone = (
                         0.78 * np.sin(2.0 * np.pi * freq * nt)
                         + 0.22 * np.sin(2.0 * np.pi * (freq * 2.0) * nt)
-                    ) * env_n * 0.085
+                    ) * env_n * 0.075
                     left[s0 - start : s1 - start] += tone * (1.0 - pan * 0.35)
                     right[s0 - start : s1 - start] += tone * (0.65 + pan * 0.35)
 
@@ -2097,42 +2160,42 @@ def compose_cosmic_ambient_wav(
                         if s1 <= s0:
                             continue
                         st = (np.arange(s0, s1, dtype=np.float64) / float(sr) - ch_t).astype(np.float32)
-                        sweep = 40.0 + 36.0 * np.exp(-st * 3.0)
-                        boom = np.sin(2.0 * np.pi * sweep * st) * np.minimum(1.0, st / 0.06) * np.exp(-st * 2.1) * 0.22
+                        sweep = 40.0 + 34.0 * np.exp(-st * 3.0)
+                        boom = np.sin(np.cumsum(2.0 * np.pi * sweep / float(sr))) * np.minimum(1.0, st / 0.06) * np.exp(-st * 2.1) * 0.18
                         left[s0 - start : s1 - start] += boom
                         right[s0 - start : s1 - start] += boom
 
-                # Frame-0 swipe-stop impact boom for Shorts
+                # Soft Frame-0 swipe-stop sub-pulse for Shorts
                 if hook_impact and start == 0:
-                    imp_len = min(n, int(0.65 * sr))
+                    imp_len = min(n, int(0.50 * sr))
                     it = np.arange(imp_len, dtype=np.float32) / float(sr)
-                    imp_sweep = 42.0 + 70.0 * np.exp(-it * 6.0)
+                    imp_sweep = 46.0 + 64.0 * np.exp(-it * 6.5)
                     imp_boom = (
-                        np.sin(2.0 * np.pi * imp_sweep * it)
-                        * np.minimum(1.0, it / 0.012)
-                        * np.exp(-it * 4.5)
-                        * 0.28
+                        np.sin(np.cumsum(2.0 * np.pi * imp_sweep / float(sr)))
+                        * np.minimum(1.0, it / 0.015)
+                        * np.exp(-it * 5.0)
+                        * 0.20
                     )
                     left[:imp_len] += imp_boom
                     right[:imp_len] += imp_boom
 
-                # Micro-whoosh tick SFX on Short cuts
+                # Clean low sine sub-pulse on Short cuts (zero harsh white-noise static)
                 if cut_offsets:
                     for cut_t in cut_offsets:
                         if cut_t <= 0.4 or cut_t >= duration - 0.5:
                             continue
-                        if cut_t > c_end_s or cut_t + 0.16 < c_start_s:
+                        if cut_t > c_end_s or cut_t + 0.12 < c_start_s:
                             continue
                         s0 = max(start, int(cut_t * sr))
-                        s1 = min(end, int((cut_t + 0.16) * sr))
+                        s1 = min(end, int((cut_t + 0.11) * sr))
                         if s1 <= s0:
                             continue
                         wt = (np.arange(s0, s1, dtype=np.float64) / float(sr) - cut_t).astype(np.float32)
-                        noise_b = rng.normal(0.0, 1.0, s1 - s0).astype(np.float32)
-                        env_w = np.sin(np.pi * np.clip(wt / 0.16, 0.0, 1.0)) ** 2
-                        tick = (noise_b * 0.03 + 0.045 * np.sin(2.0 * np.pi * 170.0 * wt)) * env_w
-                        left[s0 - start : s1 - start] += tick
-                        right[s0 - start : s1 - start] += tick
+                        f_sw = 52.0 + 63.0 * np.exp(-wt * 18.0)
+                        env_w = np.sin(np.pi * np.clip(wt / 0.11, 0.0, 1.0)) ** 2
+                        pulse = (np.sin(np.cumsum(2.0 * np.pi * f_sw / float(sr))) * env_w * 0.08).astype(np.float32)
+                        left[s0 - start : s1 - start] += pulse
+                        right[s0 - start : s1 - start] += pulse
 
             # Global fade-in
             if start < fade_in_n and fade_in_n > 0:
@@ -2542,7 +2605,7 @@ def run_short_pipeline(
     content = generate_short_content(used_topics, companion_long=companion_long)
     k_voice = random.choice(KOKORO_VOICES)
     e_voice = random.choice(EDGE_VOICE_POOL)
-    print(f"[SHORT] Konu: {content.get('topic')} | Başlık: {content.get('title')} | Ses: {k_voice[0]}")
+    print(f"[SHORT] Konu: {content.get('topic')} | Başlık: {content.get('title')} | Ses: {e_voice}")
 
     voice_wav = WORK_DIR / "voice_short.wav"
     boundaries, total_duration = synthesize_narration(
@@ -2603,10 +2666,10 @@ def run_short_pipeline(
     ass_escaped = str(ass_path.resolve()).replace("\\", "/").replace(":", "\\:")
     filter_complex = (
         f"[0:v]ass='{ass_escaped}'[vout];"
-        f"[1:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=1.15,asplit=2[v][v_sc];"
-        f"[2:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=1.05[music];"
-        f"[music][v_sc]sidechaincompress=threshold=0.02:ratio=5:attack=60:release=450[bg];"
-        f"[v][bg]amix=inputs=2:duration=first:dropout_transition=2,volume=1.85,alimiter=limit=0.93[aout]"
+        f"[1:a]aformat=sample_rates=44100:channel_layouts=stereo,highpass=f=70,loudnorm=I=-16:TP=-2.0:LRA=9,asplit=2[v][v_sc];"
+        f"[2:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=0.22[music];"
+        f"[music][v_sc]sidechaincompress=threshold=0.04:ratio=3.5:attack=40:release=400[bg];"
+        f"[v][bg]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.90:attack=5:release=50[aout]"
     )
     cmd = [
         "ffmpeg", "-y",
@@ -2655,7 +2718,7 @@ def run_short_pipeline(
                 "topic": content.get("topic", title),
                 "mode": "short",
                 "niche": "space",
-                "voice": k_voice[0],
+                "voice": e_voice,
                 "rescue_count": 0,
                 "playlist_added": playlist_added,
                 "localized": localized,
@@ -2672,7 +2735,7 @@ def run_long_pipeline(
     content = generate_long_content(used_topics, mode=mode, history=history)
     k_voice = random.choice(KOKORO_SLEEP_VOICES if is_sleep else KOKORO_VOICES)
     e_voice = EDGE_SLEEP_VOICE if is_sleep else random.choice(EDGE_VOICE_POOL)
-    print(f"[{mode.upper()}] Konu: {content.get('topic')} | Ses: {k_voice[0]}")
+    print(f"[{mode.upper()}] Konu: {content.get('topic')} | Ses: {e_voice}")
 
     acts = content.get("acts", [])
     if not acts:
@@ -2781,14 +2844,14 @@ def run_long_pipeline(
     final_narrated_mp4 = WORK_DIR / "final_long_narrated.mp4" if is_sleep else WORK_DIR / "final_long.mp4"
     final_mp4 = WORK_DIR / "final_long.mp4"
     final_preset = "ultrafast" if is_sleep else "veryfast"
-    music_vol = "0.95" if is_sleep else "1.05"
+    music_vol = "0.18" if is_sleep else "0.22"
     end_fade_v = f",fade=t=out:st={max(1.0, total_duration - 3.0):.2f}:d=3.0" if is_sleep else ""
     filter_complex = (
         f"[0:v]ass='{ass_escaped}'{end_fade_v}[vout];"
-        f"[1:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=1.15,asplit=2[v][v_sc];"
+        f"[1:a]aformat=sample_rates=44100:channel_layouts=stereo,highpass=f=70,loudnorm=I=-16:TP=-2.0:LRA=9,asplit=2[v][v_sc];"
         f"[2:a]aformat=sample_rates=44100:channel_layouts=stereo,volume={music_vol}[music];"
-        f"[music][v_sc]sidechaincompress=threshold=0.02:ratio=5:attack=80:release=550[bg];"
-        f"[v][bg]amix=inputs=2:duration=first:dropout_transition=2,volume=1.80,alimiter=limit=0.92[aout]"
+        f"[music][v_sc]sidechaincompress=threshold=0.04:ratio=3.5:attack=40:release=400[bg];"
+        f"[v][bg]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.90:attack=5:release=50[aout]"
     )
     codec_match = (
         ["-profile:v", "main", "-level", "4.1", "-video_track_timescale", "24000", "-g", "240"]
@@ -2851,7 +2914,7 @@ def run_long_pipeline(
                 "topic": content.get("topic", title),
                 "mode": mode,
                 "niche": "space",
-                "voice": k_voice[0],
+                "voice": e_voice,
                 "archetype": content.get("archetype", ""),
                 "rescue_count": 0,
                 "playlist_added": playlist_added,
