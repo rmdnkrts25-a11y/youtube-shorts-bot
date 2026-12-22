@@ -17,6 +17,230 @@ from googleapiclient.http import MediaFileUpload
 CHANNEL_STRATEGY_FILE = Path("channel_strategy.json")
 VIDEO_HISTORY_FILE = Path("video_history.json")
 
+SEO_PLAYLISTS: dict[str, dict[str, str]] = {
+    "sleep": {
+        "title": "Space Documentaries to Fall Asleep To | Deep Cosmos & Black Screen",
+        "description": (
+            "Calm, uninterrupted deep-space documentaries featuring NASA imagery, 432 Hz cosmic ambience, "
+            "and black-screen sleep endings. Leave autoplay on for peaceful overnight listening."
+        ),
+    },
+    "long": {
+        "title": "Deep Space Mysteries & James Webb Discoveries | Full Documentaries",
+        "description": (
+            "Cinematic deep-space investigations covering black holes, James Webb Telescope paradoxes, "
+            "hostile exoplanets, and the largest structures in the observable universe."
+        ),
+    },
+    "short": {
+        "title": "Mind-Blowing Space Shorts | Cosmic Paradox",
+        "description": (
+            "Fast, jaw-dropping space facts, alien worlds, black hole physics, and James Webb discoveries "
+            "in under 30 seconds."
+        ),
+    },
+}
+
+LOCALIZATION_LANGS: dict[str, str] = {
+    "de": "German",
+    "fr": "French",
+    "es": "Spanish",
+    "ja": "Japanese",
+}
+
+
+def ensure_seo_playlists(youtube: Any) -> dict[str, str]:
+    """Ensures all 3 SEO autoplay playlists exist on the channel and returns {mode: playlist_id}."""
+    found: dict[str, str] = {}
+    try:
+        resp = youtube.playlists().list(part="snippet", mine=True, maxResults=50).execute()
+        existing_by_title = {
+            str(it.get("snippet", {}).get("title", "")).strip().lower(): str(it["id"])
+            for it in (resp.get("items") or [])
+            if it.get("id")
+        }
+        for mode_key, meta in SEO_PLAYLISTS.items():
+            target_title = meta["title"]
+            existing_id = existing_by_title.get(target_title.lower())
+            if existing_id:
+                found[mode_key] = existing_id
+                continue
+            created = youtube.playlists().insert(
+                part="snippet,status",
+                body={
+                    "snippet": {
+                        "title": target_title,
+                        "description": meta["description"],
+                        "defaultLanguage": "en",
+                    },
+                    "status": {"privacyStatus": "public"},
+                },
+            ).execute()
+            if created.get("id"):
+                found[mode_key] = str(created["id"])
+                print(f"[PLAYLIST] Oluşturuldu ({mode_key}): {target_title} -> {created['id']}")
+    except Exception as err:
+        print(f"[PLAYLIST] Uyarı (atlanıyor): {err}")
+    return found
+
+
+def add_video_to_playlist(youtube: Any, playlist_id: str, video_id: str) -> bool:
+    """Adds video_id to playlist_id if not already present (duplicate-safe, non-fatal)."""
+    if not playlist_id or not video_id:
+        return False
+    try:
+        existing_ids: set[str] = set()
+        page_token: Optional[str] = None
+        for _ in range(3):
+            params: dict[str, Any] = {
+                "part": "contentDetails",
+                "playlistId": playlist_id,
+                "maxResults": 50,
+            }
+            if page_token:
+                params["pageToken"] = page_token
+            resp = youtube.playlistItems().list(**params).execute()
+            for it in resp.get("items") or []:
+                vid = it.get("contentDetails", {}).get("videoId")
+                if vid:
+                    existing_ids.add(str(vid))
+            page_token = resp.get("nextPageToken")
+            if not page_token:
+                break
+        if video_id in existing_ids:
+            return True
+        youtube.playlistItems().insert(
+            part="snippet",
+            body={
+                "snippet": {
+                    "playlistId": playlist_id,
+                    "resourceId": {"kind": "youtube#video", "videoId": video_id},
+                }
+            },
+        ).execute()
+        print(f"[PLAYLIST] Video eklendi: {video_id} -> {playlist_id}")
+        return True
+    except Exception as err:
+        print(f"[PLAYLIST] Video ekleme uyarısı ({video_id}): {err}")
+        return False
+
+
+def localize_video_metadata(
+    youtube: Any, video_id: str, title: str, description: str
+) -> bool:
+    """Translates title & description into 4 high-RPM Tier-1 languages (de, fr, es, ja) via YouTube API."""
+    if not video_id or not title or not os.environ.get("GEMINI_API_KEY", "").strip():
+        return False
+    import main as engine
+
+    lang_desc = ", ".join(f"{code}={name}" for code, name in LOCALIZATION_LANGS.items())
+    prompt = f"""
+Translate this YouTube space video title and description naturally and idiomatically into 4 high-RPM languages: {lang_desc}.
+Preserve ALL URLs (https://...), chapter timestamps (00:00), and proper astronomy names (James Webb, WASP-76b, K2-18b, TON 618, Pluto, NASA).
+Keep every translated title under 95 characters and punchy for high CTR.
+
+English Title: {title[:95]}
+English Description:
+{description[:2200]}
+
+Return STRICT JSON with exact top-level keys "de", "fr", "es", "ja":
+{{
+  "de": {{"title": "...", "description": "..."}},
+  "fr": {{"title": "...", "description": "..."}},
+  "es": {{"title": "...", "description": "..."}},
+  "ja": {{"title": "...", "description": "..."}}
+}}
+"""
+    try:
+        translated = engine.call_gemini_json(prompt, max_tokens=4096)
+        loc_payload: dict[str, dict[str, str]] = {}
+        for code in LOCALIZATION_LANGS:
+            entry = translated.get(code)
+            if isinstance(entry, dict) and entry.get("title"):
+                loc_payload[code] = {
+                    "title": str(entry["title"]).strip()[:98],
+                    "description": str(entry.get("description") or description).strip()[:4800],
+                }
+        if not loc_payload:
+            return False
+
+        # Ensure defaultLanguage is set on snippet before updating localizations
+        v_resp = youtube.videos().list(part="snippet,localizations", id=video_id).execute()
+        items = v_resp.get("items") or []
+        if not items:
+            return False
+        snippet = items[0]["snippet"]
+        merged_locs = dict(items[0].get("localizations") or {})
+        merged_locs.update(loc_payload)
+        if not snippet.get("defaultLanguage"):
+            snippet["defaultLanguage"] = "en"
+            youtube.videos().update(
+                part="snippet,localizations",
+                body={"id": video_id, "snippet": snippet, "localizations": merged_locs},
+            ).execute()
+        else:
+            youtube.videos().update(
+                part="localizations",
+                body={"id": video_id, "localizations": merged_locs},
+            ).execute()
+        print(f"[LOCALIZE] 4 dil eklendi ({', '.join(loc_payload.keys())}): {video_id}")
+        return True
+    except Exception as err:
+        print(f"[LOCALIZE] Uyarı ({video_id}): {err}")
+        return False
+
+
+def backfill_playlists_and_localizations(
+    history: list[dict[str, Any]], dry_run: bool = False
+) -> tuple[dict[str, str], int, int]:
+    """Ensures 3 SEO playlists exist and retroactively adds + localizes up to 6 Space videos."""
+    playlists: dict[str, str] = {}
+    pl_count = 0
+    loc_count = 0
+    if dry_run:
+        return playlists, 0, 0
+    try:
+        creds = get_oauth_credentials()
+        youtube = build("youtube", "v3", credentials=creds)
+        playlists = ensure_seo_playlists(youtube)
+        dirty = False
+        processed = 0
+        for item in history:
+            if item.get("niche") != "space" or not item.get("video_id"):
+                continue
+            need_pl = not item.get("playlist_added")
+            need_loc = not item.get("localized")
+            if not (need_pl or need_loc):
+                continue
+            if processed >= 6:
+                break
+            vid = str(item["video_id"])
+            mode = str(item.get("mode", "short"))
+            pl_key = "sleep" if mode in {"sleep", "deep"} else ("long" if mode == "long" else "short")
+            if need_pl and playlists.get(pl_key):
+                if add_video_to_playlist(youtube, playlists[pl_key], vid):
+                    item["playlist_added"] = True
+                    pl_count += 1
+                    dirty = True
+            if need_loc:
+                try:
+                    vr = youtube.videos().list(part="snippet", id=vid).execute()
+                    v_items = vr.get("items") or []
+                    if v_items:
+                        sn = v_items[0]["snippet"]
+                        if localize_video_metadata(youtube, vid, str(sn.get("title", "")), str(sn.get("description", ""))):
+                            item["localized"] = True
+                            loc_count += 1
+                            dirty = True
+                except Exception as err:
+                    print(f"[BACKFILL] Video metadata okuma uyarısı ({vid}): {err}")
+            processed += 1
+        if dirty:
+            _save_video_history(history)
+    except Exception as err:
+        print(f"[BACKFILL] Uyarı: {err}")
+    return playlists, pl_count, loc_count
+
 
 def _parse_iso_utc(value: str) -> Optional[datetime]:
     raw = str(value or "").strip()
@@ -672,7 +896,7 @@ def format_strategy_prompt_block(strategy: dict[str, Any], mode: str = "short") 
 
 
 def run_optimization_cycle(dry_run: bool = False) -> dict[str, Any]:
-    """Full V5 autonomous optimization cycle: telemetry -> 72h rescue -> channel_strategy.json."""
+    """Full V6 autonomous optimization cycle: telemetry -> playlists/localization backfill -> 72h rescue -> channel_strategy.json."""
     history = _load_video_history()
     telemetry = fetch_channel_telemetry(history)
     print(
@@ -681,10 +905,13 @@ def run_optimization_cycle(dry_run: bool = False) -> dict[str, Any]:
         f"90g İzlenme Saati: {telemetry['analytics_summary'].get('watch_hours_90d', 0.0)}"
     )
 
+    playlists, pl_added, localized = backfill_playlists_and_localizations(history, dry_run=dry_run)
     pending_rescues, completed_rescues = rescue_underperforming_videos(
         telemetry, history, dry_run=dry_run
     )
     strategy = synthesize_strategy(telemetry, history, pending_rescues, completed_rescues)
+    existing = load_channel_strategy()
+    strategy["playlists"] = playlists or dict(existing.get("playlists") or {})
 
     if dry_run:
         print("[OPTIMIZE][DRY_RUN] channel_strategy.json dosyasına yazılmadı.")
@@ -695,6 +922,9 @@ def run_optimization_cycle(dry_run: bool = False) -> dict[str, Any]:
     return {
         "api_level": strategy["api_level"],
         "space_videos": len(telemetry["space_items"]),
+        "playlists": len(strategy["playlists"]),
+        "playlists_backfilled": pl_added,
+        "localized_backfilled": localized,
         "pending_rescues": len(pending_rescues),
         "completed_rescues": len(completed_rescues),
         "watch_hours_90d": strategy["monetization_progress"].get("watch_hours_90d", 0.0),

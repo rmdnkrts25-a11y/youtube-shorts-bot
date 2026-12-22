@@ -8,6 +8,12 @@ Fully automated English YouTube channel engine powered by **GitHub Actions (Ubun
 - **72-Hour Autonomous Rescue Engine:** Detects public Space `long`/`sleep` documentaries that underperform after 72 hours (`<35` views, or `<80` views after 120h; capped at 1 video/run, max 2 rescues/video), crafts a stronger title + vivid fresh NASA 4K thumbnail, and updates YouTube automatically when `youtube.force-ssl` is authorized (otherwise queues recommendations in `pending_rescues`).
 - **Flexible OAuth (`scopes=None`):** Zero `invalid_scope` risk — works today with upload-only tokens and upgrades automatically to `level_3_full` the moment the user refreshes `YOUTUBE_REFRESH_TOKEN`.
 
+## V6 Growth Multiplier Package
+- **2.5-Hour Black Screen Sleep Engine:** Sunday `sleep` documentaries combine ~50m narrated NASA 4K space storytelling with **+100 minutes of OLED-friendly dark starfield Black Screen + 432 Hz cosmic drone & brown noise** (`2.5 HRS • BLACK SCREEN` badge, zero extra TTS/Gemini cost, 3–4× watch-hour multiplier).
+- **Automatic SEO Autoplay Playlists:** Creates & maintains 3 public SEO playlists (`sleep`, `long`, `short`), auto-adds every new upload, links them in descriptions, and retroactively backfills existing Space videos.
+- **4-Language Tier-1 High-RPM Localization:** Translates titles & descriptions into `de`, `fr`, `es`, and `ja` via YouTube Data API v3 `localizations` (with retroactive backfill).
+- **Shorts 300-View Jail Breaker:** Tight `68–82` words (`23–28s`), `1.12x` pace, zero dead air (`0.02s` pauses), and `18` rapid cuts (~1.4s/cut) for 100%+ loop retention.
+
 ## V5.1 Maximum Monetization Velocity
 - **Live YouTube Search Autocomplete (`fetch_live_youtube_trends`):** Pulls real active English YouTube search suggestions right before writing every `short`, `long`, and `sleep` script (zero cost, non-English/spam filtered).
 - **Auto Creator Engagement Comments (`post_creator_engagement_comment`):** Uses `youtube.force-ssl` to post a non-fatal engagement question + direct companion documentary link on every new upload.

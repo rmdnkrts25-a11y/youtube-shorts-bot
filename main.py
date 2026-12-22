@@ -101,10 +101,10 @@ LONG_TITLE_STYLES = [
 ]
 
 SLEEP_TITLE_STYLES = [
-    "Space Documentary to Fall Asleep To — A Calm Journey Beyond {anchor}",
-    "{anchor} — Deep Space Documentary For Sleep (Calming Science)",
-    "1 Hour of Calming Space Facts to Fall Asleep To — Drifting Past {anchor}",
-    "Fall Asleep Traveling Through {anchor} | Soothing Deep Space Journey",
+    "2.5 Hours of Space Facts to Fall Asleep To — {anchor} (Black Screen)",
+    "Space Documentary for Sleep (2.5 Hours) — {anchor} | Black Screen",
+    "Fall Asleep Traveling Through {anchor} | 2.5 Hours Deep Space & Black Screen",
+    "2.5 Hours Calming Deep Space Journey — {anchor} (432 Hz & Black Screen)",
 ]
 
 SLEEP_ANCHORS = [
@@ -539,15 +539,15 @@ You are an elite viral YouTube Shorts scriptwriter for the English deep-space ch
 {companion_hint}
 {strategy_block}{trends_block}
 
-STRICT RULES FOR VIRAL RETENTION & SUBSCRIBER GROWTH:
-1. Length: STRICTLY 80 to 105 words total (targets 30-40 seconds).
-2. Immediate Frame-0 Hook (First 8-10 Words): Start IMMEDIATELY with a concrete mind-blowing number, alien world, or survival shock. NO greetings, NO "Did you know", NO intros.
-3. Scientific Accuracy: Use real astronomy facts, distances, speeds, temperatures, or real cataloged objects (TON 618, HD 189733b, Europa, Boötes Void, Voyager 1, neutron stars, JWST, Sagittarius A*).
+STRICT RULES FOR VIRAL RETENTION & BREAKING 300-VIEW TEST JAIL:
+1. Length: STRICTLY 68 to 82 words total (targets ultra-tight 23-28 seconds for 100%+ loop retention).
+2. Immediate Frame-0 Hook (First 6-8 Words): Start IMMEDIATELY with a concrete mind-blowing number, alien world, or survival shock. ZERO filler, ZERO greetings, ZERO "Did you know".
+3. Scientific Accuracy: Use real astronomy facts, distances, speeds, temperatures, or real cataloged objects (TON 618, HD 189733b, Europa, Boötes Void, Voyager 1, neutron stars, JWST, Sagittarius A*, Pluto).
 4. Seamless Loop: The VERY LAST clause must flow smoothly back into the VERY FIRST word so viewers watch a second loop effortlessly.
 5. Visuals (NASA Public-Domain Library uses strict keyword matching — keep queries SHORT, 1-2 concrete words!):
    - "hook_banner": 2 to 4 UPPERCASE punchy words with a number or shock (e.g. "5,400 MPH GLASS RAIN", "66 BILLION SUNS", "NO ESCAPE POINT")
-   - "nasa_queries": EXACTLY 9 short 1-2 word NASA image search terms (e.g. "black hole", "nebula", "saturn", "jupiter", "supernova", "exoplanet", "galaxy", "hubble", "webb", "mars", "sun", "milky way")
-   - "broll_queries": EXACTLY 5 short 2-word space motion video queries (e.g. "nebula space", "galaxy stars", "planet orbit", "solar system", "earth space")
+   - "nasa_queries": EXACTLY 12 short 1-2 word NASA image search terms (e.g. "black hole", "nebula", "saturn", "jupiter", "supernova", "exoplanet", "galaxy", "hubble", "webb", "mars", "sun", "milky way")
+   - "broll_queries": EXACTLY 6 short 2-word space motion video queries (e.g. "nebula space", "galaxy stars", "planet orbit", "solar system", "earth space", "cosmos")
 6. Keywords: List 10-14 impactful single words that actually appear in the script.
 7. Title Style (DO NOT include #shorts in the title; under 58 characters):
    {title_style}
@@ -562,10 +562,10 @@ Return STRICT JSON with this exact schema:
   "description": "2-sentence intriguing astronomy summary without spoilers.",
   "engagement_question": "One sharp cosmic curiosity question for the comments.",
   "tags": ["space", "astronomy", "universe", "black hole", "cosmos", "shorts", "nasa", "science"],
-  "script": "Full 80-105 word narration script with concrete numbers and seamless loop.",
+  "script": "Full 68-82 word narration script with concrete numbers and seamless loop.",
   "highlight_words": ["word1", "word2", "word3"],
-  "nasa_queries": ["black hole", "webb", "nebula", "supernova", "galaxy", "saturn", "jupiter", "exoplanet", "hubble"],
-  "broll_queries": ["nebula space", "galaxy stars", "planet orbit", "cosmos", "earth space"]
+  "nasa_queries": ["black hole", "webb", "nebula", "supernova", "galaxy", "saturn", "jupiter", "exoplanet", "hubble", "mars", "milky way", "sun"],
+  "broll_queries": ["nebula space", "galaxy stars", "planet orbit", "cosmos", "earth space", "solar system"]
 }}
 """
     res: dict[str, Any] = {}
@@ -573,20 +573,20 @@ Return STRICT JSON with this exact schema:
         res = call_gemini_json(prompt, max_tokens=8192)
         cleaned_script = clean_spoken_script(str(res.get("script", ""))).replace("\n", " ")
         words = cleaned_script.split()
-        if len(words) > 118:
+        if len(words) > 92:
             sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", cleaned_script) if s.strip()]
             kept: list[str] = []
             count = 0
             for sent in sentences:
                 sw = len(sent.split())
-                if kept and count + sw > 110:
+                if kept and count + sw > 86:
                     break
                 kept.append(sent)
                 count += sw
-            cleaned_script = " ".join(kept) if kept else " ".join(words[:105])
+            cleaned_script = " ".join(kept) if kept else " ".join(words[:84])
             words = cleaned_script.split()
         res["script"] = cleaned_script
-        if len(words) >= 60 or attempt == 2:
+        if len(words) >= 50 or attempt == 2:
             break
         print(f"[SHORT] Senaryo çok kısa ({len(words)} kelime), yeniden üretiliyor...")
 
@@ -910,10 +910,10 @@ def synthesize_speech_kokoro(
         sent_p, clause_p = 0.20, 0.08
     else:
         chunks = split_into_goldilocks_chunks(
-            text, target_min_words=14, target_max_words=28,
-            base_pause=0.14, dramatic_pause=0.24, final_pause=0.10,
+            text, target_min_words=12, target_max_words=24,
+            base_pause=0.02, dramatic_pause=0.06, final_pause=0.02,
         )
-        sent_p, clause_p = 0.10, 0.05
+        sent_p, clause_p = 0.03, 0.02
 
     if not chunks:
         raise ValueError("Empty narration text for Kokoro TTS.")
@@ -1106,8 +1106,8 @@ def synthesize_narration(
         speed = 0.96
         edge_rate = "-2%"
     else:
-        speed = 1.07
-        edge_rate = "+8%"
+        speed = 1.12
+        edge_rate = "+12%"
 
     try:
         wb, dur = synthesize_speech_kokoro(
@@ -1982,10 +1982,10 @@ def compose_cosmic_ambient_wav(
     rng = np.random.default_rng(2026)
 
     if sleep_mode:
-        # Warm meditative drone chords (A2/E2/B2 space-sleep voicing)
+        # 432 Hz-referenced deep cosmic drone harmonics (exact sub-octaves: 108/162/216/81 Hz)
         progressions = [
-            [(110.00, 164.81, 246.94), (87.31, 130.81, 196.00), (98.00, 146.83, 220.00), (82.41, 123.47, 164.81)],
-            [(98.00, 146.83, 220.00), (110.00, 164.81, 220.00), (73.42, 110.00, 164.81), (82.41, 123.47, 196.00)],
+            [(108.00, 162.00, 216.00), (81.00, 121.50, 162.00), (96.00, 144.00, 216.00), (86.40, 129.60, 172.80)],
+            [(108.00, 144.00, 216.00), (81.00, 108.00, 162.00), (96.00, 162.00, 216.00), (108.00, 162.00, 192.00)],
         ]
         chord_len = 24.0
     else:
@@ -2232,8 +2232,8 @@ def create_high_ctr_thumbnail(
         line_sizes.append((bb[2] - bb[0], bb[3] - bb[1]))
 
     if is_sleep:
-        badge_font: Any = ImageFont.truetype(font_path, 28) if font_path else ImageFont.load_default()
-        badge_txt = "DEEP SLEEP  •  SPACE"
+        badge_font: Any = ImageFont.truetype(font_path, 26) if font_path else ImageFont.load_default()
+        badge_txt = "2.5 HRS  •  BLACK SCREEN"
         bb = draw.textbbox((0, 0), badge_txt, font=badge_font)
         bw, bh = bb[2] - bb[0], bb[3] - bb[1]
         bx0, by0 = 56, 54
@@ -2320,7 +2320,8 @@ def upload_to_youtube(
     tags: list[str],
     thumbnail_path: Optional[Path] = None,
     comment_text: str = "",
-) -> str:
+    mode: str = "short",
+) -> tuple[str, bool, bool]:
     youtube = get_youtube_service()
     body = {
         "snippet": {
@@ -2374,7 +2375,87 @@ def upload_to_youtube(
     if comment_text:
         post_creator_engagement_comment(youtube, video_id, comment_text)
 
-    return video_id
+    # Non-fatal V6 SEO Autoplay Playlist + 4-Language Tier-1 Localization
+    playlist_added = False
+    try:
+        pl_key = "sleep" if mode in {"sleep", "deep"} else ("long" if mode == "long" else "short")
+        playlists = analytics_brain.ensure_seo_playlists(youtube)
+        if playlists.get(pl_key):
+            playlist_added = analytics_brain.add_video_to_playlist(youtube, playlists[pl_key], video_id)
+    except Exception as err:
+        print(f"[PLAYLIST] Yükleme sonrası uyarı: {err}")
+
+    localized = False
+    try:
+        localized = analytics_brain.localize_video_metadata(youtube, video_id, title, description)
+    except Exception as err:
+        print(f"[LOCALIZE] Yükleme sonrası uyarı: {err}")
+
+    return video_id, playlist_added, localized
+
+
+def create_sleep_black_screen_image(width: int = 1920, height: int = 1080) -> Path:
+    """OLED-friendly dark obsidian canvas with ~65 faint peaceful stars for overnight sleep."""
+    img = Image.new("RGB", (width, height), (2, 3, 8))
+    draw = ImageDraw.Draw(img)
+    rng = random.Random(432)
+    for _ in range(65):
+        sx = rng.randint(40, width - 40)
+        sy = rng.randint(40, height - 40)
+        b = rng.randint(36, 92)
+        draw.ellipse([(sx, sy), (sx + 1, sy + 1)], fill=(b, b + 4, min(255, b + 16)))
+    out_p = WORK_DIR / "sleep_black_screen.png"
+    img.save(out_p, "PNG")
+    return out_p
+
+
+def append_sleep_black_screen_tail(
+    narrated_mp4: Path, output_mp4: Path, tail_seconds: float = 6000.0
+) -> None:
+    """Appends 100 minutes of ultra-dark 432 Hz cosmic drone + brown noise using matching codec params."""
+    tail_wav = WORK_DIR / "sleep_tail_432hz.wav"
+    tail_mp4 = WORK_DIR / "sleep_tail_black.mp4"
+    black_img = create_sleep_black_screen_image(1920, 1080)
+
+    compose_cosmic_ambient_wav(
+        tail_seconds, tail_wav, fade_out_duration=10.0, sleep_mode=True
+    )
+    fade_out_st = max(1.0, tail_seconds - 10.0)
+    run_ffmpeg(
+        [
+            "ffmpeg", "-y",
+            "-loop", "1", "-framerate", "24", "-i", str(black_img),
+            "-i", str(tail_wav),
+            "-t", f"{tail_seconds:.1f}",
+            "-vf", "format=yuv420p",
+            "-af", f"volume=0.85,afade=t=in:st=0:d=3.0,afade=t=out:st={fade_out_st:.1f}:d=10.0,alimiter=limit=0.90",
+            "-c:v", "libx264", "-profile:v", "main", "-level", "4.1",
+            "-video_track_timescale", "24000", "-preset", "ultrafast", "-crf", "28", "-g", "240",
+            "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-ac", "2",
+            "-shortest",
+            str(tail_mp4),
+        ],
+        "encode_sleep_black_tail",
+    )
+    tail_wav.unlink(missing_ok=True)
+
+    list_file = WORK_DIR / "concat_sleep_final.txt"
+    list_file.write_text(
+        f"file '{narrated_mp4.resolve()}'\nfile '{tail_mp4.resolve()}'\n",
+        encoding="utf-8",
+    )
+    run_ffmpeg(
+        [
+            "ffmpeg", "-y",
+            "-f", "concat", "-safe", "0",
+            "-i", str(list_file),
+            "-c", "copy",
+            "-movflags", "+faststart",
+            str(output_mp4),
+        ],
+        "concat_sleep_with_black_screen",
+    )
+    tail_mp4.unlink(missing_ok=True)
 
 
 def concat_video_segments(segments: list[Path], output_mp4: Path) -> None:
@@ -2430,8 +2511,15 @@ def build_long_description(
     book_line = build_book_reference_line(str(content.get("book_reference", "")))
 
     recent_space_longs = list(reversed(get_space_long_videos(history)))[:3]
+    playlists = (load_channel_strategy().get("playlists") or {})
+    sleep_pl = playlists.get("sleep")
+    long_pl = playlists.get("long")
 
     parts = [intro, question, f"Chapters:\n{chapters_block}", book_line]
+    if sleep_pl:
+        parts.append(f"Full Overnight Sleep Playlist (Autoplay): https://www.youtube.com/playlist?list={sleep_pl}")
+    elif long_pl:
+        parts.append(f"Full Deep Space Documentaries Playlist: https://www.youtube.com/playlist?list={long_pl}")
     if recent_space_longs:
         links = "\n".join(
             f"- {item.get('title', 'Space Documentary')}: https://youtu.be/{item['video_id']}"
@@ -2470,7 +2558,7 @@ def run_short_pipeline(
 
     nasa_qs = list(content.get("nasa_queries") or content.get("art_queries") or [])
     broll_qs = list(content.get("broll_queries", []))
-    num_scenes = 14
+    num_scenes = 18
     scene_pairs: list[tuple[str, str]] = []
     for idx in range(num_scenes):
         nq = nasa_qs[idx % len(nasa_qs)] if nasa_qs else NASA_FALLBACK_QUERIES[idx % len(NASA_FALLBACK_QUERIES)]
@@ -2485,19 +2573,19 @@ def run_short_pipeline(
     for idx, (nq, bq) in enumerate(scene_pairs):
         if idx > 0 and idx % 2 == 1:
             cut_offsets.append(idx * scene_dur)
-        # Frame 0 opens on vivid bright NASA 4K space photography; scenes 1,4,7,10,13 pull real space motion
+        # Frame 0 opens on ultra-vivid NASA 4K space shot; ~1.4s rapid cuts break the 300-view jail
         raw = resolve_scene_media(
             nq, bq, idx, vertical=True, seen_ids=seen_ids,
             prefer_motion=(idx % 3 == 1),
         )
         seg = WORK_DIR / f"seg_{idx}.mp4"
-        seg_dur = scene_dur + (0.18 if idx == len(scene_pairs) - 1 else 0.0)
+        seg_dur = scene_dur + (0.14 if idx == len(scene_pairs) - 1 else 0.0)
         render_scene_segment(
             raw, seg_dur, seg, 1080, 1920,
-            contrast=(1.14 if idx == 0 else 1.12),
-            saturation=(1.18 if idx == 0 else 1.14),
+            contrast=(1.16 if idx == 0 else 1.13),
+            saturation=(1.22 if idx == 0 else 1.16),
             scene_index=idx, fps=30, fade_duration=0.0,
-            brightness=(0.04 if idx == 0 else 0.01),
+            brightness=(0.05 if idx == 0 else 0.01),
             preset="veryfast", crf=21,
         )
         segments.append(seg)
@@ -2552,12 +2640,13 @@ def run_short_pipeline(
     if DRY_RUN:
         print(f"[DRY_RUN] Space Short render tamamlandı ({total_duration:.1f}s), YouTube yüklemesi atlandı.")
     else:
-        video_id = upload_to_youtube(
+        video_id, playlist_added, localized = upload_to_youtube(
             video_path=final_mp4,
             title=title,
             description=full_description,
             tags=content.get("tags", ["space", "astronomy", "shorts", "nasa"]),
             comment_text=auto_comment,
+            mode="short",
         )
         save_video_history_entry(
             {
@@ -2568,6 +2657,8 @@ def run_short_pipeline(
                 "niche": "space",
                 "voice": k_voice[0],
                 "rescue_count": 0,
+                "playlist_added": playlist_added,
+                "localized": localized,
                 "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             }
         )
@@ -2687,15 +2778,22 @@ def run_long_pipeline(
     )
     ass_escaped = str(long_ass_path.resolve()).replace("\\", "/").replace(":", "\\:")
 
+    final_narrated_mp4 = WORK_DIR / "final_long_narrated.mp4" if is_sleep else WORK_DIR / "final_long.mp4"
     final_mp4 = WORK_DIR / "final_long.mp4"
     final_preset = "ultrafast" if is_sleep else "veryfast"
     music_vol = "0.95" if is_sleep else "1.05"
+    end_fade_v = f",fade=t=out:st={max(1.0, total_duration - 3.0):.2f}:d=3.0" if is_sleep else ""
     filter_complex = (
-        f"[0:v]ass='{ass_escaped}'[vout];"
+        f"[0:v]ass='{ass_escaped}'{end_fade_v}[vout];"
         f"[1:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=1.15,asplit=2[v][v_sc];"
         f"[2:a]aformat=sample_rates=44100:channel_layouts=stereo,volume={music_vol}[music];"
         f"[music][v_sc]sidechaincompress=threshold=0.02:ratio=5:attack=80:release=550[bg];"
         f"[v][bg]amix=inputs=2:duration=first:dropout_transition=2,volume=1.80,alimiter=limit=0.92[aout]"
+    )
+    codec_match = (
+        ["-profile:v", "main", "-level", "4.1", "-video_track_timescale", "24000", "-g", "240"]
+        if is_sleep
+        else []
     )
     cmd = [
         "ffmpeg", "-y",
@@ -2704,13 +2802,21 @@ def run_long_pipeline(
         "-i", str(score_wav),
         "-filter_complex", filter_complex,
         "-map", "[vout]", "-map", "[aout]",
-        "-c:v", "libx264", "-preset", final_preset, "-crf", str(seg_crf),
-        "-c:a", "aac", "-b:a", ("160k" if is_sleep else "192k"),
+        "-c:v", "libx264", *codec_match, "-preset", final_preset, "-crf", str(seg_crf),
+        "-c:a", "aac", "-b:a", ("160k" if is_sleep else "192k"), "-ar", "44100", "-ac", "2",
         "-movflags", "+faststart",
         "-shortest",
-        str(final_mp4),
+        str(final_narrated_mp4),
     ]
     run_ffmpeg(cmd, "final_long_render")
+
+    if is_sleep:
+        timestamps.append(
+            f"{format_timestamp(total_duration)} Deep Space Black Screen Ambience (432 Hz & Brown Noise)"
+        )
+        append_sleep_black_screen_tail(final_narrated_mp4, final_mp4, tail_seconds=6000.0)
+        final_narrated_mp4.unlink(missing_ok=True)
+        total_duration += 6000.0
 
     thumb_jpg = create_high_ctr_thumbnail(
         content.get("thumbnail_query", "carina nebula"),
@@ -2729,13 +2835,14 @@ def run_long_pipeline(
     if DRY_RUN:
         print(f"[DRY_RUN] {mode.upper()} render tamamlandı ({total_duration / 60:.1f} dk), YouTube yüklemesi atlandı.")
     else:
-        video_id = upload_to_youtube(
+        video_id, playlist_added, localized = upload_to_youtube(
             video_path=final_mp4,
             title=title,
             description=full_description,
             tags=content.get("tags", ["space documentary", "space for sleep", "astronomy", "nasa"]),
             thumbnail_path=thumb_jpg,
             comment_text=auto_comment,
+            mode=mode,
         )
         save_video_history_entry(
             {
@@ -2747,6 +2854,8 @@ def run_long_pipeline(
                 "voice": k_voice[0],
                 "archetype": content.get("archetype", ""),
                 "rescue_count": 0,
+                "playlist_added": playlist_added,
+                "localized": localized,
                 "book_reference": content.get("book_reference", ""),
                 "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             }
