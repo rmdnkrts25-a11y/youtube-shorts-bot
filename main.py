@@ -1407,22 +1407,47 @@ def tighten_and_normalize_voice_wav(
         raise ValueError(f"Empty WAV file for tightening: {wav_path}")
 
     if mode == "short":
-        lead_cap, trail_cap, max_internal_gap, pad = 0.02, 0.04, 0.14, 0.035
+        lead_cap, trail_cap, max_internal_gap, pad = 0.02, 0.04, 0.14, 0.025
     elif mode == "sleep":
         lead_cap, trail_cap, max_internal_gap, pad = 0.20, 0.60, 0.70, 0.055
     else:
         lead_cap, trail_cap, max_internal_gap, pad = 0.10, 0.25, 0.38, 0.045
 
     hop = max(1, int(round(sr * 0.01)))
+
+    # Step 1: Broadcast RMS normalization FIRST (active voiced frames -> -16 dBFS + soft limiter)
+    # so silence detection and FFmpeg silencedetect=-35dB share the exact same absolute floor.
+    n_init = max(1, int(math.ceil(raw_len / float(hop))))
+    i_pad = np.zeros(n_init * hop, dtype=np.float32)
+    i_pad[:raw_len] = audio
+    i_rms = np.sqrt(np.mean(i_pad.reshape(n_init, hop) ** 2, axis=1) + 1e-12)
+    i_p90 = float(np.percentile(i_rms, 90))
+    i_thresh = max(0.010, i_p90 * 0.07)
+    i_active = i_rms >= i_thresh
+    if np.any(i_active):
+        init_active_rms = float(np.sqrt(np.mean(i_rms[i_active] ** 2)))
+    else:
+        init_active_rms = float(np.sqrt(np.mean(audio ** 2) + 1e-12))
+    if init_active_rms > 1e-4:
+        gain = min(12.0, 0.1585 / init_active_rms)
+        audio = audio * gain
+    abs_a = np.abs(audio)
+    over_a = abs_a > 0.85
+    if np.any(over_a):
+        audio[over_a] = np.sign(audio[over_a]) * (
+            0.85 + 0.08 * np.tanh((abs_a[over_a] - 0.85) / 0.08)
+        )
+    audio = np.clip(audio, -0.95, 0.95).astype(np.float32)
+
+    # Step 2: Detect silences on the normalized waveform using fixed -35 dBFS (0.0178) floor
+    # (exact match to FFmpeg silencedetect=noise=-35dB).
     n_frames = max(1, int(math.ceil(raw_len / float(hop))))
     padded = np.zeros(n_frames * hop, dtype=np.float32)
     padded[:raw_len] = audio
     frames = padded.reshape(n_frames, hop)
     rms = np.sqrt(np.mean(frames * frames, axis=1) + 1e-12)
-    p90 = float(np.percentile(rms, 90))
-    thresh = max(0.012, p90 * 0.07)
+    thresh = 0.0178
 
-    # Identify silent spans in seconds
     silent_mask = rms < thresh
     sil_spans: list[tuple[float, float]] = []
     in_sil = False
@@ -1516,6 +1541,7 @@ def tighten_and_normalize_voice_wav(
                 out_cursor = len(assembled)
 
     tightened = assembled if assembled is not None else audio.copy()
+    tightened = np.clip(tightened, -0.95, 0.95).astype(np.float32)
     tight_dur = len(tightened) / float(sr)
 
     # Remap existing WordBoundary timings deterministically, or align via waveform energy
@@ -1544,40 +1570,14 @@ def tighten_and_normalize_voice_wav(
     else:
         new_boundaries = align_words_to_speech_waveform(text, tightened, sr)
 
-    # Broadcast RMS normalization over active voiced frames -> target -16 dBFS (0.1585) + soft limiter
-    n_t = max(1, int(math.ceil(len(tightened) / float(hop))))
-    t_pad = np.zeros(n_t * hop, dtype=np.float32)
-    t_pad[: len(tightened)] = tightened
-    t_rms = np.sqrt(np.mean(t_pad.reshape(n_t, hop) ** 2, axis=1) + 1e-12)
-    t_p90 = float(np.percentile(t_rms, 90))
-    t_thresh = max(0.012, t_p90 * 0.07)
-    active_mask = t_rms >= t_thresh
-    if np.any(active_mask):
-        active_rms = float(np.sqrt(np.mean(t_rms[active_mask] ** 2)))
-    else:
-        active_rms = float(np.sqrt(np.mean(tightened ** 2) + 1e-12))
-
-    if active_rms > 1e-4:
-        gain = min(12.0, 0.1585 / active_rms)
-        tightened = tightened * gain
-
-    # Transparent soft-knee tanh limiter above 0.85 so peak stays <= 0.93 (-0.63 dBFS)
-    abs_x = np.abs(tightened)
-    over = abs_x > 0.85
-    if np.any(over):
-        tightened[over] = np.sign(tightened[over]) * (
-            0.85 + 0.08 * np.tanh((abs_x[over] - 0.85) / 0.08)
-        )
-    tightened = np.clip(tightened, -0.95, 0.95).astype(np.float32)
-
     sf.write(str(wav_path), tightened, sr, subtype="PCM_16")
 
-    # Measure final silence & level QC metrics directly on the written waveform
+    # Measure final silence & level QC metrics directly on the written waveform at -35 dBFS
     n_q = max(1, int(math.ceil(len(tightened) / float(hop))))
     q_pad = np.zeros(n_q * hop, dtype=np.float32)
     q_pad[: len(tightened)] = tightened
     q_rms = np.sqrt(np.mean(q_pad.reshape(n_q, hop) ** 2, axis=1) + 1e-12)
-    q_thresh = max(0.0178, float(np.percentile(q_rms, 90)) * 0.07)  # >= -35 dBFS floor
+    q_thresh = 0.0178  # exact -35 dBFS floor matching FFmpeg silencedetect=noise=-35dB
     q_sil = q_rms < q_thresh
 
     gaps: list[float] = []
