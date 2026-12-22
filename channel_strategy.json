@@ -1,19 +1,19 @@
 {
-  "updated_at": "2026-12-22T17:57:52Z",
+  "updated_at": "2026-12-22T22:00:35Z",
   "api_level": "level_3_full",
   "monetization_progress": {
     "subscribers": 34,
     "target_subs": 1000,
-    "watch_hours_90d": 38.15,
+    "watch_hours_90d": 38.68,
     "target_watch_hours": 4000,
     "avg_view_duration_sec": 25.0,
-    "avg_view_pct": 39.1,
-    "us_watch_share_pct": 95.4,
+    "avg_view_pct": 38.8,
+    "us_watch_share_pct": 95.5,
     "top_countries": [
       {
         "country": "US",
-        "watch_share_pct": 95.4,
-        "views": 6973
+        "watch_share_pct": 95.5,
+        "views": 7028
       },
       {
         "country": "IN",
@@ -22,7 +22,7 @@
       },
       {
         "country": "CA",
-        "watch_share_pct": 1.7,
+        "watch_share_pct": 1.6,
         "views": 132
       },
       {
@@ -50,7 +50,7 @@
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 2.8
+      "score": 2.47
     },
     {
       "video_id": "GzYULUmPB-M",
@@ -59,12 +59,12 @@
       "mode": "sleep",
       "voice": "bm_george",
       "archetype": "James Webb & Cosmic Anomalies Investigation",
-      "views": 6,
-      "likes": 0,
+      "views": 8,
+      "likes": 1,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 1.97
+      "score": 2.29
     }
   ],
   "bottom_longs": [],
@@ -76,12 +76,26 @@
       "mode": "short",
       "voice": "am_fenrir",
       "archetype": "",
-      "views": 39,
-      "likes": 1,
+      "views": 200,
+      "likes": 3,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 198.12
+      "score": 217.06
+    },
+    {
+      "video_id": "0aswKWX-aUA",
+      "title": "This Star Is Denser Than Reality",
+      "topic": "Neutron Star Density Physics",
+      "mode": "short",
+      "voice": "gemini:Charon",
+      "archetype": "",
+      "views": 22,
+      "likes": 2,
+      "watch_minutes": 0.0,
+      "avg_view_pct": 0.0,
+      "subs_gained": 0,
+      "score": 111.76
     },
     {
       "video_id": "QdH8OdhpdtQ",
@@ -90,12 +104,12 @@
       "mode": "short",
       "voice": "bm_fable",
       "archetype": "",
-      "views": 298,
+      "views": 305,
       "likes": 7,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 126.13
+      "score": 106.34
     },
     {
       "video_id": "oqCumu-fQyQ",
@@ -104,26 +118,12 @@
       "mode": "short",
       "voice": "",
       "archetype": "",
-      "views": 214,
+      "views": 217,
       "likes": 4,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 66.76
-    },
-    {
-      "video_id": "qdA-KLDVkBE",
-      "title": "JWST Just Found Galaxies That Break Physics",
-      "topic": "JWST Impossible Early Galaxies",
-      "mode": "short",
-      "voice": "am_michael",
-      "archetype": "",
-      "views": 1,
-      "likes": 0,
-      "watch_minutes": 0.0,
-      "avg_view_pct": 0.0,
-      "subs_gained": 0,
-      "score": 4.28
+      "score": 59.74
     }
   ],
   "bottom_shorts": [
@@ -134,12 +134,12 @@
       "mode": "short",
       "voice": "am_michael",
       "archetype": "",
-      "views": 1,
+      "views": 33,
       "likes": 0,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 4.28
+      "score": 34.16
     },
     {
       "video_id": "oqCumu-fQyQ",
@@ -148,12 +148,12 @@
       "mode": "short",
       "voice": "",
       "archetype": "",
-      "views": 214,
+      "views": 217,
       "likes": 4,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 66.76
+      "score": 59.74
     },
     {
       "video_id": "QdH8OdhpdtQ",
@@ -162,37 +162,38 @@
       "mode": "short",
       "voice": "bm_fable",
       "archetype": "",
-      "views": 298,
+      "views": 305,
       "likes": 7,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 126.13
+      "score": 106.34
     }
   ],
   "double_down_topics": [
-    "Black Hole Scale and Cosmic Terror (TON 618 / Phoenix A)",
-    "James Webb Discovery Paradoxes and Anomalies",
-    "Extreme Habitability (Iron Rain / Ocean Moons)",
-    "Physics-Breaking Voids and Deep Space Travel"
+    "Extreme Cosmic Scale (TON 618, Black Hole Comparisons)",
+    "Extreme Planetary Conditions (Iron Rain, Molten Oceans)",
+    "Neutron Star Physics and Density Paradoxes",
+    "Outer Solar System Anomalies (Pluto/JWST Discoveries)"
   ],
   "avoid_patterns": [
-    "Vague titles lacking a specific 'paradox' or 'terror' element",
-    "Generic galaxy news without an 'impossible' or 'physics-breaking' hook",
-    "Low-urgency planet descriptions that lack active verbs"
+    "Generic 'JWST Breaks Physics' titles without a specific celestial body",
+    "Vague 'Alien Ocean' hooks that lack a 'Terrifying' or 'Impossible' angle",
+    "Low-stakes discovery titles that do not emphasize physical extremes"
   ],
   "preferred_short_hooks": [
     "X Terrifying Space Facts You Wish Were Fake",
-    "James Webb Just Found Something Impossible on [Planet]",
-    "The Massive Scale of [Object] Will Break Your Brain"
+    "This [Object] Is Denser Than Reality",
+    "James Webb's Impossible Discovery on [Planet Name]"
   ],
   "preferred_long_hooks": [
-    "Fall Asleep Traveling Through the [Adjective] Void of [Location]",
-    "[Planet Name] — Where [Extreme Element A] Meets [Extreme Element B]"
+    "Fall Asleep Traveling Through the [Specific Anomaly] | Deep Space Journey",
+    "[Planet Name]: Where [Extreme Weather] Meets [Paradoxical Mystery]",
+    "The Impossible Void: A Soothing Journey to the Edge of [Cosmic Structure]"
   ],
-  "preferred_voice": "am_fenrir",
+  "preferred_voice": "gemini:Charon",
   "sequel_candidate": null,
-  "weekly_diagnosis": "High-performing 'Terrifying Facts' shorts are effectively capturing a 95% US audience but are not yet funneling into long-form watch hours. The priority is to link high-score shorts to long-form 'Sleep Journey' content to rapidly bridge the 3,962-hour gap using your high-value US traffic.",
+  "weekly_diagnosis": "High-scale 'Terrifying' facts are driving the most engagement, but watch hours are severely lagging behind subscriber growth. The primary focus for next week must be bridging the gap by pinning immersive 'Sleep' journeys in the comments of high-performing 'Scale' shorts.",
   "pending_rescues": [],
   "completed_rescues": [],
   "playlists": {
