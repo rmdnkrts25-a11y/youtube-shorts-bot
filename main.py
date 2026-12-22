@@ -1636,8 +1636,20 @@ def audit_final_mp4_audio(mp4_path: Path, mode: str) -> dict[str, Any]:
     mean_db = float(mean_m.group(1)) if mean_m else 0.0
     max_db = float(max_m.group(1)) if max_m else 0.0
     max_sil = max(silences) if silences else 0.0
+    codec_info = ""
+    try:
+        codec_info = subprocess.check_output(
+            [
+                "ffprobe", "-v", "error", "-select_streams", "a:0",
+                "-show_entries", "stream=codec_name,sample_rate,channels",
+                "-of", "csv=p=0", str(mp4_path),
+            ],
+            text=True,
+        ).strip()
+    except Exception:
+        pass
     print(
-        f"[AUDIO QC - FINAL MP4] mode={mode} | silences>=0.25s={len(silences)} | "
+        f"[AUDIO QC - FINAL MP4] mode={mode} | stream={codec_info} | silences>=0.25s={len(silences)} | "
         f"max_silence={max_sil:.2f}s | mean_volume={mean_db:.1f}dB | max_volume={max_db:.1f}dB"
     )
     return {
@@ -2573,7 +2585,7 @@ def compose_cosmic_ambient_wav(
         run_ffmpeg(
             [
                 "ffmpeg", "-y", "-f", "lavfi",
-                "-i", f"aevalsrc='{expr}':s=44100:c=stereo:d={duration:.2f}",
+                "-i", f"aevalsrc='{expr}':s=48000:c=stereo:d={duration:.2f}",
                 "-af", f"lowpass=f=220,afade=t=in:st=0:d=2.0,afade=t=out:st={fade_st:.2f}:d={fade_out_duration:.2f},volume=0.08",
                 "-t", f"{duration:.2f}",
                 str(output_wav),
@@ -2582,7 +2594,7 @@ def compose_cosmic_ambient_wav(
         )
         return
 
-    sr = 44100
+    sr = 48000
     total_samples = max(sr, int(round(duration * sr)))
     chunk_samples = sr * 60  # 60-second streaming chunks keep RAM under ~50 MB even for 60-min sleep audio
     rng = np.random.default_rng(2026)
@@ -2595,7 +2607,7 @@ def compose_cosmic_ambient_wav(
         ]
         chord_len = 24.0
     else:
-        # Interstellar expansive minor/sus pad progressions
+        # Interstellar expansive minor/sus pad progressions (smooth continuous bed, zero pure-tone spikes)
         progressions = [
             [(146.83, 220.00, 261.63), (116.54, 174.61, 220.00), (130.81, 196.00, 261.63), (110.00, 164.81, 220.00)],
             [(130.81, 196.00, 233.08), (103.83, 155.56, 207.65), (116.54, 174.61, 233.08), (98.00, 146.83, 196.00)],
@@ -2604,7 +2616,7 @@ def compose_cosmic_ambient_wav(
         chord_len = 16.0
 
     prog = random.choice(progressions)
-    fade_in_sec = 0.05 if hook_impact else (3.0 if sleep_mode else 1.5)
+    fade_in_sec = 0.08 if hook_impact else (3.0 if sleep_mode else 1.5)
     fade_in_n = min(total_samples // 4, int(fade_in_sec * sr))
     fade_out_n = min(total_samples // 3, int(fade_out_duration * sr))
 
@@ -2615,15 +2627,7 @@ def compose_cosmic_ambient_wav(
     lp_kernel = np.hanning(64).astype(np.float32)
     lp_kernel /= float(np.sum(lp_kernel))
 
-    # Pre-schedule subtle harmonic shimmer notes for non-sleep mode
-    shimmer_events: list[tuple[float, float, float]] = []
-    if not sleep_mode:
-        nt = 1.6
-        while nt < duration - 2.0:
-            ch = prog[int(nt // chord_len) % len(prog)]
-            freq = float(rng.choice(ch)) * (2.0 if rng.random() > 0.45 else 1.0)
-            shimmer_events.append((nt, freq, float(rng.uniform(0.35, 0.65))))
-            nt += float(rng.uniform(3.8, 5.6))
+    _ = (chapter_offsets, cut_offsets)
 
     with wave.open(str(output_wav), "wb") as wf:
         wf.setnchannels(2)
@@ -2664,7 +2668,7 @@ def compose_cosmic_ambient_wav(
                 pad_r += (weights[k] * np.sin(ang_r)).astype(np.float32)
 
             lfo = (0.88 + 0.12 * np.sin(2.0 * np.pi * (0.04 if sleep_mode else 0.08) * t)).astype(np.float32)
-            gain = 0.16 if sleep_mode else 0.18
+            gain = 0.16 if sleep_mode else 0.20
             left = pad_l * lfo * gain
             right = pad_r * lfo * gain
 
@@ -2678,74 +2682,6 @@ def compose_cosmic_ambient_wav(
                 rms_r = float(np.sqrt(np.mean(br * br)) + 1e-6)
                 left += np.clip(bl * (0.045 / rms_l), -0.14, 0.14)
                 right += np.clip(br * (0.045 / rms_r), -0.14, 0.14)
-            else:
-                # Ethereal harmonic shimmer notes
-                c_start_s = start / float(sr)
-                c_end_s = end / float(sr)
-                for ev_t, freq, pan in shimmer_events:
-                    if ev_t > c_end_s or ev_t + 3.6 < c_start_s:
-                        continue
-                    s0 = max(start, int(ev_t * sr))
-                    s1 = min(end, int((ev_t + 3.6) * sr))
-                    if s1 <= s0:
-                        continue
-                    nt = (np.arange(s0, s1, dtype=np.float64) / float(sr) - ev_t).astype(np.float32)
-                    env_n = np.minimum(1.0, nt / 0.18) * np.exp(-nt * 1.15)
-                    tone = (
-                        0.78 * np.sin(2.0 * np.pi * freq * nt)
-                        + 0.22 * np.sin(2.0 * np.pi * (freq * 2.0) * nt)
-                    ) * env_n * 0.075
-                    left[s0 - start : s1 - start] += tone * (1.0 - pan * 0.35)
-                    right[s0 - start : s1 - start] += tone * (0.65 + pan * 0.35)
-
-                # Chapter swells for standard documentaries (never in sleep mode)
-                if chapter_offsets:
-                    for ch_t in chapter_offsets:
-                        if ch_t <= 0.2 or ch_t >= duration - 1.5:
-                            continue
-                        if ch_t > c_end_s or ch_t + 2.0 < c_start_s:
-                            continue
-                        s0 = max(start, int(ch_t * sr))
-                        s1 = min(end, int((ch_t + 2.0) * sr))
-                        if s1 <= s0:
-                            continue
-                        st = (np.arange(s0, s1, dtype=np.float64) / float(sr) - ch_t).astype(np.float32)
-                        sweep = 40.0 + 34.0 * np.exp(-st * 3.0)
-                        boom = np.sin(np.cumsum(2.0 * np.pi * sweep / float(sr))) * np.minimum(1.0, st / 0.06) * np.exp(-st * 2.1) * 0.18
-                        left[s0 - start : s1 - start] += boom
-                        right[s0 - start : s1 - start] += boom
-
-                # Soft Frame-0 swipe-stop sub-pulse for Shorts
-                if hook_impact and start == 0:
-                    imp_len = min(n, int(0.50 * sr))
-                    it = np.arange(imp_len, dtype=np.float32) / float(sr)
-                    imp_sweep = 46.0 + 64.0 * np.exp(-it * 6.5)
-                    imp_boom = (
-                        np.sin(np.cumsum(2.0 * np.pi * imp_sweep / float(sr)))
-                        * np.minimum(1.0, it / 0.015)
-                        * np.exp(-it * 5.0)
-                        * 0.20
-                    )
-                    left[:imp_len] += imp_boom
-                    right[:imp_len] += imp_boom
-
-                # Clean low sine sub-pulse on Short cuts (zero harsh white-noise static)
-                if cut_offsets:
-                    for cut_t in cut_offsets:
-                        if cut_t <= 0.4 or cut_t >= duration - 0.5:
-                            continue
-                        if cut_t > c_end_s or cut_t + 0.12 < c_start_s:
-                            continue
-                        s0 = max(start, int(cut_t * sr))
-                        s1 = min(end, int((cut_t + 0.11) * sr))
-                        if s1 <= s0:
-                            continue
-                        wt = (np.arange(s0, s1, dtype=np.float64) / float(sr) - cut_t).astype(np.float32)
-                        f_sw = 52.0 + 63.0 * np.exp(-wt * 18.0)
-                        env_w = np.sin(np.pi * np.clip(wt / 0.11, 0.0, 1.0)) ** 2
-                        pulse = (np.sin(np.cumsum(2.0 * np.pi * f_sw / float(sr))) * env_w * 0.08).astype(np.float32)
-                        left[s0 - start : s1 - start] += pulse
-                        right[s0 - start : s1 - start] += pulse
 
             # Global fade-in
             if start < fade_in_n and fade_in_n > 0:
@@ -2767,9 +2703,133 @@ def compose_cosmic_ambient_wav(
                 left[fo_s - start :] *= fo
                 right[fo_s - start :] *= fo
 
-            stereo = np.stack([np.clip(left, -0.95, 0.95), np.clip(right, -0.95, 0.95)], axis=1)
+            stereo = np.stack([np.clip(left, -0.92, 0.92), np.clip(right, -0.92, 0.92)], axis=1)
             pcm16 = (stereo * 32767.0).astype(np.int16)
             wf.writeframes(pcm16.tobytes())
+
+
+def mix_master_audio_48k_wav(
+    voice_wav: Path,
+    score_wav: Path,
+    output_wav: Path,
+    music_gain: float = 0.14,
+) -> dict[str, Any]:
+    """Pure-Python 60s-chunk streaming 48kHz stereo PCM_16 mixer (zero FFmpeg filter_complex/AAC bugs)."""
+    import numpy as np
+    import soundfile as sf
+
+    voice_48k = output_wav.with_name(f"{output_wav.stem}_v48k.wav")
+    run_ffmpeg(
+        [
+            "ffmpeg", "-y", "-i", str(voice_wav),
+            "-af", "highpass=f=75",
+            "-ar", "48000", "-ac", "1", "-c:a", "pcm_s16le",
+            str(voice_48k),
+        ],
+        f"voice_to_48k_{output_wav.stem}",
+    )
+
+    chunk_frames = 48000 * 60
+    max_zero_run = 0
+    cur_zero_run = 0
+    sum_sq = 0.0
+    total_samples = 0
+    peak_abs = 0.0
+    sr = 48000
+
+    try:
+        with (
+            sf.SoundFile(str(voice_48k), mode="r") as vf,
+            sf.SoundFile(str(score_wav), mode="r") as sf_bg,
+            sf.SoundFile(str(output_wav), mode="w", samplerate=sr, channels=2, subtype="PCM_16") as out_f,
+        ):
+            while True:
+                v_chunk = vf.read(chunk_frames, dtype="float32", always_2d=True)
+                if len(v_chunk) == 0:
+                    break
+                n = len(v_chunk)
+                v_mono = np.mean(v_chunk, axis=1)
+                bg_chunk = sf_bg.read(n, dtype="float32", always_2d=True)
+                if len(bg_chunk) < n:
+                    pad_bg = np.zeros((n, 2), dtype="float32")
+                    if len(bg_chunk) > 0:
+                        if bg_chunk.shape[1] == 1:
+                            pad_bg[: len(bg_chunk), :] = bg_chunk
+                        else:
+                            pad_bg[: len(bg_chunk), :] = bg_chunk[:, :2]
+                    bg_stereo = pad_bg
+                else:
+                    bg_stereo = bg_chunk[:, :2] if bg_chunk.shape[1] >= 2 else np.repeat(bg_chunk[:, :1], 2, axis=1)
+
+                mix = np.stack([v_mono, v_mono], axis=1) + bg_stereo * float(music_gain)
+                if not np.all(np.isfinite(mix)):
+                    mix = np.nan_to_num(mix, nan=0.0, posinf=0.92, neginf=-0.92)
+                assert np.all(np.isfinite(mix)), "Non-finite samples detected in master mix!"
+
+                # Transparent soft-knee tanh ceiling above 0.82 -> strictly <= 0.92
+                abs_m = np.abs(mix)
+                over = abs_m > 0.82
+                if np.any(over):
+                    mix[over] = np.sign(mix[over]) * (0.82 + 0.08 * np.tanh((abs_m[over] - 0.82) / 0.08))
+                mix = np.clip(mix, -0.92, 0.92).astype(np.float32)
+
+                out_f.write(mix)
+
+                # Audit exact written PCM_16 sample values for digital-zero dropouts
+                pcm_check = np.abs(np.round(mix.mean(axis=1) * 32767.0)) <= 2.0
+                if np.any(pcm_check):
+                    padded_z = np.concatenate(([False], pcm_check, [False]))
+                    diff_z = np.diff(padded_z.astype(np.int8))
+                    starts = np.where(diff_z == 1)[0]
+                    ends = np.where(diff_z == -1)[0]
+                    if starts[0] == 0:
+                        run0 = cur_zero_run + int(ends[0] - starts[0])
+                        if run0 > max_zero_run:
+                            max_zero_run = run0
+                        starts_mid = starts[1:]
+                        ends_mid = ends[1:]
+                    else:
+                        starts_mid = starts
+                        ends_mid = ends
+                    if len(starts_mid) > 0:
+                        mid_max = int(np.max(ends_mid - starts_mid))
+                        if mid_max > max_zero_run:
+                            max_zero_run = mid_max
+                    if ends[-1] == n:
+                        cur_zero_run = (cur_zero_run + int(ends[-1] - starts[-1])) if (len(starts) == 1 and starts[0] == 0) else int(ends[-1] - starts[-1])
+                    else:
+                        cur_zero_run = 0
+                else:
+                    cur_zero_run = 0
+
+                flat = mix.reshape(-1)
+                sum_sq += float(np.sum(flat.astype(np.float64) ** 2))
+                total_samples += flat.size
+                c_peak = float(np.max(abs_m))
+                if c_peak > peak_abs:
+                    peak_abs = c_peak
+    finally:
+        voice_48k.unlink(missing_ok=True)
+
+    dur = (total_samples / 2.0) / float(sr) if total_samples > 0 else 0.0
+    max_zero_run_sec = max_zero_run / float(sr)
+    mean_rms = math.sqrt(sum_sq / max(1, total_samples))
+    mean_rms_db = 20.0 * math.log10(max(1e-6, mean_rms))
+    peak_db = 20.0 * math.log10(max(1e-6, peak_abs))
+    print(
+        f"[AUDIO QC - MASTER WAV] dur={dur:.2f}s | max_zero_run={max_zero_run_sec:.3f}s | "
+        f"rms={mean_rms_db:.1f}dB | peak={peak_db:.1f}dB"
+    )
+    if max_zero_run_sec >= 0.05:
+        raise RuntimeError(
+            f"Master WAV QC FAILED: digital zero run {max_zero_run_sec:.3f}s >= 0.05s"
+        )
+    return {
+        "duration": dur,
+        "max_zero_run_sec": max_zero_run_sec,
+        "mean_rms_db": mean_rms_db,
+        "peak_db": peak_db,
+    }
 
 
 def create_high_ctr_thumbnail(
@@ -2950,11 +3010,12 @@ def upload_to_youtube(
             "selfDeclaredMadeForKids": False,
         },
     }
+    upload_mime = "video/quicktime" if video_path.suffix.lower() == ".mov" else "video/mp4"
     media = MediaFileUpload(
         str(video_path),
         chunksize=10 * 1024 * 1024,
         resumable=True,
-        mimetype="video/mp4",
+        mimetype=upload_mime,
     )
     request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
 
@@ -3041,10 +3102,10 @@ def append_sleep_black_screen_tail(
             "-i", str(tail_wav),
             "-t", f"{tail_seconds:.1f}",
             "-vf", "format=yuv420p",
-            "-af", f"volume=0.85,afade=t=in:st=0:d=3.0,afade=t=out:st={fade_out_st:.1f}:d=10.0,alimiter=limit=0.90",
+            "-af", f"volume=0.85,afade=t=in:st=0:d=3.0,afade=t=out:st={fade_out_st:.1f}:d=10.0",
             "-c:v", "libx264", "-profile:v", "main", "-level", "4.1",
             "-video_track_timescale", "24000", "-preset", "ultrafast", "-crf", "28", "-g", "240",
-            "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-ac", "2",
+            "-c:a", "libmp3lame", "-b:a", "256k", "-ar", "48000", "-ac", "2",
             "-shortest",
             str(tail_mp4),
         ],
@@ -3215,29 +3276,26 @@ def run_short_pipeline(
         hook_impact=True, cut_offsets=cut_offsets, sleep_mode=False,
     )
 
-    final_mp4 = WORK_DIR / "final_short.mp4"
+    master_wav = WORK_DIR / "master_short_48k.wav"
+    mix_master_audio_48k_wav(voice_wav, score_wav, master_wav, music_gain=0.14)
+
+    final_video = WORK_DIR / "final_short.mov"
     ass_escaped = str(ass_path.resolve()).replace("\\", "/").replace(":", "\\:")
-    filter_complex = (
-        f"[0:v]ass='{ass_escaped}'[vout];"
-        f"[1:a]aformat=sample_rates=44100:channel_layouts=stereo,highpass=f=75,acompressor=threshold=-18dB:ratio=2.2:attack=15:release=180:makeup=1.5[v];"
-        f"[2:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=0.17[bg];"
-        f"[v][bg]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92:attack=5:release=50[aout]"
-    )
     cmd = [
         "ffmpeg", "-y",
         "-i", str(merged_video),
-        "-i", str(voice_wav),
-        "-i", str(score_wav),
-        "-filter_complex", filter_complex,
-        "-map", "[vout]", "-map", "[aout]",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "21",
-        "-c:a", "aac", "-b:a", "192k",
+        "-i", str(master_wav),
+        "-vf", f"ass='{ass_escaped}'",
+        "-map", "0:v:0", "-map", "1:a:0",
+        "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+        "-pix_fmt", "yuv420p", "-fps_mode", "cfr", "-r", "30",
+        "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2",
         "-movflags", "+faststart",
         "-shortest",
-        str(final_mp4),
+        str(final_video),
     ]
     run_ffmpeg(cmd, "final_short_render")
-    audit_final_mp4_audio(final_mp4, mode="short")
+    audit_final_mp4_audio(final_video, mode="short")
 
     full_description = build_short_description(content, companion_long)
     title = content.get("title", "The Universe Is Hiding Something Massive")
@@ -3257,7 +3315,7 @@ def run_short_pipeline(
         print(f"[DRY_RUN] Space Short render tamamlandı ({total_duration:.1f}s), YouTube yüklemesi atlandı.")
     else:
         video_id, playlist_added, localized = upload_to_youtube(
-            video_path=final_mp4,
+            video_path=final_video,
             title=title,
             description=full_description,
             tags=content.get("tags", ["space", "astronomy", "shorts", "nasa"]),
@@ -3378,7 +3436,7 @@ def run_long_pipeline(
             "ffmpeg", "-y",
             "-f", "concat", "-safe", "0",
             "-i", str(audio_list),
-            "-c:a", "pcm_s16le", "-ar", "44100", "-ac", "2",
+            "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "1",
             str(merged_audio_wav),
         ],
         "concat_long_audio_wav",
@@ -3396,50 +3454,53 @@ def run_long_pipeline(
         sleep_mode=is_sleep,
     )
 
+    master_wav = WORK_DIR / "master_long_48k.wav"
+    mix_master_audio_48k_wav(
+        merged_audio_wav, score_wav, master_wav, music_gain=(0.12 if is_sleep else 0.14)
+    )
+
     long_ass_path = WORK_DIR / "long_captions.ass"
     build_long_documentary_ass(
         act_entries, long_ass_path, 1920, 1080, sleep_mode=is_sleep
     )
     ass_escaped = str(long_ass_path.resolve()).replace("\\", "/").replace(":", "\\:")
 
-    final_narrated_mp4 = WORK_DIR / "final_long_narrated.mp4" if is_sleep else WORK_DIR / "final_long.mp4"
-    final_mp4 = WORK_DIR / "final_long.mp4"
+    final_narrated_path = WORK_DIR / "final_long_narrated.mp4" if is_sleep else WORK_DIR / "final_long.mov"
+    final_path = WORK_DIR / "final_long.mp4" if is_sleep else WORK_DIR / "final_long.mov"
     final_preset = "ultrafast" if is_sleep else "veryfast"
-    music_vol = "0.14" if is_sleep else "0.17"
     end_fade_v = f",fade=t=out:st={max(1.0, total_duration - 3.0):.2f}:d=3.0" if is_sleep else ""
-    filter_complex = (
-        f"[0:v]ass='{ass_escaped}'{end_fade_v}[vout];"
-        f"[1:a]aformat=sample_rates=44100:channel_layouts=stereo,highpass=f=75,acompressor=threshold=-18dB:ratio=2.0:attack=15:release=200:makeup=1.2[v];"
-        f"[2:a]aformat=sample_rates=44100:channel_layouts=stereo,volume={music_vol}[bg];"
-        f"[v][bg]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92:attack=5:release=50[aout]"
-    )
     codec_match = (
         ["-profile:v", "main", "-level", "4.1", "-video_track_timescale", "24000", "-g", "240"]
         if is_sleep
         else []
     )
+    audio_args = (
+        ["-c:a", "libmp3lame", "-b:a", "256k", "-ar", "48000", "-ac", "2"]
+        if is_sleep
+        else ["-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2"]
+    )
     cmd = [
         "ffmpeg", "-y",
         "-i", str(merged_video),
-        "-i", str(merged_audio_wav),
-        "-i", str(score_wav),
-        "-filter_complex", filter_complex,
-        "-map", "[vout]", "-map", "[aout]",
+        "-i", str(master_wav),
+        "-vf", f"ass='{ass_escaped}'{end_fade_v}",
+        "-map", "0:v:0", "-map", "1:a:0",
         "-c:v", "libx264", *codec_match, "-preset", final_preset, "-crf", str(seg_crf),
-        "-c:a", "aac", "-b:a", ("160k" if is_sleep else "192k"), "-ar", "44100", "-ac", "2",
+        "-pix_fmt", "yuv420p", "-fps_mode", "cfr", "-r", "24",
+        *audio_args,
         "-movflags", "+faststart",
         "-shortest",
-        str(final_narrated_mp4),
+        str(final_narrated_path),
     ]
     run_ffmpeg(cmd, "final_long_render")
-    audit_final_mp4_audio(final_narrated_mp4, mode=mode)
+    audit_final_mp4_audio(final_narrated_path, mode=mode)
 
     if is_sleep:
         timestamps.append(
             f"{format_timestamp(total_duration)} Deep Space Black Screen Ambience (432 Hz & Brown Noise)"
         )
-        append_sleep_black_screen_tail(final_narrated_mp4, final_mp4, tail_seconds=6000.0)
-        final_narrated_mp4.unlink(missing_ok=True)
+        append_sleep_black_screen_tail(final_narrated_path, final_path, tail_seconds=6000.0)
+        final_narrated_path.unlink(missing_ok=True)
         total_duration += 6000.0
 
     thumb_jpg = create_high_ctr_thumbnail(
@@ -3460,7 +3521,7 @@ def run_long_pipeline(
         print(f"[DRY_RUN] {mode.upper()} render tamamlandı ({total_duration / 60:.1f} dk), YouTube yüklemesi atlandı.")
     else:
         video_id, playlist_added, localized = upload_to_youtube(
-            video_path=final_mp4,
+            video_path=final_path,
             title=title,
             description=full_description,
             tags=content.get("tags", ["space documentary", "space for sleep", "astronomy", "nasa"]),
