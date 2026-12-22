@@ -77,13 +77,24 @@ KOKORO_SLEEP_VOICES: list[tuple[str, str]] = [
     ("bm_fable", "en-gb"),
 ]
 
-# Primary: Microsoft Azure Neural Edge-TTS (native broadcast English + exact WordBoundary sync)
+# Primary: Gemini 3.8 Native Studio TTS ($0 free tier via GEMINI_API_KEY)
+GEMINI_TTS_MODELS = [
+    "gemini-3.8-flash-tts",
+    "gemini-3.8-flash-lite-tts",
+]
+GEMINI_TTS_VOICES = ["Charon", "Orus", "Alnilam", "Sadaltager"]
+GEMINI_TTS_SLEEP_VOICES = ["Enceladus", "Umbriel", "Schedar"]
+_GEMINI_TTS_AVAILABLE: Optional[bool] = None
+_LAST_TTS_VOICE: str = ""
+_LAST_TTS_ENGINE: str = ""
+
+# Fallback: Microsoft Azure Neural Edge-TTS (US neural voices — en-GB-RyanNeural omitted due to ~0.95s dead pauses)
 EDGE_VOICE_POOL = [
     "en-US-BrianNeural",
     "en-US-AndrewNeural",
-    "en-GB-RyanNeural",
+    "en-US-ChristopherNeural",
 ]
-EDGE_SLEEP_VOICE = "en-GB-RyanNeural"
+EDGE_SLEEP_VOICE = "en-US-BrianNeural"
 
 SHORT_TITLE_STYLES = [
     "Extreme Alien World (e.g. 'The Planet Where It Rains Molten Glass', 'This World Has 1,000 MPH Diamond Winds')",
@@ -256,7 +267,7 @@ def normalize_spoken_english_for_tts(raw_text: str) -> str:
     replacements = [
         (r"\bJWST\b", "James Webb Space Telescope"),
         (r"\bBo[öo]tes\b", "Bo-oh-tees"),
-        (r"\bTON[\s-]?618\b", "T O N six eighteen"),
+        (r"\bTON[\s-]?618\b", "Ton six eighteen"),
         (r"\bWASP[\s-]?(\d+)([a-zA-Z])\b", r"Wasp \1 \2"),
         (r"\bK2[\s-]?(\d+)([a-zA-Z])\b", r"K two \1 \2"),
         (r"\bHD[\s-]?(\d+)([a-zA-Z]?)\b", r"H D \1 \2"),
@@ -598,7 +609,7 @@ STRICT RULES FOR VIRAL RETENTION & BREAKING 300-VIEW TEST JAIL:
 6. Keywords: List 10-14 impactful single words that actually appear in the script.
 7. Title Style (DO NOT include #shorts in the title; under 58 characters):
    {title_style}
-8. Plain spoken English ONLY in "script". Write all astronomy names, abbreviations, and units in natural spoken English (e.g. 'James Webb Space Telescope', 'miles per hour', 'degrees Fahrenheit', 'T O N six eighteen'). Never output bare acronyms like JWST or MPH. No markdown, no asterisks, no emojis, no stage directions.
+8. Plain spoken English ONLY in "script". Write all astronomy names, abbreviations, and units in natural spoken English (e.g. 'James Webb Space Telescope', 'miles per hour', 'degrees Fahrenheit', 'Ton six eighteen'). Never output bare acronyms like JWST or MPH. No markdown, no asterisks, no emojis, no stage directions.
 9. Never repeat these previously used topics: [{recent_ban}]
 
 Return STRICT JSON with this exact schema:
@@ -812,7 +823,7 @@ Chapter Focus: {ch_focus}
 Write between {words_range} words of rich, accurate, hypnotic spoken English narration.
 Strict Rules:
 - Output ONLY spoken narration paragraphs. NO titles, NO headers, NO "Act 1", NO bullet points, NO stage directions.
-- Plain spoken English ONLY. Write all astronomy names, abbreviations, and units in natural spoken English (e.g. 'James Webb Space Telescope', 'miles per hour', 'degrees Fahrenheit', 'T O N six eighteen'). Never output bare acronyms like JWST or MPH. No asterisks, no markdown, no emojis.
+- Plain spoken English ONLY. Write all astronomy names, abbreviations, and units in natural spoken English (e.g. 'James Webb Space Telescope', 'miles per hour', 'degrees Fahrenheit', 'Ton six eighteen'). Never output bare acronyms like JWST or MPH. No asterisks, no markdown, no emojis.
 - Use natural spoken numbers and smooth sentence rhythm for neural TTS.
 - Do NOT repeat identical phrasing or filler intros from previous chapters.
 """
@@ -1144,34 +1155,563 @@ def synthesize_speech_edge_fallback(
     raise last_err if last_err else RuntimeError("Edge-TTS synthesis failed.")
 
 
+def _extract_gemini_audio_bytes(data: dict[str, Any]) -> Optional[tuple[bytes, str]]:
+    """Extracts base64 audio payload & mime_type from Gemini 3.8 TTS Interactions response."""
+    last_audio: Optional[tuple[bytes, str]] = None
+    for step in data.get("steps") or []:
+        if not isinstance(step, dict) or step.get("type") != "model_output":
+            continue
+        for item in step.get("content") or []:
+            if isinstance(item, dict) and item.get("type") == "audio" and item.get("data"):
+                mime = str(item.get("mime_type") or "")
+                last_audio = (base64.b64decode(item["data"]), mime)
+    if last_audio is not None:
+        return last_audio
+
+    out_aud = data.get("output_audio")
+    if isinstance(out_aud, dict) and out_aud.get("data"):
+        return (base64.b64decode(out_aud["data"]), str(out_aud.get("mime_type") or ""))
+
+    for item in data.get("outputs") or []:
+        if isinstance(item, dict) and item.get("type") == "audio" and item.get("data"):
+            last_audio = (base64.b64decode(item["data"]), str(item.get("mime_type") or ""))
+    return last_audio
+
+
+def synthesize_speech_gemini_tts(
+    text: str, voice: str, mode: str, output_wav: Path
+) -> tuple[list[dict[str, Any]], float]:
+    """Tier 1: Gemini 3.8 Native Studio TTS via Interactions API (v1beta, $0 free tier)."""
+    global _GEMINI_TTS_AVAILABLE
+    if not GEMINI_API_KEY:
+        raise RuntimeError("GEMINI_API_KEY missing for Gemini TTS.")
+    if _GEMINI_TTS_AVAILABLE is False:
+        raise RuntimeError("Gemini TTS marked unavailable in this run.")
+
+    if mode == "short":
+        style = (
+            "crisp, magnetic, fast-paced science documentary narrator, tight continuous cadence "
+            "with very brief natural transitions and no long pauses, clear American English"
+        )
+    elif mode == "sleep":
+        style = (
+            "deep, warm, calm, unhurried late-night space documentary narrator, "
+            "soft velvety voice for sleep"
+        )
+    else:
+        style = (
+            "rich, cinematic, authoritative space documentary narrator, "
+            "smooth engaging rhythm, clear American English"
+        )
+
+    url = "https://generativelanguage.googleapis.com/v1beta/interactions"
+    headers = {
+        "x-goog-api-key": GEMINI_API_KEY,
+        "Content-Type": "application/json",
+    }
+    fatal_auth_or_schema_count = 0
+    last_err: Optional[Exception] = None
+    temp_raw = output_wav.with_suffix(".gemini.raw")
+
+    for tts_model in GEMINI_TTS_MODELS:
+        payload = {
+            "model": tts_model,
+            "input": [
+                {
+                    "type": "user_input",
+                    "content": [
+                        {
+                            "type": "text",
+                            "text": text,
+                            "annotations": [{"type": "speech_metadata", "style": style}],
+                        }
+                    ],
+                }
+            ],
+            "response_format": {"type": "audio"},
+            "generation_config": {
+                "speech_config": [{"voice": voice}],
+            },
+        }
+        for attempt in range(1, 3):
+            try:
+                _pace_gemini_call(min_gap=13.0)
+                resp = requests.post(url, headers=headers, json=payload, timeout=120)
+                if resp.status_code in {400, 401, 403, 404}:
+                    fatal_auth_or_schema_count += 1
+                    body_preview = (resp.text or "")[:240].replace("\n", " ")
+                    last_err = RuntimeError(
+                        f"Gemini TTS HTTP {resp.status_code} ({tts_model}): {body_preview}"
+                    )
+                    print(f"Gemini TTS uyarısı ({tts_model}): HTTP {resp.status_code} — {body_preview}")
+                    break
+                if resp.status_code == 429:
+                    ra = resp.headers.get("Retry-After", "")
+                    wait_sec = max(int(ra) if ra.isdigit() else 0, attempt * 15)
+                    last_err = RuntimeError(f"Gemini TTS 429 rate limit ({tts_model})")
+                    print(f"Gemini TTS 429 ({tts_model}, deneme {attempt}/2): {wait_sec}s bekleniyor...")
+                    if attempt == 1:
+                        time.sleep(min(wait_sec, 30))
+                        continue
+                    break
+                resp.raise_for_status()
+                extracted = _extract_gemini_audio_bytes(resp.json())
+                if not extracted:
+                    raise ValueError(f"Gemini TTS returned no audio payload ({tts_model}).")
+                audio_bytes, mime_type = extracted
+                if len(audio_bytes) < 2048:
+                    raise ValueError(f"Gemini TTS audio too small ({len(audio_bytes)} bytes).")
+                temp_raw.write_bytes(audio_bytes)
+                if audio_bytes[:4] == b"RIFF" or "wav" in mime_type.lower():
+                    run_ffmpeg(
+                        [
+                            "ffmpeg", "-y", "-i", str(temp_raw),
+                            "-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le",
+                            str(output_wav),
+                        ],
+                        f"gemini_wav_{output_wav.stem}",
+                    )
+                else:
+                    run_ffmpeg(
+                        [
+                            "ffmpeg", "-y",
+                            "-f", "s16le", "-ar", "24000", "-ac", "1",
+                            "-i", str(temp_raw),
+                            "-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le",
+                            str(output_wav),
+                        ],
+                        f"gemini_pcm_{output_wav.stem}",
+                    )
+                dur = get_media_duration(output_wav)
+                if dur < 1.5:
+                    raise ValueError(f"Gemini TTS duration too short ({dur:.2f}s).")
+                _GEMINI_TTS_AVAILABLE = True
+                print(f"Gemini 3.8 TTS başarılı ({tts_model}, ses: {voice}, ham süre: {dur:.2f}s).")
+                return [], dur
+            except Exception as err:
+                last_err = err
+                print(f"Gemini TTS deneme uyarısı ({tts_model}, {attempt}/2): {err}")
+                if attempt == 1 and "HTTP" not in str(err):
+                    time.sleep(3)
+            finally:
+                temp_raw.unlink(missing_ok=True)
+
+    if fatal_auth_or_schema_count >= len(GEMINI_TTS_MODELS):
+        _GEMINI_TTS_AVAILABLE = False
+    raise last_err if last_err else RuntimeError("Gemini TTS synthesis failed.")
+
+
+def _estimate_word_weight(word: str) -> float:
+    alpha = re.sub(r"[^a-zA-Z]", "", word).lower()
+    if not alpha:
+        return 1.4
+    syllables = len(re.findall(r"[aeiouy]+", alpha))
+    if alpha.endswith("e") and syllables > 1:
+        syllables -= 1
+    syllables = max(1, syllables)
+    return max(1.4, syllables * 1.4 + 0.30 * len(alpha))
+
+
+def align_words_to_speech_waveform(
+    text: str, audio: Any, sr: int
+) -> list[dict[str, Any]]:
+    """Maps spoken words strictly onto active voiced energy regions in the waveform."""
+    import numpy as np
+
+    words = [w for w in text.split() if w.strip()]
+    if not words or len(audio) == 0:
+        return []
+
+    total_dur = len(audio) / float(sr)
+    hop = max(1, int(round(sr * 0.01)))
+    n_frames = max(1, int(math.ceil(len(audio) / float(hop))))
+    padded = np.zeros(n_frames * hop, dtype=np.float32)
+    padded[: len(audio)] = audio
+    frames = padded.reshape(n_frames, hop)
+    rms = np.sqrt(np.mean(frames * frames, axis=1) + 1e-12)
+
+    p90 = float(np.percentile(rms, 90)) if n_frames > 0 else 0.05
+    thresh = max(0.012, p90 * 0.07)
+    voiced = (rms >= thresh).astype(np.int32)
+
+    # Bridge micro stop-consonant dips < 60ms (6 frames)
+    gap_count = 0
+    gap_start = -1
+    for i in range(n_frames):
+        if voiced[i] == 0:
+            if gap_count == 0:
+                gap_start = i
+            gap_count += 1
+        else:
+            if 0 < gap_count < 6 and gap_start > 0:
+                voiced[gap_start:i] = 1
+            gap_count = 0
+
+    frame_dt = hop / float(sr)
+    if int(np.sum(voiced)) == 0:
+        # Fallback uniform weight distribution
+        weights = [_estimate_word_weight(w) for w in words]
+        total_w = sum(weights) or 1.0
+        cur = 0.0
+        out = []
+        for idx, (w, wt) in enumerate(zip(words, weights)):
+            nxt = total_dur if idx == len(words) - 1 else min(total_dur, cur + total_dur * (wt / total_w))
+            out.append({"text": w, "start": cur, "end": max(cur + 0.05, nxt)})
+            cur = nxt
+        return out
+
+    cum_voiced = np.cumsum(voiced.astype(np.float64)) * frame_dt
+    total_voiced = float(cum_voiced[-1])
+
+    weights = [_estimate_word_weight(w) for w in words]
+    total_w = sum(weights) or 1.0
+
+    def _voiced_to_time(v_pos: float) -> float:
+        idx = int(np.searchsorted(cum_voiced, np.clip(v_pos, 0.0, total_voiced), side="left"))
+        return min(total_dur, idx * frame_dt)
+
+    aligned: list[dict[str, Any]] = []
+    acc_w = 0.0
+    for idx, (w, wt) in enumerate(zip(words, weights)):
+        v0 = total_voiced * (acc_w / total_w)
+        acc_w += wt
+        v1 = total_voiced if idx == len(words) - 1 else total_voiced * (acc_w / total_w)
+        s = _voiced_to_time(v0)
+        e = _voiced_to_time(v1)
+        if aligned and s < aligned[-1]["start"]:
+            s = aligned[-1]["start"]
+        e = max(s + 0.05, min(total_dur, e))
+        aligned.append({"text": w, "start": s, "end": e})
+    return aligned
+
+
+def tighten_and_normalize_voice_wav(
+    wav_path: Path,
+    boundaries: list[dict[str, Any]],
+    text: str,
+    mode: str,
+) -> tuple[list[dict[str, Any]], float, dict[str, float]]:
+    """Caps dead-air pauses with 12ms cosine crossfades, remaps timings, and RMS-normalizes."""
+    import numpy as np
+    import soundfile as sf
+
+    data, sr = sf.read(str(wav_path), dtype="float32")
+    if data.ndim > 1:
+        audio = np.mean(data, axis=1).astype(np.float32)
+    else:
+        audio = np.asarray(data, dtype=np.float32)
+    sr = int(sr)
+    raw_len = len(audio)
+    raw_dur = raw_len / float(sr) if sr > 0 else 0.0
+    if raw_len == 0 or sr <= 0:
+        raise ValueError(f"Empty WAV file for tightening: {wav_path}")
+
+    if mode == "short":
+        lead_cap, trail_cap, max_internal_gap, pad = 0.02, 0.04, 0.14, 0.035
+    elif mode == "sleep":
+        lead_cap, trail_cap, max_internal_gap, pad = 0.20, 0.60, 0.70, 0.055
+    else:
+        lead_cap, trail_cap, max_internal_gap, pad = 0.10, 0.25, 0.38, 0.045
+
+    hop = max(1, int(round(sr * 0.01)))
+    n_frames = max(1, int(math.ceil(raw_len / float(hop))))
+    padded = np.zeros(n_frames * hop, dtype=np.float32)
+    padded[:raw_len] = audio
+    frames = padded.reshape(n_frames, hop)
+    rms = np.sqrt(np.mean(frames * frames, axis=1) + 1e-12)
+    p90 = float(np.percentile(rms, 90))
+    thresh = max(0.012, p90 * 0.07)
+
+    # Identify silent spans in seconds
+    silent_mask = rms < thresh
+    sil_spans: list[tuple[float, float]] = []
+    in_sil = False
+    s_idx = 0
+    for i in range(n_frames):
+        if silent_mask[i] and not in_sil:
+            in_sil = True
+            s_idx = i
+        elif not silent_mask[i] and in_sil:
+            in_sil = False
+            sil_spans.append((s_idx * hop / float(sr), i * hop / float(sr)))
+    if in_sil:
+        sil_spans.append((s_idx * hop / float(sr), raw_dur))
+
+    # Build removal intervals (in samples) preserving `pad` on speech-adjacent edges
+    removals: list[tuple[int, int]] = []
+    for sp_start, sp_end in sil_spans:
+        is_lead = sp_start <= 0.015
+        is_trail = sp_end >= raw_dur - 0.015
+        if is_lead and is_trail:
+            # Completely silent file — leave untouched so QC catches it cleanly
+            continue
+        if is_lead:
+            keep_end = sp_end - pad
+            trim_start = 0
+            trim_end = int(round((keep_end - lead_cap) * sr))
+            if trim_end > trim_start + int(0.01 * sr):
+                removals.append((trim_start, min(raw_len, trim_end)))
+        elif is_trail:
+            keep_start = sp_start + pad
+            trim_start = int(round((keep_start + trail_cap) * sr))
+            trim_end = raw_len
+            if trim_end > trim_start + int(0.01 * sr):
+                removals.append((max(0, trim_start), trim_end))
+        else:
+            dur = sp_end - sp_start
+            if dur > max_internal_gap:
+                # Trim from the middle of the silent span so both consonant tails & attacks stay safe
+                safe_inner_s = sp_start + pad
+                safe_inner_e = sp_end - pad
+                usable = safe_inner_e - safe_inner_s
+                target_mid_keep = max(0.0, max_internal_gap - 2.0 * pad)
+                if usable > target_mid_keep + 0.01:
+                    excess = usable - target_mid_keep
+                    center = 0.5 * (safe_inner_s + safe_inner_e)
+                    r0 = int(round((center - 0.5 * excess) * sr))
+                    r1 = int(round((center + 0.5 * excess) * sr))
+                    if r1 > r0 + int(0.005 * sr):
+                        removals.append((max(0, r0), min(raw_len, r1)))
+
+    # Merge overlapping/adjacent removals and invert into kept chunks
+    kept_ranges: list[tuple[int, int]] = []
+    cur = 0
+    for r0, r1 in sorted(removals):
+        if r0 > cur:
+            kept_ranges.append((cur, r0))
+        cur = max(cur, r1)
+    if cur < raw_len:
+        kept_ranges.append((cur, raw_len))
+    if not kept_ranges:
+        kept_ranges = [(0, raw_len)]
+
+    # Assemble tightened audio with 12ms cosine crossfade across cut joins + exact sample map
+    xfade_n = max(8, int(round(sr * 0.012)))
+    sample_map: list[tuple[float, float, float]] = []
+    assembled: Optional[np.ndarray] = None
+    out_cursor = 0
+
+    for idx, (k0, k1) in enumerate(kept_ranges):
+        seg = audio[k0:k1].copy()
+        if len(seg) == 0:
+            continue
+        if assembled is None:
+            sample_map.append((k0 / float(sr), k1 / float(sr), 0.0))
+            assembled = seg
+            out_cursor = len(seg)
+        else:
+            ov = min(xfade_n, len(assembled) // 3, len(seg) // 3)
+            if ov > 4:
+                fade_out = 0.5 + 0.5 * np.cos(np.linspace(0.0, np.pi, ov, dtype=np.float32))
+                fade_in = 1.0 - fade_out
+                assembled[-ov:] = assembled[-ov:] * fade_out + seg[:ov] * fade_in
+                new_start_s = (out_cursor - ov) / float(sr)
+                sample_map.append((k0 / float(sr), k1 / float(sr), new_start_s))
+                assembled = np.concatenate([assembled, seg[ov:]])
+                out_cursor = len(assembled)
+            else:
+                new_start_s = out_cursor / float(sr)
+                sample_map.append((k0 / float(sr), k1 / float(sr), new_start_s))
+                assembled = np.concatenate([assembled, seg])
+                out_cursor = len(assembled)
+
+    tightened = assembled if assembled is not None else audio.copy()
+    tight_dur = len(tightened) / float(sr)
+
+    # Remap existing WordBoundary timings deterministically, or align via waveform energy
+    def _remap_time(t_orig: float) -> float:
+        if not sample_map:
+            return min(tight_dur, max(0.0, t_orig))
+        for o0, o1, ns in sample_map:
+            if t_orig < o0:
+                return min(tight_dur, max(0.0, ns))
+            if o0 <= t_orig <= o1:
+                return min(tight_dur, max(0.0, ns + (t_orig - o0)))
+        return tight_dur
+
+    if boundaries:
+        new_boundaries: list[dict[str, Any]] = []
+        for item in boundaries:
+            tok = str(item.get("text", "")).strip()
+            if not tok:
+                continue
+            ns = _remap_time(float(item.get("start", 0.0)))
+            ne = _remap_time(float(item.get("end", float(item.get("start", 0.0)) + 0.08)))
+            if new_boundaries and ns < new_boundaries[-1]["start"]:
+                ns = new_boundaries[-1]["start"]
+            ne = max(ns + 0.05, min(tight_dur, ne))
+            new_boundaries.append({"text": tok, "start": ns, "end": ne})
+    else:
+        new_boundaries = align_words_to_speech_waveform(text, tightened, sr)
+
+    # Broadcast RMS normalization over active voiced frames -> target -16 dBFS (0.1585) + soft limiter
+    n_t = max(1, int(math.ceil(len(tightened) / float(hop))))
+    t_pad = np.zeros(n_t * hop, dtype=np.float32)
+    t_pad[: len(tightened)] = tightened
+    t_rms = np.sqrt(np.mean(t_pad.reshape(n_t, hop) ** 2, axis=1) + 1e-12)
+    t_p90 = float(np.percentile(t_rms, 90))
+    t_thresh = max(0.012, t_p90 * 0.07)
+    active_mask = t_rms >= t_thresh
+    if np.any(active_mask):
+        active_rms = float(np.sqrt(np.mean(t_rms[active_mask] ** 2)))
+    else:
+        active_rms = float(np.sqrt(np.mean(tightened ** 2) + 1e-12))
+
+    if active_rms > 1e-4:
+        gain = min(12.0, 0.1585 / active_rms)
+        tightened = tightened * gain
+
+    # Transparent soft-knee tanh limiter above 0.85 so peak stays <= 0.93 (-0.63 dBFS)
+    abs_x = np.abs(tightened)
+    over = abs_x > 0.85
+    if np.any(over):
+        tightened[over] = np.sign(tightened[over]) * (
+            0.85 + 0.08 * np.tanh((abs_x[over] - 0.85) / 0.08)
+        )
+    tightened = np.clip(tightened, -0.95, 0.95).astype(np.float32)
+
+    sf.write(str(wav_path), tightened, sr, subtype="PCM_16")
+
+    # Measure final silence & level QC metrics directly on the written waveform
+    n_q = max(1, int(math.ceil(len(tightened) / float(hop))))
+    q_pad = np.zeros(n_q * hop, dtype=np.float32)
+    q_pad[: len(tightened)] = tightened
+    q_rms = np.sqrt(np.mean(q_pad.reshape(n_q, hop) ** 2, axis=1) + 1e-12)
+    q_thresh = max(0.0178, float(np.percentile(q_rms, 90)) * 0.07)  # >= -35 dBFS floor
+    q_sil = q_rms < q_thresh
+
+    gaps: list[float] = []
+    cur_g = 0
+    for val in q_sil:
+        if val:
+            cur_g += 1
+        elif cur_g > 0:
+            gaps.append(cur_g * hop / float(sr))
+            cur_g = 0
+    if cur_g > 0:
+        gaps.append(cur_g * hop / float(sr))
+
+    max_gap = max(gaps) if gaps else 0.0
+    gaps_over_025 = sum(1 for g in gaps if g > 0.25)
+    q_active = q_rms >= q_thresh
+    final_active_rms = float(np.sqrt(np.mean(q_rms[q_active] ** 2))) if np.any(q_active) else float(np.sqrt(np.mean(tightened ** 2) + 1e-12))
+    active_rms_db = 20.0 * math.log10(max(1e-6, final_active_rms))
+    peak_db = 20.0 * math.log10(max(1e-6, float(np.max(np.abs(tightened)))))
+
+    qc = {
+        "raw_dur": raw_dur,
+        "tight_dur": tight_dur,
+        "removed_silence": max(0.0, raw_dur - tight_dur),
+        "max_gap": max_gap,
+        "gaps_over_025": float(gaps_over_025),
+        "active_rms_db": active_rms_db,
+        "peak_db": peak_db,
+    }
+    return new_boundaries, tight_dur, qc
+
+
+def audit_final_mp4_audio(mp4_path: Path, mode: str) -> dict[str, Any]:
+    """Runs FFmpeg silencedetect + volumedetect on final rendered MP4 and logs exact QC metrics."""
+    cmd = [
+        "ffmpeg", "-hide_banner",
+        "-i", str(mp4_path),
+        "-vn",
+        "-af", "silencedetect=noise=-35dB:d=0.25,volumedetect",
+        "-f", "null", "-",
+    ]
+    proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    stderr = proc.stderr or ""
+    silences = [float(m) for m in re.findall(r"silence_duration:\s*([0-9.]+)", stderr)]
+    mean_m = re.search(r"mean_volume:\s*([-\d.]+)\s*dB", stderr)
+    max_m = re.search(r"max_volume:\s*([-\d.]+)\s*dB", stderr)
+    mean_db = float(mean_m.group(1)) if mean_m else 0.0
+    max_db = float(max_m.group(1)) if max_m else 0.0
+    max_sil = max(silences) if silences else 0.0
+    print(
+        f"[AUDIO QC - FINAL MP4] mode={mode} | silences>=0.25s={len(silences)} | "
+        f"max_silence={max_sil:.2f}s | mean_volume={mean_db:.1f}dB | max_volume={max_db:.1f}dB"
+    )
+    return {
+        "silence_count": len(silences),
+        "max_silence": max_sil,
+        "mean_volume": mean_db,
+        "max_volume": max_db,
+    }
+
+
 def synthesize_narration(
     text: str,
     kokoro_voice: tuple[str, str],
     edge_voice: str,
     mode: str,
     output_wav: Path,
+    gemini_voice: Optional[str] = None,
+    allow_gemini: bool = True,
 ) -> tuple[list[dict[str, Any]], float]:
-    """Primary: native Microsoft Azure Neural Edge-TTS (clean English + exact WordBoundary sync). Fallback: Kokoro-ONNX."""
+    """Tier 1: Gemini 3.8 Studio TTS -> Tier 2: US Edge-TTS -> Tier 3: Kokoro-ONNX + Universal Silence Tightener."""
+    global _LAST_TTS_VOICE, _LAST_TTS_ENGINE
     spoken_text = normalize_spoken_english_for_tts(text)
+
     if mode == "sleep":
-        edge_rate = "-10%"
+        edge_rate = "-8%"
         kokoro_speed = 0.92
     elif mode == "long":
         edge_rate = "-2%"
         kokoro_speed = 0.96
     else:
-        edge_rate = "+6%"
+        edge_rate = "+8%"
         kokoro_speed = 1.02
 
-    try:
-        wb, dur = synthesize_speech_edge_fallback(spoken_text, edge_voice, edge_rate, output_wav)
-        print(f"Seslendirme tamamlandı (Edge-TTS: {edge_voice}, {dur:.1f}s, {len(wb)} kelime senkron).")
-        return wb, dur
-    except Exception as err:
-        print(f"Edge-TTS kullanılamadı ({err}), Kokoro-ONNX yedeğine geçiliyor...")
-        return synthesize_speech_kokoro(
+    wb: list[dict[str, Any]] = []
+    engine_label = ""
+    chosen_voice = ""
+
+    # Tier 1: Gemini 3.8 Native Studio TTS for short & long (keep sleep 100% consistent on Edge-TTS across 12 acts)
+    if (
+        allow_gemini
+        and mode in {"short", "long"}
+        and GEMINI_API_KEY
+        and _GEMINI_TTS_AVAILABLE is not False
+    ):
+        g_voice = gemini_voice or random.choice(GEMINI_TTS_VOICES)
+        try:
+            wb, _ = synthesize_speech_gemini_tts(spoken_text, g_voice, mode, output_wav)
+            engine_label = f"gemini-3.8-tts:{g_voice}"
+            chosen_voice = f"gemini:{g_voice}"
+        except Exception as err:
+            print(f"Gemini TTS kullanılamadı ({err}), US Edge-TTS yedeğine geçiliyor...")
+
+    # Tier 2: Microsoft Azure US Neural Edge-TTS
+    if not engine_label:
+        try:
+            wb, _ = synthesize_speech_edge_fallback(spoken_text, edge_voice, edge_rate, output_wav)
+            engine_label = f"edge-tts:{edge_voice}"
+            chosen_voice = edge_voice
+        except Exception as err:
+            print(f"Edge-TTS kullanılamadı ({err}), Kokoro-ONNX yedeğine geçiliyor...")
+
+    # Tier 3: Local Kokoro-ONNX fallback
+    if not engine_label:
+        wb, _ = synthesize_speech_kokoro(
             spoken_text, kokoro_voice[0], kokoro_voice[1], kokoro_speed, output_wav, mode
         )
+        engine_label = f"kokoro:{kokoro_voice[0]}"
+        chosen_voice = f"kokoro:{kokoro_voice[0]}"
+
+    _LAST_TTS_ENGINE = engine_label
+    _LAST_TTS_VOICE = chosen_voice
+
+    wb_tight, tight_dur, qc = tighten_and_normalize_voice_wav(output_wav, wb, spoken_text, mode)
+    print(
+        f"[AUDIO QC - VOICE] engine={engine_label} | raw={qc['raw_dur']:.2f}s -> tight={qc['tight_dur']:.2f}s "
+        f"(removed {qc['removed_silence']:.2f}s) | max_gap={qc['max_gap']:.2f}s | "
+        f"gaps>0.25s={int(qc['gaps_over_025'])} | rms={qc['active_rms_db']:.1f}dB | peak={qc['peak_db']:.1f}dB"
+    )
+    if mode == "short" and qc["max_gap"] > 0.22:
+        raise RuntimeError(
+            f"Short voice QC FAILED: max_gap={qc['max_gap']:.2f}s > 0.22s (engine={engine_label})"
+        )
+    return wb_tight, tight_dur
 
 
 def get_media_duration(path: Path) -> float:
@@ -2605,12 +3145,15 @@ def run_short_pipeline(
     content = generate_short_content(used_topics, companion_long=companion_long)
     k_voice = random.choice(KOKORO_VOICES)
     e_voice = random.choice(EDGE_VOICE_POOL)
-    print(f"[SHORT] Konu: {content.get('topic')} | Başlık: {content.get('title')} | Ses: {e_voice}")
+    g_voice = random.choice(GEMINI_TTS_VOICES)
+    print(f"[SHORT] Konu: {content.get('topic')} | Başlık: {content.get('title')} | Ses: gemini:{g_voice} (yedek: {e_voice})")
 
     voice_wav = WORK_DIR / "voice_short.wav"
     boundaries, total_duration = synthesize_narration(
-        content["script"], k_voice, e_voice, mode="short", output_wav=voice_wav
+        content["script"], k_voice, e_voice, mode="short", output_wav=voice_wav,
+        gemini_voice=g_voice, allow_gemini=True,
     )
+    used_voice = _LAST_TTS_VOICE or e_voice
 
     ass_path = WORK_DIR / "captions.ass"
     banner_text = content.get("hook_banner") or content.get("topic") or ""
@@ -2666,10 +3209,9 @@ def run_short_pipeline(
     ass_escaped = str(ass_path.resolve()).replace("\\", "/").replace(":", "\\:")
     filter_complex = (
         f"[0:v]ass='{ass_escaped}'[vout];"
-        f"[1:a]aformat=sample_rates=44100:channel_layouts=stereo,highpass=f=70,loudnorm=I=-16:TP=-2.0:LRA=9,asplit=2[v][v_sc];"
-        f"[2:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=0.22[music];"
-        f"[music][v_sc]sidechaincompress=threshold=0.04:ratio=3.5:attack=40:release=400[bg];"
-        f"[v][bg]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.90:attack=5:release=50[aout]"
+        f"[1:a]aformat=sample_rates=44100:channel_layouts=stereo,highpass=f=75,acompressor=threshold=-18dB:ratio=2.2:attack=15:release=180:makeup=1.5[v];"
+        f"[2:a]aformat=sample_rates=44100:channel_layouts=stereo,volume=0.17[bg];"
+        f"[v][bg]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92:attack=5:release=50[aout]"
     )
     cmd = [
         "ffmpeg", "-y",
@@ -2685,6 +3227,7 @@ def run_short_pipeline(
         str(final_mp4),
     ]
     run_ffmpeg(cmd, "final_short_render")
+    audit_final_mp4_audio(final_mp4, mode="short")
 
     full_description = build_short_description(content, companion_long)
     title = content.get("title", "The Universe Is Hiding Something Massive")
@@ -2718,7 +3261,7 @@ def run_short_pipeline(
                 "topic": content.get("topic", title),
                 "mode": "short",
                 "niche": "space",
-                "voice": e_voice,
+                "voice": used_voice,
                 "rescue_count": 0,
                 "playlist_added": playlist_added,
                 "localized": localized,
@@ -2735,7 +3278,10 @@ def run_long_pipeline(
     content = generate_long_content(used_topics, mode=mode, history=history)
     k_voice = random.choice(KOKORO_SLEEP_VOICES if is_sleep else KOKORO_VOICES)
     e_voice = EDGE_SLEEP_VOICE if is_sleep else random.choice(EDGE_VOICE_POOL)
-    print(f"[{mode.upper()}] Konu: {content.get('topic')} | Ses: {e_voice}")
+    g_voice = random.choice(GEMINI_TTS_SLEEP_VOICES if is_sleep else GEMINI_TTS_VOICES)
+    allow_gemini = not is_sleep
+    used_long_voice = e_voice
+    print(f"[{mode.upper()}] Konu: {content.get('topic')} | Ses: {'gemini:' + g_voice if allow_gemini else e_voice} (yedek: {e_voice})")
 
     acts = content.get("acts", [])
     if not acts:
@@ -2765,8 +3311,13 @@ def run_long_pipeline(
 
         act_wav = WORK_DIR / f"act_{act_idx}.wav"
         boundaries, act_dur = synthesize_narration(
-            act["narration"], k_voice, e_voice, mode=mode, output_wav=act_wav
+            act["narration"], k_voice, e_voice, mode=mode, output_wav=act_wav,
+            gemini_voice=g_voice, allow_gemini=allow_gemini,
         )
+        # Lock engine after Act 0 so all acts share the exact same narrator voice
+        if act_idx == 0 and allow_gemini and not _LAST_TTS_ENGINE.startswith("gemini-"):
+            allow_gemini = False
+        used_long_voice = _LAST_TTS_VOICE or e_voice
         act_audios.append(act_wav)
         act_entries.append(
             (chapter_title, elapsed, act_dur, boundaries, str(act.get("cosmic_fact", "")))
@@ -2844,14 +3395,13 @@ def run_long_pipeline(
     final_narrated_mp4 = WORK_DIR / "final_long_narrated.mp4" if is_sleep else WORK_DIR / "final_long.mp4"
     final_mp4 = WORK_DIR / "final_long.mp4"
     final_preset = "ultrafast" if is_sleep else "veryfast"
-    music_vol = "0.18" if is_sleep else "0.22"
+    music_vol = "0.14" if is_sleep else "0.17"
     end_fade_v = f",fade=t=out:st={max(1.0, total_duration - 3.0):.2f}:d=3.0" if is_sleep else ""
     filter_complex = (
         f"[0:v]ass='{ass_escaped}'{end_fade_v}[vout];"
-        f"[1:a]aformat=sample_rates=44100:channel_layouts=stereo,highpass=f=70,loudnorm=I=-16:TP=-2.0:LRA=9,asplit=2[v][v_sc];"
-        f"[2:a]aformat=sample_rates=44100:channel_layouts=stereo,volume={music_vol}[music];"
-        f"[music][v_sc]sidechaincompress=threshold=0.04:ratio=3.5:attack=40:release=400[bg];"
-        f"[v][bg]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.90:attack=5:release=50[aout]"
+        f"[1:a]aformat=sample_rates=44100:channel_layouts=stereo,highpass=f=75,acompressor=threshold=-18dB:ratio=2.0:attack=15:release=200:makeup=1.2[v];"
+        f"[2:a]aformat=sample_rates=44100:channel_layouts=stereo,volume={music_vol}[bg];"
+        f"[v][bg]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92:attack=5:release=50[aout]"
     )
     codec_match = (
         ["-profile:v", "main", "-level", "4.1", "-video_track_timescale", "24000", "-g", "240"]
@@ -2872,6 +3422,7 @@ def run_long_pipeline(
         str(final_narrated_mp4),
     ]
     run_ffmpeg(cmd, "final_long_render")
+    audit_final_mp4_audio(final_narrated_mp4, mode=mode)
 
     if is_sleep:
         timestamps.append(
@@ -2914,7 +3465,7 @@ def run_long_pipeline(
                 "topic": content.get("topic", title),
                 "mode": mode,
                 "niche": "space",
-                "voice": e_voice,
+                "voice": used_long_voice,
                 "archetype": content.get("archetype", ""),
                 "rescue_count": 0,
                 "playlist_added": playlist_added,
