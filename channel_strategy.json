@@ -1,8 +1,8 @@
 {
-  "updated_at": "2026-12-21T20:48:49Z",
+  "updated_at": "2026-12-22T16:43:25Z",
   "api_level": "level_3_full",
   "monetization_progress": {
-    "subscribers": 31,
+    "subscribers": 34,
     "target_subs": 1000,
     "watch_hours_90d": 38.15,
     "target_watch_hours": 4000,
@@ -45,16 +45,44 @@
       "mode": "long",
       "voice": "",
       "archetype": "",
-      "views": 3,
+      "views": 9,
       "likes": 2,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 15.24
+      "score": 2.93
+    },
+    {
+      "video_id": "GzYULUmPB-M",
+      "title": "Fall Asleep Traveling Through the Impossible Void of Deep Space | Soothing Deep Space Journey",
+      "topic": "Boötes Void and JWST Paradoxes",
+      "mode": "sleep",
+      "voice": "bm_george",
+      "archetype": "James Webb & Cosmic Anomalies Investigation",
+      "views": 6,
+      "likes": 0,
+      "watch_minutes": 0.0,
+      "avg_view_pct": 0.0,
+      "subs_gained": 0,
+      "score": 2.06
     }
   ],
   "bottom_longs": [],
   "top_shorts": [
+    {
+      "video_id": "QdH8OdhpdtQ",
+      "title": "James Webb's Impossible Discovery on Pluto",
+      "topic": "James Webb Pluto Paradox",
+      "mode": "short",
+      "voice": "bm_fable",
+      "archetype": "",
+      "views": 293,
+      "likes": 7,
+      "watch_minutes": 0.0,
+      "avg_view_pct": 0.0,
+      "subs_gained": 0,
+      "score": 133.38
+    },
     {
       "video_id": "oqCumu-fQyQ",
       "title": "This Alien Ocean World Might Be Breathing",
@@ -62,39 +90,39 @@
       "mode": "short",
       "voice": "",
       "archetype": "",
-      "views": 22,
-      "likes": 2,
+      "views": 216,
+      "likes": 4,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 111.76
+      "score": 70.44
     }
   ],
   "bottom_shorts": [],
   "double_down_topics": [
-    "Exoplanet Biosignatures (K2-18b / Breathing Worlds)",
-    "Extreme Planetary Weather (Iron Rain / WASP-76b)",
-    "Ocean Moon Habitability (Europa / Enceladus)",
-    "JWST Anomalous Findings and Paradoxes"
+    "James Webb (JWST) Impossible Discoveries",
+    "Exoplanet Bio-signatures and Breathing Oceans",
+    "The Boötes Void and Cosmic Anomalies",
+    "Habitability Paradoxes of WASP-class Gas Giants"
   ],
   "avoid_patterns": [
-    "Generic solar system trivia with no mystery angle",
-    "Silent or slow-burn introductions without a verbal hook",
-    "Broad 'Top 10' lists that lack a specific thematic narrative"
+    "Generic 'Soothing Journey' titles without a specific scientific hook",
+    "Broad 'Deep Space' themes lacking a central 'Paradox' or 'Impossible' angle",
+    "Passive descriptions of planets that lack active verbs like 'Breathing' or 'Screaming'"
   ],
   "preferred_short_hooks": [
-    "We just found something 'breathing' in deep space.",
-    "This planet shouldn't exist, yet it's raining iron.",
-    "NASA's latest discovery changes everything we know about oceans."
+    "James Webb just found something impossible on [Planet Name].",
+    "This alien ocean world might actually be [Action: Breathing/Alive].",
+    "NASA can't explain what JWST just saw at the edge of [Location]."
   ],
   "preferred_long_hooks": [
-    "The [Planet Name] Paradox: Where [Extreme Condition] Meets [Impossible Feature]",
-    "Deep Space Sleep: A 4K Journey to the Galaxy's Most Terrifying Ocean Worlds",
-    "Why Scientists Are Obsessed With This 'Breathing' Alien World"
+    "The [Object] Paradox: Why Science Can't Explain This Discovery",
+    "Sleep Through the Impossible Void: A [Specific Anomaly] Journey",
+    "JWST's Most Terrifying Discovery at the Edge of the Universe"
   ],
-  "preferred_voice": "bm_george",
+  "preferred_voice": "bm_fable",
   "sequel_candidate": null,
-  "weekly_diagnosis": "Telemetry shows a strong US-based interest in high-stakes habitability mysteries and 'Ocean World' narratives. The immediate priority is to bridge the gap between high US impressions and low subscriber conversion by utilizing provocative 'Paradox' framing in every title.",
+  "weekly_diagnosis": "Your JWST-themed 'Impossible' shorts are successfully capturing US-based interest, but watch hour accumulation is severely lagging due to low long-form retention. The immediate priority is leveraging the 'Paradox' branding to bridge the gap between high-velocity Shorts and high-retention Sleep/Long content.",
   "pending_rescues": [],
   "completed_rescues": []
 }
