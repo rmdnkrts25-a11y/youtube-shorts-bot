@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-22T16:59:06Z",
+  "updated_at": "2026-12-22T17:57:52Z",
   "api_level": "level_3_full",
   "monetization_progress": {
     "subscribers": 34,
@@ -50,7 +50,7 @@
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 2.9
+      "score": 2.8
     },
     {
       "video_id": "GzYULUmPB-M",
@@ -64,11 +64,25 @@
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 2.04
+      "score": 1.97
     }
   ],
   "bottom_longs": [],
   "top_shorts": [
+    {
+      "video_id": "I8fJMn7oHmA",
+      "title": "3 Terrifying Space Facts You Wish Were Fake",
+      "topic": "TON 618 Black Hole Scale Shock",
+      "mode": "short",
+      "voice": "am_fenrir",
+      "archetype": "",
+      "views": 39,
+      "likes": 1,
+      "watch_minutes": 0.0,
+      "avg_view_pct": 0.0,
+      "subs_gained": 0,
+      "score": 198.12
+    },
     {
       "video_id": "QdH8OdhpdtQ",
       "title": "James Webb's Impossible Discovery on Pluto",
@@ -76,12 +90,12 @@
       "mode": "short",
       "voice": "bm_fable",
       "archetype": "",
-      "views": 293,
+      "views": 298,
       "likes": 7,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 131.27
+      "score": 126.13
     },
     {
       "video_id": "oqCumu-fQyQ",
@@ -90,12 +104,12 @@
       "mode": "short",
       "voice": "",
       "archetype": "",
-      "views": 216,
+      "views": 214,
       "likes": 4,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 69.76
+      "score": 66.76
     },
     {
       "video_id": "qdA-KLDVkBE",
@@ -104,39 +118,81 @@
       "mode": "short",
       "voice": "am_michael",
       "archetype": "",
-      "views": 0,
+      "views": 1,
       "likes": 0,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 0.0
+      "score": 4.28
     }
   ],
-  "bottom_shorts": [],
+  "bottom_shorts": [
+    {
+      "video_id": "qdA-KLDVkBE",
+      "title": "JWST Just Found Galaxies That Break Physics",
+      "topic": "JWST Impossible Early Galaxies",
+      "mode": "short",
+      "voice": "am_michael",
+      "archetype": "",
+      "views": 1,
+      "likes": 0,
+      "watch_minutes": 0.0,
+      "avg_view_pct": 0.0,
+      "subs_gained": 0,
+      "score": 4.28
+    },
+    {
+      "video_id": "oqCumu-fQyQ",
+      "title": "This Alien Ocean World Might Be Breathing",
+      "topic": "K2-18b Life Discovery",
+      "mode": "short",
+      "voice": "",
+      "archetype": "",
+      "views": 214,
+      "likes": 4,
+      "watch_minutes": 0.0,
+      "avg_view_pct": 0.0,
+      "subs_gained": 0,
+      "score": 66.76
+    },
+    {
+      "video_id": "QdH8OdhpdtQ",
+      "title": "James Webb's Impossible Discovery on Pluto",
+      "topic": "James Webb Pluto Paradox",
+      "mode": "short",
+      "voice": "bm_fable",
+      "archetype": "",
+      "views": 298,
+      "likes": 7,
+      "watch_minutes": 0.0,
+      "avg_view_pct": 0.0,
+      "subs_gained": 0,
+      "score": 126.13
+    }
+  ],
   "double_down_topics": [
-    "James Webb (JWST) Impossible Discoveries",
-    "Physics-breaking Galaxy Anomalies",
-    "Habitable Alien Ocean Worlds (K2-18b Focus)",
-    "Pluto and Outer Rim Paradoxes"
+    "Black Hole Scale and Cosmic Terror (TON 618 / Phoenix A)",
+    "James Webb Discovery Paradoxes and Anomalies",
+    "Extreme Habitability (Iron Rain / Ocean Moons)",
+    "Physics-Breaking Voids and Deep Space Travel"
   ],
   "avoid_patterns": [
-    "Generic 'Fall Asleep' titles lacking a specific mystery or hook",
-    "Niche exoplanet designations (e.g., WASP-76b) without an immediate emotional anchor",
-    "Passive atmospheric descriptions that lack a sense of 'discovery' or 'threat'"
+    "Vague titles lacking a specific 'paradox' or 'terror' element",
+    "Generic galaxy news without an 'impossible' or 'physics-breaking' hook",
+    "Low-urgency planet descriptions that lack active verbs"
   ],
   "preferred_short_hooks": [
-    "James Webb's Impossible Discovery on [Planet]...",
-    "This [Object] just broke the laws of physics...",
-    "Scientists found something on [Planet] that shouldn't be there..."
+    "X Terrifying Space Facts You Wish Were Fake",
+    "James Webb Just Found Something Impossible on [Planet]",
+    "The Massive Scale of [Object] Will Break Your Brain"
   ],
   "preferred_long_hooks": [
-    "The [Object] Paradox: Why it shouldn't exist",
-    "JWST Investigation: The mystery of [Discovery]",
-    "Traveling through the [Anomaly]: A Deep Space Journey"
+    "Fall Asleep Traveling Through the [Adjective] Void of [Location]",
+    "[Planet Name] — Where [Extreme Element A] Meets [Extreme Element B]"
   ],
-  "preferred_voice": "bm_fable",
+  "preferred_voice": "am_fenrir",
   "sequel_candidate": null,
-  "weekly_diagnosis": "Shorts featuring James Webb and 'Impossible' discoveries are successfully capturing a high-value US audience, yet long-form content is failing to leverage this momentum for watch hours. The priority is to create 10-20 minute deep-dives that specifically expand on the 'Paradox' themes introduced in your top-performing Shorts.",
+  "weekly_diagnosis": "High-performing 'Terrifying Facts' shorts are effectively capturing a 95% US audience but are not yet funneling into long-form watch hours. The priority is to link high-score shorts to long-form 'Sleep Journey' content to rapidly bridge the 3,962-hour gap using your high-value US traffic.",
   "pending_rescues": [],
   "completed_rescues": [],
   "playlists": {
