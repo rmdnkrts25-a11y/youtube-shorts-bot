@@ -3642,9 +3642,10 @@ def run_long_pipeline(
         timestamps.append(
             f"{format_timestamp(total_duration)} Deep Space Black Screen Ambience (432 Hz & Brown Noise)"
         )
-        append_sleep_black_screen_tail(final_narrated_path, final_path, tail_seconds=7800.0)
+        sleep_tail_sec = max(7800.0, 10860.0 - float(total_duration))
+        append_sleep_black_screen_tail(final_narrated_path, final_path, tail_seconds=sleep_tail_sec)
         final_narrated_path.unlink(missing_ok=True)
-        total_duration += 7800.0
+        total_duration += sleep_tail_sec
 
     thumb_jpg = create_high_ctr_thumbnail(
         content.get("thumbnail_query", "carina nebula"),
