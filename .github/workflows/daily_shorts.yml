@@ -2,16 +2,16 @@ name: Cosmic Paradox — Automated Space Documentaries & Shorts
 
 on:
   schedule:
-    # Optimize (Haftada 2 kez - Salı & Cuma 11:11 UTC / 14:11 TR): Analitik, strateji ve 72s kurtarma
-    - cron: '11 11 * * 2,5'
-    # Shorts Sabah ABD (Her gün 14:17 UTC / 17:17 TR): Maksimum abone büyüme temposu
+    # Optimize (Haftada 3 kez - Pzt, Çar, Cmt 11:11 UTC / 14:11 TR): Analitik, strateji ve 48s kurtarma
+    - cron: '11 11 * * 1,3,6'
+    # Shorts Sabah ABD (Her gün 14:17 UTC / 17:17 TR): 35-42s yüksek tutma Short #1
     - cron: '17 14 * * *'
-    # Shorts Prime Akşam ABD (Her gün 22:17 UTC / 01:17 TR): Günde 2. viral Short
+    # Shorts Prime Akşam ABD (Her gün 22:17 UTC / 01:17 TR): 35-42s yüksek tutma Short #2
     - cron: '17 22 * * *'
-    # Long (18 Dk Yüksek CTR Uzay Belgeseli - Çarşamba 19:23 UTC / 22:23 TR)
-    - cron: '23 19 * * 3'
-    # Sleep (50 Dk Derin Uzay Uyku Belgeseli - Pazar 19:23 UTC / 22:23 TR): 4.000 Saat Motoru
-    - cron: '23 19 * * 0'
+    # Long (18 Dk Yüksek CTR Uzay Belgeseli - Salı & Cuma 19:23 UTC / 22:23 TR)
+    - cron: '23 19 * * 2,5'
+    # Sleep (3 Saat Siyah Ekran Derin Uzay Uyku Belgeseli - Pazar & Perşembe 23:23 UTC / ABD uyku saati)
+    - cron: '23 23 * * 0,4'
   workflow_dispatch:
     inputs:
       mode:
@@ -46,7 +46,7 @@ permissions:
 jobs:
   create-and-upload-video:
     runs-on: ubuntu-latest
-    timeout-minutes: 95
+    timeout-minutes: 120
     steps:
       - name: Depoyu İndir
         uses: actions/checkout@v4
@@ -91,11 +91,11 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
             echo "MODE=${{ github.event.inputs.mode }}" >> $GITHUB_ENV
-          elif [ "${{ github.event.schedule }}" == "11 11 * * 2,5" ]; then
+          elif [ "${{ github.event.schedule }}" == "11 11 * * 1,3,6" ]; then
             echo "MODE=optimize" >> $GITHUB_ENV
-          elif [ "${{ github.event.schedule }}" == "23 19 * * 0" ]; then
+          elif [ "${{ github.event.schedule }}" == "23 23 * * 0,4" ]; then
             echo "MODE=sleep" >> $GITHUB_ENV
-          elif [ "${{ github.event.schedule }}" == "23 19 * * 3" ]; then
+          elif [ "${{ github.event.schedule }}" == "23 19 * * 2,5" ]; then
             echo "MODE=long" >> $GITHUB_ENV
           else
             echo "MODE=short" >> $GITHUB_ENV

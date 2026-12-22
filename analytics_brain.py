@@ -208,6 +208,8 @@ def backfill_playlists_and_localizations(
         for item in history:
             if item.get("niche") != "space" or not item.get("video_id"):
                 continue
+            if item.get("privacyStatus") == "unlisted":
+                continue
             need_pl = not item.get("playlist_added")
             need_loc = not item.get("localized")
             if not (need_pl or need_loc):
@@ -583,7 +585,7 @@ def is_rescue_eligible(
     ref_now = now or datetime.now(timezone.utc)
     pub_ts = metric.get("publishedAt") or item.get("created_at", "")
     hours_old = _hours_since(pub_ts, now=ref_now)
-    if hours_old < 72.0 or hours_old > 504.0:
+    if hours_old < 48.0 or hours_old > 504.0:
         return False
 
     rescue_count = int(item.get("rescue_count", 0))
@@ -594,7 +596,9 @@ def is_rescue_eligible(
         return False
 
     views = int(metric.get("views", 0))
-    if views < 35:
+    if hours_old >= 48.0 and views < 25:
+        return True
+    if hours_old >= 72.0 and views < 35:
         return True
     if hours_old >= 120.0 and views < 80:
         return True
@@ -720,7 +724,11 @@ Return STRICT JSON:
                 h_item["last_rescued_at"] = now_str
                 break
         _save_video_history(history)
-        print(f"[RESCUE] BAŞARILI! '{old_title}' -> '{new_title}' (kapak dahil güncellendi).")
+        try:
+            localize_video_metadata(youtube, vid, new_title, str(snippet.get("description", "")))
+        except Exception as loc_err:
+            print(f"[RESCUE] Lokalizasyon güncelleme uyarısı: {loc_err}")
+        print(f"[RESCUE] BAŞARILI! '{old_title}' -> '{new_title}' (kapak + lokalizasyon güncellendi).")
         return [], [{**pending_entry, "applied_at": now_str}]
     except Exception as err:
         if _check_http_error_scope(err):
@@ -751,6 +759,8 @@ def synthesize_strategy(
     for item in telemetry.get("space_items", []):
         vid = str(item.get("video_id", ""))
         metric = v_metrics.get(vid, {})
+        if item.get("privacyStatus") == "unlisted" or metric.get("privacyStatus") == "unlisted":
+            continue
         score = _score_video(item, metric, has_analytics)
         row = {
             "video_id": vid,
@@ -778,7 +788,11 @@ def synthesize_strategy(
 
     preferred_voice = ""
     if voice_scores:
-        preferred_voice = max(voice_scores.items(), key=lambda kv: sum(kv[1]) / len(kv[1]))[0]
+        gemini_scores = {k: v for k, v in voice_scores.items() if k.startswith("gemini:")}
+        pool = gemini_scores if gemini_scores else {k: v for k, v in voice_scores.items() if "ryan" not in k.lower()}
+        if not pool:
+            pool = voice_scores
+        preferred_voice = max(pool.items(), key=lambda kv: sum(kv[1]) / len(kv[1]))[0]
 
     top_longs = long_rows[:3]
     bottom_longs = list(reversed(long_rows[-3:])) if len(long_rows) >= 3 else []
@@ -823,7 +837,7 @@ def synthesize_strategy(
             "Named Cosmic Object + Scientific Paradox",
             "Space Documentary to Fall Asleep To — Named Cosmic Destination",
         ],
-        "preferred_voice": preferred_voice or "bm_george",
+        "preferred_voice": preferred_voice or "gemini:Charon",
         "sequel_candidate": (top_longs[0] if (top_longs and top_longs[0]["views"] >= 50) else None),
         "weekly_diagnosis": (
             "Fresh Space relaunch detected — collecting baseline telemetry for Cosmic Paradox. "

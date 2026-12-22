@@ -112,10 +112,10 @@ LONG_TITLE_STYLES = [
 ]
 
 SLEEP_TITLE_STYLES = [
-    "2.5 Hours of Space Facts to Fall Asleep To — {anchor} (Black Screen)",
-    "Space Documentary for Sleep (2.5 Hours) — {anchor} | Black Screen",
-    "Fall Asleep Traveling Through {anchor} | 2.5 Hours Deep Space & Black Screen",
-    "2.5 Hours Calming Deep Space Journey — {anchor} (432 Hz & Black Screen)",
+    "3 Hours of Space Facts to Fall Asleep To — {anchor} (Black Screen)",
+    "Space Documentary for Sleep (3 Hours) — {anchor} | Black Screen",
+    "Fall Asleep Traveling Through {anchor} | 3 Hours Deep Space & Black Screen",
+    "3 Hours Calming Deep Space Journey — {anchor} (432 Hz & Black Screen)",
 ]
 
 SLEEP_ANCHORS = [
@@ -208,6 +208,18 @@ NASA_VIDEO_EXTRA_BLACKLIST = {
     "webinar", "episode", "podcast", "roundtable", "panel", "news", "media",
     "press", "briefing", "tour", "hangar", "engineer", "astronaut talks",
     "downlink", "conference", "highlight reel", "mission control", "countdown clock",
+    "shuttle", "launch", "rocket", "apollo", "discovery", "atlantis", "endeavour",
+    "columbia", "challenger", "mission", "crew", "astronaut", "sts", "iss",
+    "station", "history", "anniversary", "years of", "1990", "1980", "1970", "1960",
+    "documentary", "trailer", "teaser", "caption", "subtitled", "narrated",
+    "celebrat", "behind the scenes", "nasa tv", "launch pad", "liftoff", "takeoff",
+    "countdown", "landing", "rover", "test", "facility",
+}
+
+NASA_VIDEO_REQUIRED_TERMS = {
+    "animation", "visualization", "simulation", "flythrough", "fly-through",
+    "timelapse", "time-lapse", "3d", "render", "nebula", "galaxy", "black hole",
+    "exoplanet", "supernova", "pulsar", "quasar", "milky way",
 }
 
 BROLL_TAG_BLACKLIST = {
@@ -349,7 +361,22 @@ def get_space_long_videos(history: list[dict[str, Any]]) -> list[dict[str, Any]]
 
 
 def get_latest_long_video(history: list[dict[str, Any]]) -> Optional[dict[str, Any]]:
-    space_longs = get_space_long_videos(history)
+    space_longs = [
+        item for item in get_space_long_videos(history)
+        if item.get("privacyStatus", "public") != "unlisted"
+    ]
+    return space_longs[-1] if space_longs else None
+
+
+def get_featured_watch_hour_video(history: list[dict[str, Any]]) -> Optional[dict[str, Any]]:
+    """Prefers latest public 3-hour Sleep video to funnel Shorts traffic straight into watch hours."""
+    space_longs = [
+        item for item in get_space_long_videos(history)
+        if item.get("privacyStatus", "public") != "unlisted"
+    ]
+    sleep_vids = [item for item in space_longs if item.get("mode") in {"sleep", "deep"}]
+    if sleep_vids:
+        return sleep_vids[-1]
     return space_longs[-1] if space_longs else None
 
 
@@ -598,20 +625,23 @@ You are an elite viral YouTube Shorts scriptwriter for the English deep-space ch
 {companion_hint}
 {strategy_block}{trends_block}
 
-STRICT RULES FOR VIRAL RETENTION & BREAKING 300-VIEW TEST JAIL:
-1. Length: STRICTLY 68 to 82 words total (targets ultra-tight 23-28 seconds for 100%+ loop retention).
-2. Immediate Frame-0 Hook (First 6-8 Words): Start IMMEDIATELY with a concrete mind-blowing number, alien world, or survival shock. ZERO filler, ZERO greetings, ZERO "Did you know".
+STRICT RULES FOR VIRAL RETENTION & BREAKING 1,000-VIEW WALL:
+1. Length: STRICTLY 92 to 112 words total (targets the proven 32-42 second astronomy Shorts sweet spot for maximum watch-time & re-watch retention).
+2. Mandatory 4-Beat Retention Curve:
+   - Beat 1 (0-3s / First 6-8 words): Immediate concrete scale shock, alien world, or survival threat. ZERO filler, ZERO greetings, ZERO "Did you know".
+   - Beat 2 (3-15s): Vivid second-person astrophysics escalation with real numbers.
+   - Beat 3 (15-20s): Mid-Short PATTERN-INTERRUPT re-hook (e.g. "But that isn't even the terrifying part..." or "And then physics completely breaks...").
+   - Beat 4 (20-38s): Mind-blowing climax whose VERY LAST clause flows smoothly back into word #1 for >100% seamless loop retention.
 3. Scientific Accuracy: Use real astronomy facts, distances, speeds, temperatures, or real cataloged objects (TON 618, HD 189733b, Europa, Boötes Void, Voyager 1, neutron stars, JWST, Sagittarius A*, Pluto).
-4. Seamless Loop: The VERY LAST clause must flow smoothly back into the VERY FIRST word so viewers watch a second loop effortlessly.
-5. Visuals (NASA Public-Domain Library uses strict keyword matching — keep queries SHORT, 1-2 concrete words!):
+4. Visuals (NASA Public-Domain Library uses strict keyword matching — keep queries SHORT, 1-2 concrete words!):
    - "hook_banner": 2 to 4 UPPERCASE punchy words with a number or shock (e.g. "5,400 MPH GLASS RAIN", "66 BILLION SUNS", "NO ESCAPE POINT")
    - "nasa_queries": EXACTLY 12 short 1-2 word NASA image search terms (e.g. "black hole", "nebula", "saturn", "jupiter", "supernova", "exoplanet", "galaxy", "hubble", "webb", "mars", "sun", "milky way")
    - "broll_queries": EXACTLY 6 short 2-word space motion video queries (e.g. "nebula space", "galaxy stars", "planet orbit", "solar system", "earth space", "cosmos")
-6. Keywords: List 10-14 impactful single words that actually appear in the script.
-7. Title Style (DO NOT include #shorts in the title; under 58 characters):
+5. Keywords: List 10-14 impactful single words that actually appear in the script.
+6. Title Style (DO NOT include #shorts in the title; under 58 characters):
    {title_style}
-8. Plain spoken English ONLY in "script". Write all astronomy names, abbreviations, and units in natural spoken English (e.g. 'James Webb Space Telescope', 'miles per hour', 'degrees Fahrenheit', 'Ton six eighteen'). Never output bare acronyms like JWST or MPH. No markdown, no asterisks, no emojis, no stage directions.
-9. Never repeat these previously used topics: [{recent_ban}]
+7. Plain spoken English ONLY in "script". Write all astronomy names, abbreviations, and units in natural spoken English (e.g. 'James Webb Space Telescope', 'miles per hour', 'degrees Fahrenheit', 'Ton six eighteen'). Never output bare acronyms like JWST or MPH. No markdown, no asterisks, no emojis, no stage directions.
+8. Never repeat these previously used topics: [{recent_ban}]
 
 Return STRICT JSON with this exact schema:
 {{
@@ -621,7 +651,7 @@ Return STRICT JSON with this exact schema:
   "description": "2-sentence intriguing astronomy summary without spoilers.",
   "engagement_question": "One sharp cosmic curiosity question for the comments.",
   "tags": ["space", "astronomy", "universe", "black hole", "cosmos", "shorts", "nasa", "science"],
-  "script": "Full 68-82 word narration script with concrete numbers and seamless loop.",
+  "script": "Full 92-112 word narration script with 4-beat retention curve, concrete numbers, mid-Short re-hook, and seamless loop.",
   "highlight_words": ["word1", "word2", "word3"],
   "nasa_queries": ["black hole", "webb", "nebula", "supernova", "galaxy", "saturn", "jupiter", "exoplanet", "hubble", "mars", "milky way", "sun"],
   "broll_queries": ["nebula space", "galaxy stars", "planet orbit", "cosmos", "earth space", "solar system"]
@@ -632,20 +662,20 @@ Return STRICT JSON with this exact schema:
         res = call_gemini_json(prompt, max_tokens=8192)
         cleaned_script = clean_spoken_script(str(res.get("script", ""))).replace("\n", " ")
         words = cleaned_script.split()
-        if len(words) > 92:
+        if len(words) > 122:
             sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", cleaned_script) if s.strip()]
             kept: list[str] = []
             count = 0
             for sent in sentences:
                 sw = len(sent.split())
-                if kept and count + sw > 86:
+                if kept and count + sw > 116:
                     break
                 kept.append(sent)
                 count += sw
-            cleaned_script = " ".join(kept) if kept else " ".join(words[:84])
+            cleaned_script = " ".join(kept) if kept else " ".join(words[:112])
             words = cleaned_script.split()
         res["script"] = cleaned_script
-        if len(words) >= 50 or attempt == 2:
+        if len(words) >= 75 or attempt == 2:
             break
         print(f"[SHORT] Senaryo çok kısa ({len(words)} kelime), yeniden üretiliyor...")
 
@@ -774,6 +804,8 @@ Return STRICT JSON with this exact schema:
                 pacing_rule = (
                     "OPENING SLEEP CHAPTER RULE: Gently invite the listener to exhale, close their eyes, "
                     "and leave the noise of the day behind as we drift slowly out past Earth's atmosphere. "
+                    "Near the 25-second mark, include ONE soft, unhurried sentence gently inviting listeners who enjoy "
+                    "falling asleep to the cosmos to subscribe before they drift off. "
                     "Maintain a tranquil, rhythmic, soothing bedside-documentary tone."
                 )
             elif idx < total_acts - 1:
@@ -1932,6 +1964,56 @@ def sanitize_ass_text(text: str) -> str:
     )
 
 
+def format_srt_time(seconds: float) -> str:
+    ms_total = max(0, int(round(seconds * 1000.0)))
+    h = ms_total // 3_600_000
+    m = (ms_total % 3_600_000) // 60_000
+    s = (ms_total % 60_000) // 1000
+    ms = ms_total % 1000
+    return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+
+
+def build_srt_from_boundaries(
+    boundaries: list[dict[str, Any]], output_srt: Path, words_per_cue: int = 8
+) -> Path:
+    """Generates clean English SRT transcript for YouTube Data API SEO indexing."""
+    cues: list[str] = []
+    idx = 1
+    i = 0
+    n = len(boundaries)
+    while i < n:
+        chunk = boundaries[i : i + words_per_cue]
+        words = [str(item.get("text", "")).replace("\n", " ").strip() for item in chunk]
+        words = [w for w in words if w]
+        if words:
+            st = float(chunk[0].get("start", 0.0))
+            en = max(st + 0.35, float(chunk[-1].get("end", st + 0.5)))
+            cues.append(f"{idx}\n{format_srt_time(st)} --> {format_srt_time(en)}\n{' '.join(words)}\n")
+            idx += 1
+        i += words_per_cue
+    output_srt.write_text("\n".join(cues), encoding="utf-8")
+    return output_srt
+
+
+def build_long_srt(
+    act_entries: list[tuple[str, float, float, list[dict[str, Any]], str]],
+    output_srt: Path,
+    words_per_cue: int = 10,
+) -> Path:
+    """Generates full documentary English SRT transcript across all acts."""
+    shifted: list[dict[str, Any]] = []
+    for _, offset, _, boundaries, _ in act_entries:
+        for b in boundaries:
+            shifted.append(
+                {
+                    "text": b.get("text", ""),
+                    "start": offset + float(b.get("start", 0.0)),
+                    "end": offset + float(b.get("end", float(b.get("start", 0.0)) + 0.1)),
+                }
+            )
+    return build_srt_from_boundaries(shifted, output_srt, words_per_cue=words_per_cue)
+
+
 def build_shorts_kinetic_ass(
     boundaries: list[dict[str, Any]],
     highlight_words: list[str],
@@ -2289,6 +2371,15 @@ def download_nasa_space_video(
                 if nasa_id and vid_id in seen_ids:
                     continue
                 if not _nasa_text_is_clean(item, extra_blacklist=NASA_VIDEO_EXTRA_BLACKLIST):
+                    continue
+                meta_blob = " ".join([
+                    str(data.get("title", "")),
+                    str(data.get("description", ""))[:500],
+                    " ".join(str(k) for k in (data.get("keywords") or [])),
+                ]).lower()
+                if re.search(r"\b(?:in\s+)?19[5-9]\d\b", meta_blob) or "anniversary" in meta_blob or "launched" in meta_blob:
+                    continue
+                if not any(term in meta_blob for term in NASA_VIDEO_REQUIRED_TERMS):
                     continue
                 href = item.get("href", "")
                 if not href:
@@ -2854,22 +2945,33 @@ def create_high_ctr_thumbnail(
         with Image.open(fallback) as fb_img:
             img = fb_img.convert("RGB")
 
-    # Vivid space pop so thumbnails leap off YouTube Dark Mode
-    img = ImageEnhance.Brightness(img).enhance(1.14)
-    img = ImageEnhance.Contrast(img).enhance(1.28)
-    img = ImageEnhance.Color(img).enhance(1.22)
-    img = ImageEnhance.Sharpness(img).enhance(1.22)
+    # Calmer deep cosmic palette for Sleep thumbnails vs vivid solar-gold high-CTR for Long docs
+    if is_sleep:
+        img = ImageEnhance.Brightness(img).enhance(1.02)
+        img = ImageEnhance.Contrast(img).enhance(1.16)
+        img = ImageEnhance.Color(img).enhance(1.08)
+        img = ImageEnhance.Sharpness(img).enhance(1.15)
+        accent = (125, 211, 252)  # soft ice-cyan
+        word1_color = (228, 238, 250)  # calm silver-white
+        stroke_px = 4
+    else:
+        img = ImageEnhance.Brightness(img).enhance(1.14)
+        img = ImageEnhance.Contrast(img).enhance(1.28)
+        img = ImageEnhance.Color(img).enhance(1.22)
+        img = ImageEnhance.Sharpness(img).enhance(1.22)
+        accent = (250, 204, 21)  # solar gold
+        word1_color = (255, 255, 255)
+        stroke_px = 6
 
-    accent = (56, 189, 248) if is_sleep else (250, 204, 21)  # electric cyan for sleep, solar gold for long
     overlay = Image.new("RGBA", (1280, 720), (0, 0, 0, 0))
     ov_draw = ImageDraw.Draw(overlay)
-    scrim_end = int(1280 * 0.56)
+    scrim_end = int(1280 * (0.60 if is_sleep else 0.56))
     for x in range(scrim_end):
         ratio = x / float(scrim_end)
-        alpha = int(218 * ((1.0 - ratio) ** 1.35))
-        ov_draw.line([(x, 0), (x, 720)], fill=(4, 8, 22, alpha))
+        alpha = int((228 if is_sleep else 218) * ((1.0 - ratio) ** 1.35))
+        ov_draw.line([(x, 0), (x, 720)], fill=(3, 6, 18, alpha))
 
-    ov_draw.rectangle([(4, 4), (1275, 715)], outline=(accent[0], accent[1], accent[2], 165), width=4)
+    ov_draw.rectangle([(4, 4), (1275, 715)], outline=(accent[0], accent[1], accent[2], 145 if is_sleep else 165), width=3 if is_sleep else 4)
     img = Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
     draw = ImageDraw.Draw(img)
 
@@ -2907,39 +3009,43 @@ def create_high_ctr_thumbnail(
 
     if is_sleep:
         badge_font: Any = ImageFont.truetype(font_path, 26) if font_path else ImageFont.load_default()
-        badge_txt = "2.5 HRS  •  BLACK SCREEN"
+        badge_txt = "3 HOURS  •  BLACK SCREEN"
         bb = draw.textbbox((0, 0), badge_txt, font=badge_font)
         bw, bh = bb[2] - bb[0], bb[3] - bb[1]
         bx0, by0 = 56, 54
         draw.rounded_rectangle(
             [(bx0, by0), (bx0 + bw + 44, by0 + bh + 22)],
             radius=24,
-            fill=(10, 26, 48),
+            fill=(8, 18, 36),
             outline=accent,
-            width=3,
+            width=2,
         )
         draw.text((bx0 + 22, by0 + 9), badge_txt, font=badge_font, fill=accent)
 
     line_gap = 26
     total_h = sum(h for _, h in line_sizes) + line_gap * (len(words) - 1)
-    y_center_shift = 28 if is_sleep else 0
-    y_cur = max(135, min(555 - total_h, (720 - total_h) // 2 + y_center_shift))
+    y_center_shift = 20 if is_sleep else 0
+    y_cur = max(135, min(535 - total_h, (720 - total_h) // 2 + y_center_shift))
     text_x = 84
 
     bar_top = max(125 if is_sleep else 84, y_cur - 12)
-    bar_bottom = min(636, y_cur + total_h + 16)
-    draw.rounded_rectangle([(56, bar_top), (66, bar_bottom)], radius=4, fill=accent)
+    bar_bottom = min(615, y_cur + total_h + 16)
+    draw.rounded_rectangle([(56, bar_top), (64, bar_bottom)], radius=4, fill=accent)
 
     for idx, word in enumerate(words):
         font = line_fonts[idx]
         _, lh = line_sizes[idx]
-        fill_color = (255, 255, 255) if (len(words) == 2 and idx == 0) else accent
-        draw.text((text_x + 6, y_cur + 8), word, font=font, fill=(0, 0, 0))
-        for ox in range(-6, 7, 2):
-            for oy in range(-6, 7, 2):
+        fill_color = word1_color if (len(words) == 2 and idx == 0) else accent
+        draw.text((text_x + 5, y_cur + 6), word, font=font, fill=(0, 0, 0))
+        for ox in range(-stroke_px, stroke_px + 1, 2):
+            for oy in range(-stroke_px, stroke_px + 1, 2):
                 draw.text((text_x + ox, y_cur + oy), word, font=font, fill=(0, 0, 0))
         draw.text((text_x, y_cur), word, font=font, fill=fill_color)
         y_cur += lh + line_gap
+
+    if is_sleep:
+        sub_font: Any = ImageFont.truetype(font_path, 22) if font_path else ImageFont.load_default()
+        draw.text((58, 648), "432 HZ  •  CALM SPACE NARRATION", font=sub_font, fill=(176, 198, 224))
 
     img.save(output_jpg, "JPEG", quality=94)
     return output_jpg
@@ -2987,6 +3093,33 @@ def post_creator_engagement_comment(
         return False
 
 
+def upload_youtube_captions(
+    youtube: Any,
+    video_id: str,
+    srt_path: Path,
+    language: str = "en",
+    name: str = "English",
+) -> bool:
+    """Uploads clean English SRT transcript via captions.insert for instant Search SEO indexing (non-fatal)."""
+    if not video_id or not srt_path or not srt_path.exists() or srt_path.stat().st_size < 10:
+        return False
+    try:
+        body = {
+            "snippet": {
+                "videoId": video_id,
+                "language": language,
+                "name": name,
+            }
+        }
+        media = MediaFileUpload(str(srt_path), mimetype="application/octet-stream", resumable=True)
+        youtube.captions().insert(part="snippet", body=body, media_body=media).execute()
+        print(f"[CAPTIONS] İngilizce SRT altyazı yüklendi: {video_id}")
+        return True
+    except Exception as err:
+        print(f"[CAPTIONS] Altyazı yükleme uyarısı (yükleme başarılı, atlandı): {err}")
+        return False
+
+
 def upload_to_youtube(
     video_path: Path,
     title: str,
@@ -2995,6 +3128,7 @@ def upload_to_youtube(
     thumbnail_path: Optional[Path] = None,
     comment_text: str = "",
     mode: str = "short",
+    srt_path: Optional[Path] = None,
 ) -> tuple[str, bool, bool]:
     youtube = get_youtube_service()
     body = {
@@ -3046,6 +3180,9 @@ def upload_to_youtube(
             print("Özel uzay kapağı (thumbnail) başarıyla yüklendi.")
         except Exception as err:
             print(f"Thumbnail yükleme uyarısı: {err}")
+
+    if srt_path and srt_path.exists():
+        upload_youtube_captions(youtube, video_id, srt_path, language="en", name="English")
 
     if comment_text:
         post_creator_engagement_comment(youtube, video_id, comment_text)
@@ -3213,7 +3350,7 @@ def build_long_description(
 def run_short_pipeline(
     used_topics: list[str], history: list[dict[str, Any]]
 ) -> str:
-    companion_long = get_latest_long_video(history)
+    companion_long = get_featured_watch_hour_video(history)
     content = generate_short_content(used_topics, companion_long=companion_long)
     k_voice = random.choice(KOKORO_VOICES)
     e_voice = random.choice(EDGE_VOICE_POOL)
@@ -3228,6 +3365,8 @@ def run_short_pipeline(
     used_voice = _LAST_TTS_VOICE or e_voice
 
     ass_path = WORK_DIR / "captions.ass"
+    srt_path = WORK_DIR / "captions.srt"
+    build_srt_from_boundaries(boundaries, srt_path, words_per_cue=7)
     banner_text = content.get("hook_banner") or content.get("topic") or ""
     build_shorts_kinetic_ass(
         boundaries, content.get("highlight_words", []), ass_path, 1080, 1920,
@@ -3236,7 +3375,7 @@ def run_short_pipeline(
 
     nasa_qs = list(content.get("nasa_queries") or content.get("art_queries") or [])
     broll_qs = list(content.get("broll_queries", []))
-    num_scenes = 18
+    num_scenes = 22
     scene_pairs: list[tuple[str, str]] = []
     for idx in range(num_scenes):
         nq = nasa_qs[idx % len(nasa_qs)] if nasa_qs else NASA_FALLBACK_QUERIES[idx % len(NASA_FALLBACK_QUERIES)]
@@ -3251,10 +3390,10 @@ def run_short_pipeline(
     for idx, (nq, bq) in enumerate(scene_pairs):
         if idx > 0 and idx % 2 == 1:
             cut_offsets.append(idx * scene_dur)
-        # Frame 0 opens on ultra-vivid NASA 4K space shot; ~1.4s rapid cuts break the 300-view jail
+        # Frame 0 opens on ultra-vivid NASA 4K space shot; ~1.6-1.8s rapid cuts maximize retention
         raw = resolve_scene_media(
             nq, bq, idx, vertical=True, seen_ids=seen_ids,
-            prefer_motion=(idx % 3 == 1),
+            prefer_motion=(idx % 4 == 2),
         )
         seg = WORK_DIR / f"seg_{idx}.mp4"
         seg_dur = scene_dur + (0.14 if idx == len(scene_pairs) - 1 else 0.0)
@@ -3322,6 +3461,7 @@ def run_short_pipeline(
             tags=content.get("tags", ["space", "astronomy", "shorts", "nasa"]),
             comment_text=auto_comment,
             mode="short",
+            srt_path=srt_path,
         )
         save_video_history_entry(
             {
@@ -3461,6 +3601,8 @@ def run_long_pipeline(
     )
 
     long_ass_path = WORK_DIR / "long_captions.ass"
+    long_srt_path = WORK_DIR / "long_captions.srt"
+    build_long_srt(act_entries, long_srt_path, words_per_cue=10)
     build_long_documentary_ass(
         act_entries, long_ass_path, 1920, 1080, sleep_mode=is_sleep
     )
@@ -3500,9 +3642,9 @@ def run_long_pipeline(
         timestamps.append(
             f"{format_timestamp(total_duration)} Deep Space Black Screen Ambience (432 Hz & Brown Noise)"
         )
-        append_sleep_black_screen_tail(final_narrated_path, final_path, tail_seconds=6000.0)
+        append_sleep_black_screen_tail(final_narrated_path, final_path, tail_seconds=7800.0)
         final_narrated_path.unlink(missing_ok=True)
-        total_duration += 6000.0
+        total_duration += 7800.0
 
     thumb_jpg = create_high_ctr_thumbnail(
         content.get("thumbnail_query", "carina nebula"),
@@ -3529,6 +3671,7 @@ def run_long_pipeline(
             thumbnail_path=thumb_jpg,
             comment_text=auto_comment,
             mode=mode,
+            srt_path=long_srt_path,
         )
         save_video_history_entry(
             {
