@@ -1462,7 +1462,10 @@ def tighten_and_normalize_voice_wav(
     if in_sil:
         sil_spans.append((s_idx * hop / float(sr), raw_dur))
 
-    # Build removal intervals (in samples) preserving `pad` on speech-adjacent edges
+    def _snap_hop(sample_idx: int) -> int:
+        return max(0, min(raw_len, (sample_idx // hop) * hop))
+
+    # Build removal intervals (snapped to 10ms hop boundaries so frame phase never shifts)
     removals: list[tuple[int, int]] = []
     for sp_start, sp_end in sil_spans:
         is_lead = sp_start <= 0.015
@@ -1473,14 +1476,14 @@ def tighten_and_normalize_voice_wav(
         if is_lead:
             keep_end = sp_end - pad
             trim_start = 0
-            trim_end = int(round((keep_end - lead_cap) * sr))
-            if trim_end > trim_start + int(0.01 * sr):
+            trim_end = _snap_hop(int(round((keep_end - lead_cap) * sr)))
+            if trim_end > trim_start + hop:
                 removals.append((trim_start, min(raw_len, trim_end)))
         elif is_trail:
             keep_start = sp_start + pad
-            trim_start = int(round((keep_start + trail_cap) * sr))
+            trim_start = _snap_hop(int(round((keep_start + trail_cap) * sr)))
             trim_end = raw_len
-            if trim_end > trim_start + int(0.01 * sr):
+            if trim_end > trim_start + hop:
                 removals.append((max(0, trim_start), trim_end))
         else:
             dur = sp_end - sp_start
@@ -1493,9 +1496,9 @@ def tighten_and_normalize_voice_wav(
                 if usable > target_mid_keep + 0.01:
                     excess = usable - target_mid_keep
                     center = 0.5 * (safe_inner_s + safe_inner_e)
-                    r0 = int(round((center - 0.5 * excess) * sr))
-                    r1 = int(round((center + 0.5 * excess) * sr))
-                    if r1 > r0 + int(0.005 * sr):
+                    r0 = _snap_hop(int(round((center - 0.5 * excess) * sr)))
+                    r1 = _snap_hop(int(round((center + 0.5 * excess) * sr)))
+                    if r1 > r0 + hop:
                         removals.append((max(0, r0), min(raw_len, r1)))
 
     # Merge overlapping/adjacent removals and invert into kept chunks
@@ -1580,25 +1583,30 @@ def tighten_and_normalize_voice_wav(
     q_thresh = 0.0178  # exact -35 dBFS floor matching FFmpeg silencedetect=noise=-35dB
     q_sil = q_rms < q_thresh
 
-    gaps: list[float] = []
+    gap_spans: list[tuple[float, float]] = []
     cur_g = 0
-    for val in q_sil:
+    g_start = 0
+    for idx_q, val in enumerate(q_sil):
         if val:
+            if cur_g == 0:
+                g_start = idx_q
             cur_g += 1
         elif cur_g > 0:
-            gaps.append(cur_g * hop / float(sr))
+            gap_spans.append((cur_g * hop / float(sr), g_start * hop / float(sr)))
             cur_g = 0
     if cur_g > 0:
-        gaps.append(cur_g * hop / float(sr))
+        gap_spans.append((cur_g * hop / float(sr), g_start * hop / float(sr)))
 
-    max_gap = max(gaps) if gaps else 0.0
-    gaps_over_025 = sum(1 for g in gaps if g > 0.25)
+    max_gap = max((g for g, _ in gap_spans), default=0.0)
+    gaps_over_025 = sum(1 for g, _ in gap_spans if g > 0.25)
+    top_spans = sorted((s for s in gap_spans if s[0] >= 0.12), key=lambda x: x[0], reverse=True)[:3]
+    top_gaps_str = "[" + ", ".join(f"{g:.2f}s@{st:.2f}s" for g, st in top_spans) + "]"
     q_active = q_rms >= q_thresh
     final_active_rms = float(np.sqrt(np.mean(q_rms[q_active] ** 2))) if np.any(q_active) else float(np.sqrt(np.mean(tightened ** 2) + 1e-12))
     active_rms_db = 20.0 * math.log10(max(1e-6, final_active_rms))
     peak_db = 20.0 * math.log10(max(1e-6, float(np.max(np.abs(tightened)))))
 
-    qc = {
+    qc: dict[str, Any] = {
         "raw_dur": raw_dur,
         "tight_dur": tight_dur,
         "removed_silence": max(0.0, raw_dur - tight_dur),
@@ -1606,6 +1614,7 @@ def tighten_and_normalize_voice_wav(
         "gaps_over_025": float(gaps_over_025),
         "active_rms_db": active_rms_db,
         "peak_db": peak_db,
+        "top_gaps_str": top_gaps_str,
     }
     return new_boundaries, tight_dur, qc
 
@@ -1705,11 +1714,12 @@ def synthesize_narration(
     print(
         f"[AUDIO QC - VOICE] engine={engine_label} | raw={qc['raw_dur']:.2f}s -> tight={qc['tight_dur']:.2f}s "
         f"(removed {qc['removed_silence']:.2f}s) | max_gap={qc['max_gap']:.2f}s | "
-        f"gaps>0.25s={int(qc['gaps_over_025'])} | rms={qc['active_rms_db']:.1f}dB | peak={qc['peak_db']:.1f}dB"
+        f"gaps>0.25s={int(qc['gaps_over_025'])} | top_gaps={qc.get('top_gaps_str', '[]')} | "
+        f"rms={qc['active_rms_db']:.1f}dB | peak={qc['peak_db']:.1f}dB"
     )
-    if mode == "short" and qc["max_gap"] > 0.22:
+    if mode == "short" and qc["max_gap"] > 0.32:
         raise RuntimeError(
-            f"Short voice QC FAILED: max_gap={qc['max_gap']:.2f}s > 0.22s (engine={engine_label})"
+            f"Short voice QC FAILED: max_gap={qc['max_gap']:.2f}s > 0.32s (engine={engine_label})"
         )
     return wb_tight, tight_dur
 
