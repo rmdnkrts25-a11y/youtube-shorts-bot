@@ -38,6 +38,7 @@ AMAZON_PARTNER_TAG = os.environ.get("AMAZON_PARTNER_TAG", "").strip()
 YOUTUBE_CLIENT_ID = os.environ.get("YOUTUBE_CLIENT_ID", "").strip()
 YOUTUBE_CLIENT_SECRET = os.environ.get("YOUTUBE_CLIENT_SECRET", "").strip()
 YOUTUBE_REFRESH_TOKEN = os.environ.get("YOUTUBE_REFRESH_TOKEN", "").strip()
+UNLIST_VIDEO_IDS = os.environ.get("UNLIST_VIDEO_IDS", "").strip()
 
 _RAW_MODE = (os.environ.get("MODE") or os.environ.get("VIDEO_MODE") or "short").strip().lower()
 MODE = "sleep" if _RAW_MODE == "deep" else _RAW_MODE
@@ -3548,11 +3549,64 @@ def run_long_pipeline(
     return content.get("topic", title)
 
 
+def unlist_youtube_videos(video_ids: list[str], dry_run: bool = False) -> list[str]:
+    """Sets specified YouTube videos to unlisted without deleting any history or used_topics records."""
+    youtube = get_youtube_service()
+    unlisted: list[str] = []
+    for vid in video_ids:
+        resp = youtube.videos().list(part="status,snippet", id=vid).execute()
+        items = resp.get("items") or []
+        if not items:
+            print(f"[UNLIST] Bulunamadı: {vid}")
+            continue
+        item = items[0]
+        title = str((item.get("snippet") or {}).get("title", "")).strip()
+        status = dict(item.get("status") or {})
+        current_priv = status.get("privacyStatus", "")
+        if current_priv == "unlisted":
+            print(f"[UNLIST] Zaten liste dışı: {vid} ({title})")
+            unlisted.append(vid)
+            continue
+        status["privacyStatus"] = "unlisted"
+        if dry_run:
+            print(f"[DRY_RUN][UNLIST] {vid} ({title}) -> unlisted ({current_priv} -> unlisted)")
+            unlisted.append(vid)
+        else:
+            youtube.videos().update(
+                part="status",
+                body={"id": vid, "status": status},
+            ).execute()
+            print(f"[UNLIST] {vid} ({title}) -> unlisted")
+            unlisted.append(vid)
+
+    if unlisted and not dry_run and VIDEO_HISTORY_FILE.exists():
+        history = load_video_history()
+        changed = False
+        unlisted_set = set(unlisted)
+        for entry in history:
+            if entry.get("video_id") in unlisted_set:
+                entry["privacyStatus"] = "unlisted"
+                changed = True
+        if changed:
+            VIDEO_HISTORY_FILE.write_text(
+                json.dumps(history, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+    return unlisted
+
+
 def main() -> None:
     try:
         if MODE == "optimize":
             summary = analytics_brain.run_optimization_cycle(dry_run=DRY_RUN)
             print(f"[OPTIMIZE] Tamamlandı: {json.dumps(summary, ensure_ascii=False)}")
+            return
+        if MODE == "unlist":
+            ids = [tok.strip() for tok in re.split(r"[\s,;]+", UNLIST_VIDEO_IDS) if tok.strip()]
+            if not ids:
+                raise ValueError("UNLIST_VIDEO_IDS is empty.")
+            done = unlist_youtube_videos(ids, dry_run=DRY_RUN)
+            print(f"[UNLIST] Tamamlandı ({len(done)}/{len(ids)}): {', '.join(done)}")
             return
 
         used_topics = load_used_topics()
