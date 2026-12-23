@@ -85,6 +85,10 @@ GEMINI_TTS_MODELS = [
 ]
 GEMINI_TTS_VOICES = ["Charon", "Orus", "Alnilam", "Sadaltager"]
 GEMINI_TTS_SLEEP_VOICES = ["Enceladus", "Umbriel", "Schedar"]
+GEMINI_IMAGE_MODELS = [
+    "gemini-nano-banana-2.1",
+    "gemini-3.1-flash-lite-image",
+]
 _GEMINI_TTS_AVAILABLE: Optional[bool] = None
 _LAST_TTS_VOICE: str = ""
 _LAST_TTS_ENGINE: str = ""
@@ -625,16 +629,21 @@ You are an elite viral YouTube Shorts scriptwriter for the English deep-space ch
 {companion_hint}
 {strategy_block}{trends_block}
 
-STRICT RULES FOR VIRAL RETENTION & BREAKING 1,000-VIEW WALL:
-1. Length: STRICTLY 92 to 112 words total (targets the proven 32-42 second astronomy Shorts sweet spot for maximum watch-time & re-watch retention).
-2. Mandatory 4-Beat Retention Curve:
+STRICT RULES FOR VIRAL RETENTION & BREAKING 100K+ VIEWS:
+1. Length: STRICTLY 82 to 102 words total (targets the ultra-high-completion 27-35 second Shorts sweet spot engineered for >100% re-watch retention).
+2. Mandatory 4-Beat Retention Curve + TRUE Split-Sentence Seamless Loop:
+   - Word #1 MUST start mid-thought so the VERY LAST clause of the script flows grammatically straight into Word #1 with ZERO pause (e.g., ending: "...and the terrifying part about falling in" -> start: "is that from outside, you appear to freeze forever.").
    - Beat 1 (0-3s / First 6-8 words): Immediate concrete scale shock, alien world, or survival threat. ZERO filler, ZERO greetings, ZERO "Did you know".
-   - Beat 2 (3-15s): Vivid second-person astrophysics escalation with real numbers.
-   - Beat 3 (15-20s): Mid-Short PATTERN-INTERRUPT re-hook (e.g. "But that isn't even the terrifying part..." or "And then physics completely breaks...").
-   - Beat 4 (20-38s): Mind-blowing climax whose VERY LAST clause flows smoothly back into word #1 for >100% seamless loop retention.
+   - Beat 2 (3-13s): Vivid second-person astrophysics escalation with real numbers.
+   - Beat 3 (13-18s): Mid-Short PATTERN-INTERRUPT re-hook (e.g. "But that isn't even the terrifying part..." or "And then physics completely breaks...").
+   - Beat 4 (18-32s): Mind-blowing climax ending on an unfinished grammatical bridge that connects seamlessly back into Word #1.
 3. Scientific Accuracy: Use real astronomy facts, distances, speeds, temperatures, or real cataloged objects (TON 618, HD 189733b, Europa, Boötes Void, Voyager 1, neutron stars, JWST, Sagittarius A*, Pluto).
 4. Visuals (NASA Public-Domain Library uses strict keyword matching — keep queries SHORT, 1-2 concrete words!):
    - "hook_banner": 2 to 4 UPPERCASE punchy words with a number or shock (e.g. "5,400 MPH GLASS RAIN", "66 BILLION SUNS", "NO ESCAPE POINT")
+   - "scenes": EXACTLY 8 ordered storyboard beats from opening hook to loop climax, each with:
+     - "image_prompt": cinematic vertical 9:16 astrophotography prompt (NO text/labels)
+     - "nasa_query": SHORT 1-2 word NASA query (e.g. "black hole", "nebula", "saturn")
+     - "stat_badge": optional short 2-4 word uppercase stat/milestone badge (e.g. "5,400 MPH", "10,000,000 G", or "")
    - "nasa_queries": EXACTLY 12 short 1-2 word NASA image search terms (e.g. "black hole", "nebula", "saturn", "jupiter", "supernova", "exoplanet", "galaxy", "hubble", "webb", "mars", "sun", "milky way")
    - "broll_queries": EXACTLY 6 short 2-word space motion video queries (e.g. "nebula space", "galaxy stars", "planet orbit", "solar system", "earth space", "cosmos")
 5. Keywords: List 10-14 impactful single words that actually appear in the script.
@@ -649,10 +658,17 @@ Return STRICT JSON with this exact schema:
   "title": "Compelling space Shorts title under 58 chars without #shorts",
   "hook_banner": "66 BILLION SUNS",
   "description": "2-sentence intriguing astronomy summary without spoilers.",
-  "engagement_question": "One sharp cosmic curiosity question for the comments.",
+  "engagement_question": "One sharp cosmic curiosity debate question for the comments.",
   "tags": ["space", "astronomy", "universe", "black hole", "cosmos", "shorts", "nasa", "science"],
-  "script": "Full 92-112 word narration script with 4-beat retention curve, concrete numbers, mid-Short re-hook, and seamless loop.",
+  "script": "Full 82-102 word narration script with 4-beat retention curve, concrete numbers, mid-Short re-hook, and true split-sentence seamless loop.",
   "highlight_words": ["word1", "word2", "word3"],
+  "scenes": [
+    {{
+      "image_prompt": "Vertical 9:16 deep space visualization of a glowing golden accretion disk around a black hole",
+      "nasa_query": "black hole",
+      "stat_badge": "66 BILLION SUNS"
+    }}
+  ],
   "nasa_queries": ["black hole", "webb", "nebula", "supernova", "galaxy", "saturn", "jupiter", "exoplanet", "hubble", "mars", "milky way", "sun"],
   "broll_queries": ["nebula space", "galaxy stars", "planet orbit", "cosmos", "earth space", "solar system"]
 }}
@@ -662,20 +678,20 @@ Return STRICT JSON with this exact schema:
         res = call_gemini_json(prompt, max_tokens=8192)
         cleaned_script = clean_spoken_script(str(res.get("script", ""))).replace("\n", " ")
         words = cleaned_script.split()
-        if len(words) > 122:
+        if len(words) > 112:
             sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", cleaned_script) if s.strip()]
             kept: list[str] = []
             count = 0
             for sent in sentences:
                 sw = len(sent.split())
-                if kept and count + sw > 116:
+                if kept and count + sw > 106:
                     break
                 kept.append(sent)
                 count += sw
-            cleaned_script = " ".join(kept) if kept else " ".join(words[:112])
+            cleaned_script = " ".join(kept) if kept else " ".join(words[:102])
             words = cleaned_script.split()
         res["script"] = cleaned_script
-        if len(words) >= 75 or attempt == 2:
+        if len(words) >= 70 or attempt == 2:
             break
         print(f"[SHORT] Senaryo çok kısa ({len(words)} kelime), yeniden üretiliyor...")
 
@@ -2021,8 +2037,10 @@ def build_shorts_kinetic_ass(
     play_res_x: int = 1080,
     play_res_y: int = 1920,
     hook_banner: str = "",
+    total_duration: float = 0.0,
+    stage_badges: Optional[list[dict[str, Any]]] = None,
 ) -> None:
-    """Builds Frame-0 HookBanner + 2-3 word kinetic gold/cyan scale-pop .ass captions."""
+    """Builds Frame-0 HookBanner, top retention ProgressBar, StageBadges & kinetic gold/cyan captions."""
     _ = {re.sub(r"[^a-z]", "", w.lower()) for w in highlight_words if w}
 
     header = f"""[Script Info]
@@ -2035,22 +2053,46 @@ ScaledBorderAndShadow: yes
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Default,DejaVu Sans,74,&H00FFFFFF,&H00F8BD38,&H00000000,&H90000000,-1,0,0,0,100,100,1,0,1,7,3,5,90,90,420,1
-Style: HookBanner,DejaVu Sans,60,&H0015CCFA,&H00FFFFFF,&H00000000,&HC0000000,-1,0,0,0,100,100,2,0,1,7,3,8,90,90,230,1
+Style: HookBanner,DejaVu Sans,60,&H0015CCFA,&H00FFFFFF,&H00000000,&HC0000000,-1,0,0,0,100,100,2,0,1,7,3,8,90,90,220,1
+Style: StageBadge,DejaVu Sans,44,&H00F8BD38,&H00FFFFFF,&H00000000,&HC0000000,-1,0,0,0,100,100,2,0,1,6,2,8,70,70,315,1
+Style: ProgressBar,DejaVu Sans,10,&H00F8BD38,&H00F8BD38,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     lines = [header]
 
+    if total_duration > 0.2:
+        dur_ms = max(200, int(round(total_duration * 1000.0)))
+        lines.append(
+            f"Dialogue: 2,0:00:00.00,{format_ass_time(total_duration)},ProgressBar,,0,0,0,,"
+            + r"{\an7\pos(0,0)\p1\c&H00F8BD38&\bord0\shad0\clip(0,0,0,10)\t(0,"
+            + str(dur_ms)
+            + r",\clip(0,0,1080,10))}m 0 0 l 1080 0 l 1080 10 l 0 10{\p0}"
+            + "\n"
+        )
+
     clean_banner = sanitize_ass_text(hook_banner).upper()
     if clean_banner:
         banner_words = clean_banner.split()[:5]
         lines.append(
-            "Dialogue: 1,0:00:00.00,0:00:02.40,HookBanner,,0,0,0,,"
-            + r"{\fad(0,250)}"
+            "Dialogue: 1,0:00:00.00,0:00:02.60,HookBanner,,0,0,0,,"
+            + r"{\fscx114\fscy114\t(0,220,\fscx100\fscy100)\fad(0,220)}"
             + " ".join(banner_words)
             + "\n"
         )
+
+    for badge in (stage_badges or []):
+        b_txt = sanitize_ass_text(str(badge.get("text", ""))).upper()
+        b_start = max(0.0, float(badge.get("start", 0.0)))
+        b_end = float(badge.get("end", b_start + 1.8))
+        if b_txt and b_end > b_start + 0.35:
+            lines.append(
+                f"Dialogue: 1,{format_ass_time(b_start)},{format_ass_time(b_end)},StageBadge,,0,0,0,,"
+                + r"{\fscx108\fscy108\t(0,160,\fscx100\fscy100)\fad(80,150)}"
+                + b_txt
+                + "\n"
+            )
 
     i = 0
     n = len(boundaries)
@@ -2247,42 +2289,53 @@ def generate_ai_image_tier1(prompt_text: str, index: int, vertical: bool) -> Opt
             print(f"FAL AI görsel uyarısı: {err}")
 
     if GEMINI_API_KEY and _GEMINI_IMAGE_AVAILABLE is not False:
-        try:
-            aspect_hint = "vertical 9:16 portrait" if vertical else "cinematic 16:9 widescreen"
-            resp = requests.post(
-                "https://generativelanguage.googleapis.com/v1beta/interactions",
-                headers={
-                    "x-goog-api-key": GEMINI_API_KEY,
-                    "Content-Type": "application/json",
-                    "Api-Revision": "2026-05-20",
-                },
-                json={
-                    "model": "gemini-2.5-flash-image",
-                    "input": [
-                        {
-                            "type": "text",
-                            "text": (
-                                f"Create a breathtaking {aspect_hint} deep-space astrophotography image depicting: "
-                                f"{prompt_text}. James Webb style luminous nebula, stars, obsidian shadows, no text."
-                            ),
-                        }
-                    ],
-                },
-                timeout=45,
-            )
-            if resp.status_code in {400, 401, 403, 404, 429}:
-                _GEMINI_IMAGE_AVAILABLE = False
-                return None
-            resp.raise_for_status()
-            img_bytes = _extract_gemini_image_bytes(resp.json())
-            if img_bytes:
-                out_p = WORK_DIR / f"gemini_space_{index}.png"
-                out_p.write_bytes(img_bytes)
-                if is_valid_image(out_p):
-                    _GEMINI_IMAGE_AVAILABLE = True
-                    return out_p
-            _GEMINI_IMAGE_AVAILABLE = False
-        except Exception:
+        aspect_hint = "vertical 9:16 portrait" if vertical else "cinematic 16:9 widescreen"
+        hard_fail_count = 0
+        for img_model in GEMINI_IMAGE_MODELS:
+            try:
+                resp = requests.post(
+                    "https://generativelanguage.googleapis.com/v1beta/interactions",
+                    headers={
+                        "x-goog-api-key": GEMINI_API_KEY,
+                        "Content-Type": "application/json",
+                        "Api-Revision": "2026-05-20",
+                    },
+                    json={
+                        "model": img_model,
+                        "input": [
+                            {
+                                "type": "text",
+                                "text": (
+                                    f"Create a breathtaking {aspect_hint} deep-space astrophotography cinema frame depicting: "
+                                    f"{prompt_text}. James Webb and Interstellar IMAX style luminous nebula, dark obsidian shadows, "
+                                    f"zero text, zero letters, zero watermarks, zero UI."
+                                ),
+                            }
+                        ],
+                    },
+                    timeout=55,
+                )
+                if resp.status_code in {401, 403}:
+                    _GEMINI_IMAGE_AVAILABLE = False
+                    return None
+                if resp.status_code == 429:
+                    # Transient quota limit: skip AI for this scene without disabling future scenes
+                    print(f"Nano Banana ({img_model}) 429 — bu sahne NASA yedeğiyle devam ediyor.")
+                    return None
+                if resp.status_code in {400, 404}:
+                    hard_fail_count += 1
+                    continue
+                resp.raise_for_status()
+                img_bytes = _extract_gemini_image_bytes(resp.json())
+                if img_bytes:
+                    out_p = WORK_DIR / f"gemini_space_{index}.png"
+                    out_p.write_bytes(img_bytes)
+                    if is_valid_image(out_p):
+                        _GEMINI_IMAGE_AVAILABLE = True
+                        return out_p
+            except Exception as err:
+                print(f"Nano Banana ({img_model}) görsel uyarısı: {err}")
+        if hard_fail_count >= len(GEMINI_IMAGE_MODELS):
             _GEMINI_IMAGE_AVAILABLE = False
 
     return None
@@ -2293,6 +2346,7 @@ def download_nasa_space_image(
     index: int,
     seen_ids: set[str],
     validator: Optional[Any] = None,
+    preserve_rank: bool = False,
 ) -> Optional[Path]:
     """Tier 2: Free public-domain NASA 4K space photography (images-api.nasa.gov, zero API key)."""
     check_fn = validator or is_cosmic_editorial_image
@@ -2308,7 +2362,13 @@ def download_nasa_space_image(
             items = resp.json().get("collection", {}).get("items", [])
             if not items:
                 continue
-            random.shuffle(items)
+            if preserve_rank:
+                head = items[:4]
+                tail = items[4:12]
+                random.shuffle(head)
+                items = head + tail
+            else:
+                random.shuffle(items)
             for item in items[:12]:
                 data = (item.get("data") or [{}])[0]
                 nasa_id = str(data.get("nasa_id") or "")
@@ -2516,11 +2576,15 @@ def resolve_scene_media(
     vertical: bool,
     seen_ids: set[str],
     prefer_motion: bool = False,
+    allow_ai: bool = True,
+    ai_prompt: str = "",
+    preserve_rank: bool = False,
 ) -> Path:
-    """Fetches NASA 4K photography & real space animations with stock B-roll & procedural nebula fallbacks."""
-    ai_art = generate_ai_image_tier1(nasa_query, scene_idx, vertical)
-    if ai_art:
-        return ai_art
+    """Fetches AI hero art, NASA 4K photography & real space animations with stock B-roll & nebula fallbacks."""
+    if allow_ai:
+        ai_art = generate_ai_image_tier1(ai_prompt or nasa_query, scene_idx, vertical)
+        if ai_art:
+            return ai_art
 
     if prefer_motion:
         nasa_vid = download_nasa_space_video(nasa_query, scene_idx, seen_ids)
@@ -2530,7 +2594,9 @@ def resolve_scene_media(
         if broll:
             return broll
 
-    nasa_img = download_nasa_space_image(nasa_query, scene_idx, seen_ids)
+    nasa_img = download_nasa_space_image(
+        nasa_query, scene_idx, seen_ids, preserve_rank=preserve_rank
+    )
     if nasa_img:
         return nasa_img
 
@@ -2560,14 +2626,17 @@ def _fit_cover_image(img: Image.Image, target_w: int, target_h: int) -> Image.Im
     return resized.crop((left, top, left + target_w, top + target_h))
 
 
-def _prepare_overscan_image(media_path: Path, width: int, height: int) -> Path:
-    over_w = int(round(width * 1.16))
-    over_h = int(round(height * 1.16))
+def _prepare_overscan_image(
+    media_path: Path, width: int, height: int, scale_factor: float = 1.16
+) -> Path:
+    over_w = int(round(width * scale_factor))
+    over_h = int(round(height * scale_factor))
     if over_w % 2:
         over_w += 1
     if over_h % 2:
         over_h += 1
-    out_p = WORK_DIR / f"over_{media_path.stem}.jpg"
+    tag = "z" if scale_factor > 1.25 else "p"
+    out_p = WORK_DIR / f"over_{tag}_{media_path.stem}.jpg"
     with Image.open(media_path) as img:
         fitted = _fit_cover_image(img.convert("RGB"), over_w, over_h)
         fitted.save(out_p, "JPEG", quality=92)
@@ -2605,8 +2674,9 @@ def render_scene_segment(
     brightness: float = 0.0,
     preset: str = "veryfast",
     crf: int = 21,
+    camera_mode: str = "pan",
 ) -> None:
-    """Renders normalized space scene with smooth linear Ken Burns glides and vivid cosmic grading."""
+    """Renders normalized space scene with smooth linear Ken Burns pans or zoompan cinema moves."""
     is_image = media_path.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}
     fade_filters = ""
     if fade_duration > 0.0 and duration > fade_duration * 2.2:
@@ -2617,23 +2687,48 @@ def render_scene_segment(
         )
 
     if is_image:
-        overscan_p = _prepare_overscan_image(media_path, width, height)
-        x_expr, y_expr = camera_crop_expression(width, height, duration, scene_index)
-        vf = (
-            f"crop={width}:{height}:'{x_expr}':'{y_expr}',"
-            f"eq=contrast={contrast:.2f}:brightness={brightness:.2f}:saturation={saturation:.2f},"
-            f"vignette=PI/4.5{fade_filters},fps={fps},format=yuv420p"
-        )
-        cmd = [
-            "ffmpeg", "-y",
-            "-loop", "1",
-            "-i", str(overscan_p),
-            "-t", f"{duration:.3f}",
-            "-vf", vf,
-            "-r", str(fps),
-            "-c:v", "libx264", "-preset", preset, "-crf", str(crf), "-an",
-            str(output_mp4),
-        ]
+        if camera_mode in {"hook_zoom_in", "zoom_in", "zoom_out"}:
+            overscan_p = _prepare_overscan_image(media_path, width, height, scale_factor=1.40)
+            frames = max(15, int(round(duration * fps)))
+            if camera_mode == "hook_zoom_in":
+                z_expr = f"min(1.26,1+0.26*(1-pow(1-min(1,on/{frames}),2)))"
+            elif camera_mode == "zoom_in":
+                z_expr = f"min(1.20,1+0.20*(on/{frames}))"
+            else:
+                z_expr = f"max(1.0,1.20-0.20*(on/{frames}))"
+            vf = (
+                f"zoompan=z='{z_expr}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
+                f"d={frames}:s={width}x{height}:fps={fps},"
+                f"eq=contrast={contrast:.2f}:brightness={brightness:.2f}:saturation={saturation:.2f},"
+                f"vignette=PI/4.5{fade_filters},format=yuv420p"
+            )
+            cmd = [
+                "ffmpeg", "-y",
+                "-i", str(overscan_p),
+                "-t", f"{duration:.3f}",
+                "-vf", vf,
+                "-r", str(fps),
+                "-c:v", "libx264", "-preset", preset, "-crf", str(crf), "-an",
+                str(output_mp4),
+            ]
+        else:
+            overscan_p = _prepare_overscan_image(media_path, width, height, scale_factor=1.16)
+            x_expr, y_expr = camera_crop_expression(width, height, duration, scene_index)
+            vf = (
+                f"crop={width}:{height}:'{x_expr}':'{y_expr}',"
+                f"eq=contrast={contrast:.2f}:brightness={brightness:.2f}:saturation={saturation:.2f},"
+                f"vignette=PI/4.5{fade_filters},fps={fps},format=yuv420p"
+            )
+            cmd = [
+                "ffmpeg", "-y",
+                "-loop", "1",
+                "-i", str(overscan_p),
+                "-t", f"{duration:.3f}",
+                "-vf", vf,
+                "-r", str(fps),
+                "-c:v", "libx264", "-preset", preset, "-crf", str(crf), "-an",
+                str(output_mp4),
+            ]
     else:
         vf = (
             f"scale={width}:{height}:force_original_aspect_ratio=increase,"
@@ -2719,7 +2814,23 @@ def compose_cosmic_ambient_wav(
     lp_kernel = np.hanning(64).astype(np.float32)
     lp_kernel /= float(np.sum(lp_kernel))
 
-    _ = (chapter_offsets, cut_offsets)
+    _ = chapter_offsets
+    # Filter tactile IMAX air-whoosh transition offsets (Shorts only; max 6 spaced >=2.8s)
+    selected_whooshes: list[float] = []
+    if not sleep_mode and hook_impact and cut_offsets:
+        last_w = -99.0
+        for off in sorted(float(x) for x in cut_offsets):
+            if 1.8 <= off <= (duration - 1.5) and (off - last_w) >= 2.8:
+                selected_whooshes.append(off)
+                last_w = off
+                if len(selected_whooshes) >= 6:
+                    break
+    whoosh_half_n = int(round(0.11 * sr))
+    whoosh_k_narrow = np.hanning(18).astype(np.float32)
+    whoosh_k_narrow /= float(np.sum(whoosh_k_narrow))
+    whoosh_k_wide = np.hanning(110).astype(np.float32)
+    whoosh_k_wide /= float(np.sum(whoosh_k_wide))
+    whoosh_env = np.hanning(whoosh_half_n * 2).astype(np.float32)
 
     with wave.open(str(output_wav), "wb") as wf:
         wf.setnchannels(2)
@@ -2761,8 +2872,42 @@ def compose_cosmic_ambient_wav(
 
             lfo = (0.88 + 0.12 * np.sin(2.0 * np.pi * (0.04 if sleep_mode else 0.08) * t)).astype(np.float32)
             gain = 0.16 if sleep_mode else 0.20
-            left = pad_l * lfo * gain
-            right = pad_r * lfo * gain
+            if not sleep_mode and hook_impact and duration > 8.0:
+                # Subtle mid-Short tension swell lifting the twist beat
+                swell = 0.05 * np.exp(-0.5 * ((t - 0.52 * duration) / 2.5) ** 2)
+                left = pad_l * lfo * (gain + swell)
+                right = pad_r * lfo * (gain + swell)
+            else:
+                left = pad_l * lfo * gain
+                right = pad_r * lfo * gain
+
+            if not sleep_mode and hook_impact:
+                # Frame-0 Sub-Bass Impact: smooth 68Hz -> 28Hz cosine-enveloped drop (0.00..0.55s)
+                if start == 0:
+                    imp_n = min(n, int(round(0.55 * sr)))
+                    t_imp = np.arange(imp_n, dtype=np.float64) / float(sr)
+                    f_imp = 68.0 - 40.0 * (t_imp / 0.55)
+                    ph_imp = 2.0 * np.pi * np.cumsum(f_imp) / float(sr)
+                    env_imp = 0.5 * (1.0 + np.cos(np.pi * np.clip(t_imp / 0.55, 0.0, 1.0)))
+                    sub_drop = (0.25 * env_imp * np.sin(ph_imp)).astype(np.float32)
+                    left[:imp_n] += sub_drop
+                    right[:imp_n] += sub_drop
+
+                # Filtered Cosmic Air-Whooshes on major scene cuts
+                for w_off in selected_whooshes:
+                    w_center = int(round(w_off * sr))
+                    w_s = w_center - whoosh_half_n
+                    w_e = w_center + whoosh_half_n
+                    ov_s = max(start, w_s)
+                    ov_e = min(end, w_e)
+                    if ov_e <= ov_s:
+                        continue
+                    raw_noise = rng.normal(0.0, 1.0, whoosh_half_n * 2).astype(np.float32)
+                    hp_lo = np.convolve(raw_noise, whoosh_k_narrow, mode="same") - np.convolve(raw_noise, whoosh_k_wide, mode="same")
+                    peak_w = float(np.max(np.abs(hp_lo)) + 1e-6)
+                    whoosh = (hp_lo / peak_w) * whoosh_env * 0.075
+                    left[ov_s - start : ov_e - start] += whoosh[ov_s - w_s : ov_e - w_s]
+                    right[ov_s - start : ov_e - start] += whoosh[ov_s - w_s : ov_e - w_s]
 
             if sleep_mode:
                 # Silky bounded double-Hann lowpass rumble (zero DC drift, zero clipping, zero buzz)
@@ -3347,14 +3492,37 @@ def build_long_description(
     return "\n\n".join(p for p in parts if p)
 
 
+def _find_phrase_start_time(
+    boundaries: list[dict[str, Any]], phrase: str, fallback: float
+) -> float:
+    """Finds exact start timestamp (in seconds) of a spoken phrase inside WordBoundary timings."""
+    target_toks = [re.sub(r"[^a-z0-9]", "", w.lower()) for w in phrase.split()]
+    target_toks = [t for t in target_toks if t]
+    if not target_toks or not boundaries:
+        return fallback
+    b_toks = [re.sub(r"[^a-z0-9]", "", str(item.get("text", "")).lower()) for item in boundaries]
+    t_len = len(target_toks)
+    for i in range(len(b_toks) - t_len + 1):
+        if b_toks[i : i + t_len] == target_toks:
+            return max(0.0, float(boundaries[i]["start"]))
+    # Fallback: match first 2 tokens if punctuation/spelling varied slightly
+    if t_len >= 2:
+        for i in range(len(b_toks) - 1):
+            if b_toks[i : i + 2] == target_toks[:2]:
+                return max(0.0, float(boundaries[i]["start"]))
+    return fallback
+
+
 def run_short_pipeline(
-    used_topics: list[str], history: list[dict[str, Any]]
+    used_topics: list[str],
+    history: list[dict[str, Any]],
+    custom_spec: Optional[dict[str, Any]] = None,
 ) -> str:
     companion_long = get_featured_watch_hour_video(history)
-    content = generate_short_content(used_topics, companion_long=companion_long)
+    content = dict(custom_spec) if custom_spec else generate_short_content(used_topics, companion_long=companion_long)
     k_voice = random.choice(KOKORO_VOICES)
     e_voice = random.choice(EDGE_VOICE_POOL)
-    g_voice = random.choice(GEMINI_TTS_VOICES)
+    g_voice = str(content.get("voice_gemini") or "").strip() or random.choice(GEMINI_TTS_VOICES)
     print(f"[SHORT] Konu: {content.get('topic')} | Başlık: {content.get('title')} | Ses: gemini:{g_voice} (yedek: {e_voice})")
 
     voice_wav = WORK_DIR / "voice_short.wav"
@@ -3364,6 +3532,109 @@ def run_short_pipeline(
     )
     used_voice = _LAST_TTS_VOICE or e_voice
 
+    local_scenes = list(content.get("local_scenes") or [])
+    ordered_scenes = list(content.get("scenes") or [])
+    stage_badges: list[dict[str, Any]] = []
+    segments: list[Path] = []
+    cut_offsets: list[float] = []
+
+    if local_scenes:
+        # Bespoke flagship mode: lock every cinema frame & HUD stage badge to exact spoken phrase
+        starts: list[float] = []
+        for idx, sc in enumerate(local_scenes):
+            if idx == 0:
+                starts.append(0.0)
+            else:
+                fb = (total_duration * idx) / float(len(local_scenes))
+                t_st = _find_phrase_start_time(boundaries, str(sc.get("trigger_phrase", "")), fb)
+                if t_st <= starts[-1] + 0.6:
+                    t_st = min(total_duration - 0.5, starts[-1] + max(1.0, (total_duration - starts[-1]) / float(len(local_scenes) - idx + 1)))
+                starts.append(t_st)
+
+        print(f"[FLAGSHIP] Sahne zamanlamaları ({len(local_scenes)} sahne, {total_duration:.2f}s): " + ", ".join(f"S{i}@{s:.2f}s" for i, s in enumerate(starts)))
+
+        for idx, sc in enumerate(local_scenes):
+            s_start = starts[idx]
+            s_end = starts[idx + 1] if idx + 1 < len(local_scenes) else total_duration + 0.14
+            seg_dur = max(0.8, s_end - s_start)
+            if idx > 0:
+                cut_offsets.append(s_start)
+
+            badge_txt = str(sc.get("badge", "")).strip()
+            if badge_txt and idx > 0:
+                b_end = min(s_end - 0.15, s_start + 2.2)
+                if b_end > s_start + 0.45:
+                    stage_badges.append({"text": badge_txt, "start": s_start, "end": b_end})
+            elif badge_txt and idx == 0:
+                b_end = min(s_end - 0.15, 2.5)
+                if b_end > 0.5:
+                    stage_badges.append({"text": badge_txt, "start": 0.15, "end": b_end})
+
+            img_p = Path(str(sc["file"]))
+            if not img_p.exists():
+                raise FileNotFoundError(f"Flagship scene asset missing: {img_p}")
+            cam_mode = str(sc.get("camera") or ("hook_zoom_in" if idx == 0 else ("zoom_out" if idx % 2 == 0 else "zoom_in")))
+            seg = WORK_DIR / f"seg_{idx}.mp4"
+            render_scene_segment(
+                img_p, seg_dur, seg, 1080, 1920,
+                contrast=(1.14 if idx == 0 else 1.11),
+                saturation=(1.18 if idx == 0 else 1.14),
+                scene_index=idx, fps=30, fade_duration=0.0,
+                brightness=(0.03 if idx == 0 else 0.01),
+                preset="veryfast", crf=20,
+                camera_mode=cam_mode,
+            )
+            segments.append(seg)
+    else:
+        nasa_qs = list(content.get("nasa_queries") or content.get("art_queries") or [])
+        broll_qs = list(content.get("broll_queries", []))
+        num_scenes = 16 if ordered_scenes else 22
+        scene_dur = total_duration / float(num_scenes)
+        seen_ids: set[str] = set()
+
+        for idx in range(num_scenes):
+            s_start = idx * scene_dur
+            if idx > 0 and idx % 2 == 1:
+                cut_offsets.append(s_start)
+
+            if ordered_scenes:
+                ord_item = ordered_scenes[min(len(ordered_scenes) - 1, (idx * len(ordered_scenes)) // num_scenes)]
+                nq = str(ord_item.get("nasa_query") or (nasa_qs[idx % len(nasa_qs)] if nasa_qs else NASA_FALLBACK_QUERIES[idx % len(NASA_FALLBACK_QUERIES)]))
+                ai_p = str(ord_item.get("image_prompt", ""))
+                badge_txt = str(ord_item.get("stat_badge", "")).strip()
+                if badge_txt and idx > 0 and (idx * len(ordered_scenes)) // num_scenes != ((idx - 1) * len(ordered_scenes)) // num_scenes:
+                    stage_badges.append({"text": badge_txt, "start": s_start, "end": min(total_duration, s_start + 2.0)})
+                preserve = True
+            else:
+                nq = nasa_qs[idx % len(nasa_qs)] if nasa_qs else NASA_FALLBACK_QUERIES[idx % len(NASA_FALLBACK_QUERIES)]
+                ai_p = ""
+                preserve = False
+
+            bq = broll_qs[idx % len(broll_qs)] if broll_qs else FALLBACK_BROLL_QUERIES[idx % len(FALLBACK_BROLL_QUERIES)]
+            # Hero scenes (first ~4 beats = scroll-stop window) get Nano Banana priority; rest use NASA 4K + motion
+            raw = resolve_scene_media(
+                nq, bq, idx, vertical=True, seen_ids=seen_ids,
+                prefer_motion=(idx >= 4 and idx % 4 == 2),
+                allow_ai=(idx < 4),
+                ai_prompt=ai_p,
+                preserve_rank=preserve,
+            )
+            cam_mode = (
+                "hook_zoom_in" if idx == 0 else ("zoom_out" if idx % 3 == 1 else ("zoom_in" if idx % 3 == 2 else "pan"))
+            )
+            seg = WORK_DIR / f"seg_{idx}.mp4"
+            seg_dur = scene_dur + (0.14 if idx == num_scenes - 1 else 0.0)
+            render_scene_segment(
+                raw, seg_dur, seg, 1080, 1920,
+                contrast=(1.16 if idx == 0 else 1.13),
+                saturation=(1.22 if idx == 0 else 1.16),
+                scene_index=idx, fps=30, fade_duration=0.0,
+                brightness=(0.05 if idx == 0 else 0.01),
+                preset="veryfast", crf=21,
+                camera_mode=cam_mode,
+            )
+            segments.append(seg)
+
     ass_path = WORK_DIR / "captions.ass"
     srt_path = WORK_DIR / "captions.srt"
     build_srt_from_boundaries(boundaries, srt_path, words_per_cue=7)
@@ -3371,48 +3642,16 @@ def run_short_pipeline(
     build_shorts_kinetic_ass(
         boundaries, content.get("highlight_words", []), ass_path, 1080, 1920,
         hook_banner=str(banner_text),
+        total_duration=total_duration,
+        stage_badges=stage_badges,
     )
-
-    nasa_qs = list(content.get("nasa_queries") or content.get("art_queries") or [])
-    broll_qs = list(content.get("broll_queries", []))
-    num_scenes = 22
-    scene_pairs: list[tuple[str, str]] = []
-    for idx in range(num_scenes):
-        nq = nasa_qs[idx % len(nasa_qs)] if nasa_qs else NASA_FALLBACK_QUERIES[idx % len(NASA_FALLBACK_QUERIES)]
-        bq = broll_qs[idx % len(broll_qs)] if broll_qs else FALLBACK_BROLL_QUERIES[idx % len(FALLBACK_BROLL_QUERIES)]
-        scene_pairs.append((nq, bq))
-
-    scene_dur = total_duration / len(scene_pairs)
-    seen_ids: set[str] = set()
-    segments = []
-    cut_offsets: list[float] = []
-
-    for idx, (nq, bq) in enumerate(scene_pairs):
-        if idx > 0 and idx % 2 == 1:
-            cut_offsets.append(idx * scene_dur)
-        # Frame 0 opens on ultra-vivid NASA 4K space shot; ~1.6-1.8s rapid cuts maximize retention
-        raw = resolve_scene_media(
-            nq, bq, idx, vertical=True, seen_ids=seen_ids,
-            prefer_motion=(idx % 4 == 2),
-        )
-        seg = WORK_DIR / f"seg_{idx}.mp4"
-        seg_dur = scene_dur + (0.14 if idx == len(scene_pairs) - 1 else 0.0)
-        render_scene_segment(
-            raw, seg_dur, seg, 1080, 1920,
-            contrast=(1.16 if idx == 0 else 1.13),
-            saturation=(1.22 if idx == 0 else 1.16),
-            scene_index=idx, fps=30, fade_duration=0.0,
-            brightness=(0.05 if idx == 0 else 0.01),
-            preset="veryfast", crf=21,
-        )
-        segments.append(seg)
 
     merged_video = WORK_DIR / "merged_short.mp4"
     concat_video_segments(segments, merged_video)
 
     score_wav = WORK_DIR / "score_short.wav"
     compose_cosmic_ambient_wav(
-        total_duration + 0.35, score_wav, fade_out_duration=0.6,
+        total_duration + 0.25, score_wav, fade_out_duration=0.18,
         hook_impact=True, cut_offsets=cut_offsets, sleep_mode=False,
     )
 
@@ -3755,7 +3994,13 @@ def main() -> None:
 
         used_topics = load_used_topics()
         history = load_video_history()
-        if MODE in {"long", "sleep"}:
+        if MODE == "flagship":
+            spec_path = Path("flagship_short.json")
+            if not spec_path.exists():
+                raise FileNotFoundError("flagship_short.json not found for MODE=flagship.")
+            custom_spec = json.loads(spec_path.read_text(encoding="utf-8"))
+            new_topic = run_short_pipeline(used_topics, history, custom_spec=custom_spec)
+        elif MODE in {"long", "sleep"}:
             new_topic = run_long_pipeline(used_topics, history, mode=MODE)
         else:
             new_topic = run_short_pipeline(used_topics, history)

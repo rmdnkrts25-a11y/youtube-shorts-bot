@@ -1,0 +1,85 @@
+{
+  "topic": "Every Second Inside a Black Hole",
+  "title": "What Happens Every Second Inside a Black Hole",
+  "hook_banner": "INSIDE A BLACK HOLE",
+  "voice_gemini": "Charon",
+  "description": "What really happens second by second as you cross a black hole's event horizon—and why anyone watching from outside sees time stop forever.",
+  "engagement_question": "Would you survive longer falling into a supermassive black hole or a small one? Drop your guess below.",
+  "tags": [
+    "black hole",
+    "space",
+    "astronomy",
+    "event horizon",
+    "physics",
+    "universe",
+    "cosmos",
+    "shorts",
+    "nasa",
+    "science"
+  ],
+  "highlight_words": [
+    "freeze",
+    "never",
+    "black",
+    "hole",
+    "second",
+    "golden",
+    "ring",
+    "event",
+    "horizon",
+    "nothing",
+    "future",
+    "universe",
+    "million",
+    "gravity",
+    "atoms",
+    "space",
+    "time",
+    "terrifying"
+  ],
+  "script": "is that to everyone watching from outside, you never actually fall in. Here is what happens every second you fall into a black hole. Second one: gravity bends starlight behind you into a blinding golden ring. Second three: you cross the event horizon, and shockingly, you feel nothing. Second five: look back, and you watch the entire future of the universe flash past in seconds. Second eight: ten million times Earth's gravity stretches your body into a single glowing strand of atoms. Second ten: space and time swap places, leaving only one direction forward. And the most terrifying part about dying inside a black hole",
+  "local_scenes": [
+    {
+      "file": "flagship_assets/scene_0.jpg",
+      "trigger_phrase": "",
+      "badge": "TIME FREEZES",
+      "camera": "hook_zoom_in"
+    },
+    {
+      "file": "flagship_assets/scene_1.jpg",
+      "trigger_phrase": "second one",
+      "badge": "SECOND 1  •  EINSTEIN RING",
+      "camera": "zoom_in"
+    },
+    {
+      "file": "flagship_assets/scene_2.jpg",
+      "trigger_phrase": "second three",
+      "badge": "SECOND 3  •  EVENT HORIZON",
+      "camera": "zoom_out"
+    },
+    {
+      "file": "flagship_assets/scene_3.jpg",
+      "trigger_phrase": "second five",
+      "badge": "SECOND 5  •  TIME BREAKS",
+      "camera": "zoom_in"
+    },
+    {
+      "file": "flagship_assets/scene_4.jpg",
+      "trigger_phrase": "second eight",
+      "badge": "SECOND 8  •  10,000,000 G",
+      "camera": "zoom_out"
+    },
+    {
+      "file": "flagship_assets/scene_5.jpg",
+      "trigger_phrase": "second ten",
+      "badge": "SECOND 10  •  SINGULARITY",
+      "camera": "zoom_in"
+    },
+    {
+      "file": "flagship_assets/scene_6.jpg",
+      "trigger_phrase": "and the most terrifying",
+      "badge": "NO ESCAPE  •  INFINITE DENSITY",
+      "camera": "zoom_out"
+    }
+  ]
+}
