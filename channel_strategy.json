@@ -1,8 +1,8 @@
 {
-  "updated_at": "2026-12-22T22:00:35Z",
+  "updated_at": "2026-12-23T17:54:24Z",
   "api_level": "level_3_full",
   "monetization_progress": {
-    "subscribers": 34,
+    "subscribers": 38,
     "target_subs": 1000,
     "watch_hours_90d": 38.68,
     "target_watch_hours": 4000,
@@ -39,18 +39,76 @@
   },
   "top_longs": [
     {
+      "video_id": "GzYULUmPB-M",
+      "title": "Fall Asleep Traveling Through the Impossible Void of Deep Space | Soothing Deep Space Journey",
+      "topic": "Boötes Void and JWST Paradoxes",
+      "mode": "sleep",
+      "voice": "bm_george",
+      "archetype": "James Webb & Cosmic Anomalies Investigation",
+      "views": 24,
+      "likes": 1,
+      "watch_minutes": 0.0,
+      "avg_view_pct": 0.0,
+      "subs_gained": 0,
+      "score": 4.64
+    },
+    {
       "video_id": "eqhd8oAETAQ",
       "title": "WASP-76b — Where Iron Rain Meets Hidden Oceans",
       "topic": "Extreme Habitability and Ocean Moons",
       "mode": "long",
       "voice": "",
       "archetype": "",
-      "views": 9,
-      "likes": 2,
+      "views": 16,
+      "likes": 3,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 2.47
+      "score": 3.04
+    },
+    {
+      "video_id": "y54OcLPVHzQ",
+      "title": "3 Hours Calming Deep Space Journey — the Event Horizon of Supermassive Black Holes (432 Hz & Black Screen)",
+      "topic": "Sagittarius A* and Relativistic Time Dilation",
+      "mode": "sleep",
+      "voice": "en-US-BrianNeural",
+      "archetype": "Black Hole & Relativistic Physics Deep Dive",
+      "views": 1,
+      "likes": 1,
+      "watch_minutes": 0.0,
+      "avg_view_pct": 0.0,
+      "subs_gained": 0,
+      "score": 0.36
+    }
+  ],
+  "bottom_longs": [
+    {
+      "video_id": "y54OcLPVHzQ",
+      "title": "3 Hours Calming Deep Space Journey — the Event Horizon of Supermassive Black Holes (432 Hz & Black Screen)",
+      "topic": "Sagittarius A* and Relativistic Time Dilation",
+      "mode": "sleep",
+      "voice": "en-US-BrianNeural",
+      "archetype": "Black Hole & Relativistic Physics Deep Dive",
+      "views": 1,
+      "likes": 1,
+      "watch_minutes": 0.0,
+      "avg_view_pct": 0.0,
+      "subs_gained": 0,
+      "score": 0.36
+    },
+    {
+      "video_id": "eqhd8oAETAQ",
+      "title": "WASP-76b — Where Iron Rain Meets Hidden Oceans",
+      "topic": "Extreme Habitability and Ocean Moons",
+      "mode": "long",
+      "voice": "",
+      "archetype": "",
+      "views": 16,
+      "likes": 3,
+      "watch_minutes": 0.0,
+      "avg_view_pct": 0.0,
+      "subs_gained": 0,
+      "score": 3.04
     },
     {
       "video_id": "GzYULUmPB-M",
@@ -59,29 +117,28 @@
       "mode": "sleep",
       "voice": "bm_george",
       "archetype": "James Webb & Cosmic Anomalies Investigation",
-      "views": 8,
+      "views": 24,
       "likes": 1,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 2.29
+      "score": 4.64
     }
   ],
-  "bottom_longs": [],
   "top_shorts": [
     {
-      "video_id": "I8fJMn7oHmA",
-      "title": "3 Terrifying Space Facts You Wish Were Fake",
-      "topic": "TON 618 Black Hole Scale Shock",
+      "video_id": "XWc31YuoaSw",
+      "title": "This Star Can Dissolve Atoms From Miles Away",
+      "topic": "Magnetar SGR 1806-20 Starquake",
       "mode": "short",
-      "voice": "am_fenrir",
+      "voice": "gemini:Orus",
       "archetype": "",
-      "views": 200,
-      "likes": 3,
+      "views": 867,
+      "likes": 12,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 217.06
+      "score": 352.19
     },
     {
       "video_id": "0aswKWX-aUA",
@@ -90,40 +147,40 @@
       "mode": "short",
       "voice": "gemini:Charon",
       "archetype": "",
-      "views": 22,
-      "likes": 2,
+      "views": 839,
+      "likes": 10,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 111.76
+      "score": 272.01
     },
     {
-      "video_id": "QdH8OdhpdtQ",
-      "title": "James Webb's Impossible Discovery on Pluto",
-      "topic": "James Webb Pluto Paradox",
+      "video_id": "M_C5gx5KWmw",
+      "title": "3 Terrifying Space Facts You Wish Were Fake",
+      "topic": "HD 189733b Glass Rain Weather",
       "mode": "short",
-      "voice": "bm_fable",
+      "voice": "gemini:Alnilam",
       "archetype": "",
-      "views": 305,
+      "views": 539,
       "likes": 7,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 106.34
+      "score": 179.8
     },
     {
-      "video_id": "oqCumu-fQyQ",
-      "title": "This Alien Ocean World Might Be Breathing",
-      "topic": "K2-18b Life Discovery",
+      "video_id": "I8fJMn7oHmA",
+      "title": "3 Terrifying Space Facts You Wish Were Fake",
+      "topic": "TON 618 Black Hole Scale Shock",
       "mode": "short",
-      "voice": "",
+      "voice": "am_fenrir",
       "archetype": "",
-      "views": 217,
-      "likes": 4,
+      "views": 302,
+      "likes": 3,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 59.74
+      "score": 84.87
     }
   ],
   "bottom_shorts": [
@@ -134,12 +191,12 @@
       "mode": "short",
       "voice": "am_michael",
       "archetype": "",
-      "views": 33,
+      "views": 45,
       "likes": 0,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 34.16
+      "score": 12.55
     },
     {
       "video_id": "oqCumu-fQyQ",
@@ -148,12 +205,12 @@
       "mode": "short",
       "voice": "",
       "archetype": "",
-      "views": 217,
+      "views": 218,
       "likes": 4,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 59.74
+      "score": 41.4
     },
     {
       "video_id": "QdH8OdhpdtQ",
@@ -162,38 +219,39 @@
       "mode": "short",
       "voice": "bm_fable",
       "archetype": "",
-      "views": 305,
+      "views": 329,
       "likes": 7,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 106.34
+      "score": 69.04
     }
   ],
   "double_down_topics": [
-    "Extreme Cosmic Scale (TON 618, Black Hole Comparisons)",
-    "Extreme Planetary Conditions (Iron Rain, Molten Oceans)",
-    "Neutron Star Physics and Density Paradoxes",
-    "Outer Solar System Anomalies (Pluto/JWST Discoveries)"
+    "Extreme Stellar Physics (Magnetars, Neutron Star density, Atom dissolution)",
+    "Lethal Atmospheric Conditions (Iron rain, Glass rain, Diamond rain)",
+    "The Boötes Void and Impossible Space Anomalies",
+    "Relativistic Time Dilation and Black Hole Scale Comparison"
   ],
   "avoid_patterns": [
-    "Generic 'JWST Breaks Physics' titles without a specific celestial body",
-    "Vague 'Alien Ocean' hooks that lack a 'Terrifying' or 'Impossible' angle",
-    "Low-stakes discovery titles that do not emphasize physical extremes"
+    "Generic 'JWST Found Something' news-style titles",
+    "Speculative 'Might be breathing' or soft discovery hooks",
+    "Non-narrated long-form content without a clear archetype voice",
+    "Standard 'Discovery' topics that lack a 'Terrifying' or 'Impossible' angle"
   ],
   "preferred_short_hooks": [
-    "X Terrifying Space Facts You Wish Were Fake",
     "This [Object] Is Denser Than Reality",
-    "James Webb's Impossible Discovery on [Planet Name]"
+    "This Star Can Dissolve Atoms From Miles Away",
+    "3 Terrifying Space Facts You Wish Were Fake"
   ],
   "preferred_long_hooks": [
-    "Fall Asleep Traveling Through the [Specific Anomaly] | Deep Space Journey",
-    "[Planet Name]: Where [Extreme Weather] Meets [Paradoxical Mystery]",
-    "The Impossible Void: A Soothing Journey to the Edge of [Cosmic Structure]"
+    "Fall Asleep Traveling Through the [Anomaly Name] | Soothing Deep Space Journey",
+    "[Object Name] — Where [Extreme Weather] Meets [Terrifying Physics]",
+    "3 Hours Calming Journey — The [Physics Phenomenon] of [Celestial Body]"
   ],
-  "preferred_voice": "gemini:Charon",
+  "preferred_voice": "gemini:Orus",
   "sequel_candidate": null,
-  "weekly_diagnosis": "High-scale 'Terrifying' facts are driving the most engagement, but watch hours are severely lagging behind subscriber growth. The primary focus for next week must be bridging the gap by pinning immersive 'Sleep' journeys in the comments of high-performing 'Scale' shorts.",
+  "weekly_diagnosis": "High-intensity physics and lethal space facts are outperforming discovery news, particularly with the 95% US-based audience. The priority is to transition from news reporting to 'Cosmic Horror/Sleep' storytelling to maximize watch hours through the high-retention US demographic.",
   "pending_rescues": [],
   "completed_rescues": [],
   "playlists": {
