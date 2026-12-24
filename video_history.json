@@ -226,5 +226,17 @@
     "playlist_added": true,
     "localized": true,
     "created_at": "2026-12-24T02:43:41Z"
+  },
+  {
+    "video_id": "rTGCniHvr90",
+    "title": "This Black Hole Is Literally Dragging Reality",
+    "topic": "The Ergosphere and Frame-Dragging",
+    "mode": "short",
+    "niche": "space",
+    "voice": "gemini:Charon",
+    "rescue_count": 0,
+    "playlist_added": true,
+    "localized": true,
+    "created_at": "2026-12-24T20:02:33Z"
   }
 ]
