@@ -1,0 +1,25 @@
+[
+  {
+    "video_id": "eqhd8oAETAQ",
+    "new_title": "The Hell Planet Where It Rains Molten Iron (WASP-76b)",
+    "thumbnail_text": "MOLTEN IRON",
+    "is_sleep": false,
+    "bg_file": "repackage_assets/eqhd8oAETAQ_bg.jpg"
+  },
+  {
+    "video_id": "GzYULUmPB-M",
+    "new_title": "2 Hours of Space Facts to Fall Asleep To — The Boötes Void",
+    "thumbnail_text": "EMPTY VOID",
+    "is_sleep": true,
+    "badge_text": "2 HOURS  •  BLACK SCREEN",
+    "bg_file": "repackage_assets/GzYULUmPB-M_bg.jpg"
+  },
+  {
+    "video_id": "y54OcLPVHzQ",
+    "new_title": "3 Hours of Black Hole Facts to Fall Asleep To (Black Screen)",
+    "thumbnail_text": "BLACK HOLES",
+    "is_sleep": true,
+    "badge_text": "3 HOURS  •  BLACK SCREEN",
+    "bg_file": "repackage_assets/y54OcLPVHzQ_bg.jpg"
+  }
+]
