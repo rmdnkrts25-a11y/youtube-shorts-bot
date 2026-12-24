@@ -624,7 +624,7 @@ def rescue_underperforming_videos(
     history: list[dict[str, Any]],
     dry_run: bool = False,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Re-packages at most 1 underperforming public Space long/sleep video per optimization cycle."""
+    """Re-packages up to 2 underperforming public Space long/sleep videos per optimization cycle."""
     import main as engine
 
     video_metrics = telemetry.get("video_metrics", {})
@@ -640,102 +640,199 @@ def rescue_underperforming_videos(
     if not candidates:
         return [], []
 
-    # Pick the oldest eligible underperformer first (max 1 per cycle)
+    # Pick the oldest eligible underperformers first (up to 2 per cycle)
     candidates.sort(key=lambda pair: pair[0].get("created_at", ""))
-    target_item, target_metric = candidates[0]
-    vid = str(target_item["video_id"])
-    old_title = str(target_item.get("title", "")).strip()
-    mode = str(target_item.get("mode", "long"))
-    is_sleep = mode == "sleep"
+    pending_all: list[dict[str, Any]] = []
+    completed_all: list[dict[str, Any]] = []
 
-    print(f"[RESCUE] Aday bulundu: {vid} | '{old_title}' | {target_metric.get('views', 0)} izlenme")
+    for target_item, target_metric in candidates[:2]:
+        vid = str(target_item["video_id"])
+        old_title = str(target_item.get("title", "")).strip()
+        mode = str(target_item.get("mode", "long"))
+        is_sleep = mode == "sleep"
 
-    prompt = f"""
+        print(f"[RESCUE] Aday bulundu: {vid} | '{old_title}' | {target_metric.get('views', 0)} izlenme")
+
+        style_rule = (
+            "Must include 'Fall Asleep' or 'Black Screen' and the runtime hours cleanly under 68 chars."
+            if is_sleep
+            else "Use an active high-curiosity story/mystery hook anchored to real space physics, strictly under 68 chars."
+        )
+        prompt = f"""
 You are a YouTube packaging & CTR optimization expert for the deep-space channel "COSMIC PARADOX".
-This published {"Space Documentary for Sleep" if is_sleep else "Deep Space Documentary"} underperformed after 72+ hours:
+This published {"Space Documentary for Sleep" if is_sleep else "Deep Space Documentary"} underperformed:
 - Current Title: "{old_title}"
 - Topic: "{target_item.get('topic', '')}"
 - Views so far: {target_metric.get('views', 0)}
 - Average View Duration: {target_metric.get('avg_view_duration_sec', 0)} seconds
 
 Produce a DRAMATICALLY stronger, high-CTR replacement package anchored to concrete cosmic wonder and scientific accuracy.
+{style_rule}
 Return STRICT JSON:
 {{
-  "new_title": "Compelling replacement title under 70 chars (must clearly differ from Current Title)",
+  "new_title": "Compelling replacement title STRICTLY under 68 chars (must clearly differ from Current Title)",
   "thumbnail_text": "1 to 2 MASSIVE UPPERCASE words (max 13 chars)",
   "thumbnail_query": "short 1-2 word NASA query for bright vivid space imagery (e.g. carina nebula, webb galaxy, saturn, black hole)"
 }}
 """
-    try:
-        pkg = engine.call_gemini_json(prompt, max_tokens=2048)
-    except Exception as err:
-        print(f"[RESCUE] Gemini yeni paket üretemedi: {err}")
-        return [], []
+        try:
+            pkg = engine.call_gemini_json(prompt, max_tokens=2048)
+        except Exception as err:
+            print(f"[RESCUE] Gemini yeni paket üretemedi ({vid}): {err}")
+            continue
 
-    new_title = str(pkg.get("new_title", "")).strip()[:95]
-    thumb_text = str(pkg.get("thumbnail_text", "DEEP SLEEP" if is_sleep else "COSMIC ABYSS")).strip()
-    thumb_query = str(pkg.get("thumbnail_query", "carina nebula")).strip()
-    if not new_title or new_title.lower() == old_title.lower():
-        return [], []
+        new_title = str(pkg.get("new_title", "")).strip()[:68].rstrip(" —-–:|,(")
+        thumb_text = str(pkg.get("thumbnail_text", "DEEP SLEEP" if is_sleep else "COSMIC ABYSS")).strip()
+        thumb_query = str(pkg.get("thumbnail_query", "carina nebula")).strip()
+        if not new_title or new_title.lower() == old_title.lower():
+            continue
 
-    pending_entry = {
-        "video_id": vid,
-        "old_title": old_title,
-        "suggested_title": new_title,
-        "thumbnail_text": thumb_text,
-        "thumbnail_query": thumb_query,
-        "views_at_check": int(target_metric.get("views", 0)),
-        "checked_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-    }
+        pending_entry = {
+            "video_id": vid,
+            "old_title": old_title,
+            "suggested_title": new_title,
+            "thumbnail_text": thumb_text,
+            "thumbnail_query": thumb_query,
+            "views_at_check": int(target_metric.get("views", 0)),
+            "checked_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
 
-    if dry_run:
-        print(f"[RESCUE][DRY_RUN] Güncelleme simüle edildi: '{old_title}' -> '{new_title}'")
-        return [pending_entry], []
+        if dry_run:
+            print(f"[RESCUE][DRY_RUN] Güncelleme simüle edildi: '{old_title}' -> '{new_title}'")
+            pending_all.append(pending_entry)
+            continue
 
-    try:
-        thumb_path = engine.WORK_DIR / f"rescue_{vid}.jpg"
-        engine.create_high_ctr_thumbnail(thumb_query, thumb_text, thumb_path, is_sleep=is_sleep)
+        try:
+            thumb_path = engine.WORK_DIR / f"rescue_{vid}.jpg"
+            engine.create_high_ctr_thumbnail(thumb_query, thumb_text, thumb_path, is_sleep=is_sleep)
 
-        creds = get_oauth_credentials()
-        youtube = build("youtube", "v3", credentials=creds)
+            creds = get_oauth_credentials()
+            youtube = build("youtube", "v3", credentials=creds)
+            current_resp = youtube.videos().list(part="snippet", id=vid).execute()
+            c_items = current_resp.get("items") or []
+            if not c_items:
+                pending_all.append(pending_entry)
+                continue
+
+            snippet = c_items[0]["snippet"]
+            snippet["title"] = new_title
+            snippet["categoryId"] = str(snippet.get("categoryId") or "28")
+            snippet["defaultLanguage"] = "en"
+            snippet["defaultAudioLanguage"] = "en"
+            youtube.videos().update(part="snippet", body={"id": vid, "snippet": snippet}).execute()
+            youtube.thumbnails().set(
+                videoId=vid,
+                media_body=MediaFileUpload(str(thumb_path), mimetype="image/jpeg"),
+            ).execute()
+
+            now_str = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            for h_item in history:
+                if str(h_item.get("video_id")) == vid:
+                    prev = list(h_item.get("previous_titles") or [])
+                    prev.append(old_title)
+                    h_item["previous_titles"] = prev[-5:]
+                    h_item["title"] = new_title
+                    h_item["rescue_count"] = int(h_item.get("rescue_count", 0)) + 1
+                    h_item["last_rescued_at"] = now_str
+                    break
+            _save_video_history(history)
+            try:
+                localize_video_metadata(youtube, vid, new_title, str(snippet.get("description", "")))
+            except Exception as loc_err:
+                print(f"[RESCUE] Lokalizasyon güncelleme uyarısı: {loc_err}")
+            print(f"[RESCUE] BAŞARILI! '{old_title}' -> '{new_title}' (kapak + lokalizasyon güncellendi).")
+            completed_all.append({**pending_entry, "applied_at": now_str})
+        except Exception as err:
+            if _check_http_error_scope(err):
+                print("[RESCUE] Yazma izni (youtube.force-ssl) henüz yok — öneri channel_strategy.json 'pending_rescues' içine kaydedildi.")
+            else:
+                print(f"[RESCUE] Güncelleme hatası ({vid}): {err}")
+            pending_all.append(pending_entry)
+
+    return pending_all, completed_all
+
+
+def repackage_videos_from_manifest(
+    manifest_path: Path, dry_run: bool = False
+) -> list[dict[str, Any]]:
+    """Applies bespoke Nano Banana thumbnails + <=68-char titles + en language flags from JSON manifest."""
+    import main as engine
+
+    if not manifest_path.exists():
+        raise FileNotFoundError(f"Repackage manifest not found: {manifest_path}")
+    entries = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if not isinstance(entries, list) or not entries:
+        raise ValueError("Repackage manifest must be a non-empty JSON list.")
+
+    history = _load_video_history()
+    creds = get_oauth_credentials()
+    youtube = build("youtube", "v3", credentials=creds)
+    results: list[dict[str, Any]] = []
+    dirty = False
+
+    for entry in entries:
+        vid = str(entry.get("video_id", "")).strip()
+        new_title = str(entry.get("new_title", "")).strip()[:95]
+        thumb_text = str(entry.get("thumbnail_text", "")).strip()
+        bg_file = Path(str(entry.get("bg_file", "")))
+        is_sleep = bool(entry.get("is_sleep", False))
+        badge_text = str(entry.get("badge_text", "")).strip() or None
+        if not vid or not new_title:
+            continue
+
+        thumb_path = engine.WORK_DIR / f"repack_{vid}.jpg"
+        engine.create_high_ctr_thumbnail(
+            "",
+            thumb_text,
+            thumb_path,
+            is_sleep=is_sleep,
+            bg_override=bg_file if bg_file.exists() else None,
+            badge_override=badge_text,
+        )
+        if dry_run:
+            print(f"[REPACKAGE][DRY_RUN] {vid} -> '{new_title}' | thumb={thumb_path.name}")
+            results.append({"video_id": vid, "new_title": new_title, "dry_run": True})
+            continue
+
         current_resp = youtube.videos().list(part="snippet", id=vid).execute()
         c_items = current_resp.get("items") or []
         if not c_items:
-            return [pending_entry], []
-
+            print(f"[REPACKAGE] Video bulunamadı: {vid}")
+            continue
         snippet = c_items[0]["snippet"]
-        # Preserve description, tags, categoryId, defaultLanguage intact — ONLY update title
+        old_title = str(snippet.get("title", "")).strip()
         snippet["title"] = new_title
         snippet["categoryId"] = str(snippet.get("categoryId") or "28")
+        snippet["defaultLanguage"] = "en"
+        snippet["defaultAudioLanguage"] = "en"
         youtube.videos().update(part="snippet", body={"id": vid, "snippet": snippet}).execute()
         youtube.thumbnails().set(
             videoId=vid,
             media_body=MediaFileUpload(str(thumb_path), mimetype="image/jpeg"),
         ).execute()
+        try:
+            localize_video_metadata(youtube, vid, new_title, str(snippet.get("description", "")))
+        except Exception as loc_err:
+            print(f"[REPACKAGE] Lokalizasyon uyarısı ({vid}): {loc_err}")
 
         now_str = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         for h_item in history:
             if str(h_item.get("video_id")) == vid:
                 prev = list(h_item.get("previous_titles") or [])
-                prev.append(old_title)
+                if old_title and old_title not in prev:
+                    prev.append(old_title)
                 h_item["previous_titles"] = prev[-5:]
                 h_item["title"] = new_title
                 h_item["rescue_count"] = int(h_item.get("rescue_count", 0)) + 1
                 h_item["last_rescued_at"] = now_str
+                dirty = True
                 break
+        print(f"[REPACKAGE] BAŞARILI: {vid} | '{old_title}' -> '{new_title}'")
+        results.append({"video_id": vid, "old_title": old_title, "new_title": new_title})
+
+    if dirty and not dry_run:
         _save_video_history(history)
-        try:
-            localize_video_metadata(youtube, vid, new_title, str(snippet.get("description", "")))
-        except Exception as loc_err:
-            print(f"[RESCUE] Lokalizasyon güncelleme uyarısı: {loc_err}")
-        print(f"[RESCUE] BAŞARILI! '{old_title}' -> '{new_title}' (kapak + lokalizasyon güncellendi).")
-        return [], [{**pending_entry, "applied_at": now_str}]
-    except Exception as err:
-        if _check_http_error_scope(err):
-            print("[RESCUE] Yazma izni (youtube.force-ssl) henüz yok — öneri channel_strategy.json 'pending_rescues' içine kaydedildi.")
-        else:
-            print(f"[RESCUE] Güncelleme hatası: {err}")
-        return [pending_entry], []
+    return results
 
 
 def synthesize_strategy(

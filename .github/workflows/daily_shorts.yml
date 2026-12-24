@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Çalışma modu (short, long, sleep, optimize, unlist, flagship)'
+        description: 'Çalışma modu (short, long, sleep, optimize, unlist, flagship, repackage)'
         required: true
         default: 'short'
         type: choice
@@ -26,6 +26,7 @@ on:
           - optimize
           - unlist
           - flagship
+          - repackage
       video_ids:
         description: 'Liste dışı yapılacak video ID listesi (virgülle ayrılmış; sadece unlist modu için)'
         required: false

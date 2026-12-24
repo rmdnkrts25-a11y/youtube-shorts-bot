@@ -109,28 +109,28 @@ SHORT_TITLE_STYLES = [
 ]
 
 LONG_TITLE_STYLES = [
-    "Cosmic Giant / Black Hole Anchor + Mystery (e.g. 'TON 618 — Why This Monster Breaks Physics', 'Sagittarius A* — What Really Lurks At Our Core')",
-    "James Webb / Anomaly Anchor + Shock (e.g. 'James Webb Just Saw A Galaxy That Shouldn't Exist', 'The Boötes Void — Why Is Nothing Inside?')",
-    "Deep-Time / Spacecraft Journey + Emotion (e.g. 'Voyager 1 — What It's Actually Entering Right Now', 'The Last Light Left In A Dying Universe')",
-    "Hostile World / Ocean Moon + Survival (e.g. 'Europa — What Could Be Swimming Under 15 Miles Of Ice', 'Rogue Planets — Trillions Of Worlds Without A Sun')",
+    "Impossible Planet Story (e.g. 'The Planet That Breaks Every Law of Physics', 'The World Where It Rains Molten Iron')",
+    "Active James Webb Mystery (e.g. 'What James Webb Just Saw at the Edge of Time', 'James Webb Found Galaxies Too Old to Exist')",
+    "High-Stakes Cosmic Mystery (e.g. 'What Really Happens Inside a Supermassive Black Hole', 'Why Nothing Exists Inside the Boötes Void')",
+    "Hidden Ocean World / Alien Life (e.g. 'What Could Be Alive Under Europa's 15-Mile Ice Shell', 'Trillions of Rogue Worlds Without a Sun')",
 ]
 
 SLEEP_TITLE_STYLES = [
-    "3 Hours of Space Facts to Fall Asleep To — {anchor} (Black Screen)",
-    "Space Documentary for Sleep (3 Hours) — {anchor} | Black Screen",
-    "Fall Asleep Traveling Through {anchor} | 3 Hours Deep Space & Black Screen",
-    "3 Hours Calming Deep Space Journey — {anchor} (432 Hz & Black Screen)",
+    "3 Hours of Space Facts to Fall Asleep To — {anchor}",
+    "Space Documentary for Sleep (3 Hours) — {anchor}",
+    "Fall Asleep Traveling Through {anchor} (3 Hours • Black Screen)",
+    "3 Hours of Calm {anchor} Facts for Sleep (Black Screen)",
 ]
 
 SLEEP_ANCHORS = [
-    "the Edge of the Observable Universe",
-    "the Pillars of Creation and Deep Nebulae",
-    "Saturn's Rings and Frozen Ocean Moons",
-    "the Quiet Void Between Galaxies",
-    "Ancient Light From the First Stars",
-    "the Event Horizon of Supermassive Black Holes",
-    "Rogue Planets Drifting Through Eternal Night",
-    "the Furthest Reaches of the Milky Way",
+    "Black Holes",
+    "Deep Nebulae",
+    "Saturn's Rings",
+    "the Cosmic Void",
+    "Rogue Planets",
+    "the Edge of Space",
+    "Ancient Starlight",
+    "the Milky Way",
 ]
 
 # 4 distinct editorial archetypes to pass YouTube's Inauthentic Content Swap-Test
@@ -732,11 +732,11 @@ def generate_long_content(
             "ZERO sudden shocks, ZERO loud hype. Smooth gentle transitions between ideas."
         )
     else:
-        num_acts = 6
+        num_acts = 4
         scenes_per_act = 5
-        words_range = "390 and 450"
-        min_act_words = 280
-        target_minutes = "16-20"
+        words_range = "340 and 400"
+        min_act_words = 240
+        target_minutes = "9-12"
         title_style = random.choice(LONG_TITLE_STYLES)
         tone_block = (
             "PRESTIGE DOCUMENTARY TONE: Awe-inspiring, cinematic, intellectually rigorous space storytelling "
@@ -799,8 +799,16 @@ Return STRICT JSON with this exact schema:
 """
     blueprint = call_gemini_json(blueprint_prompt, max_tokens=8192)
     acts = blueprint.get("acts", [])
-    if not acts or len(acts) < (8 if is_sleep else 4):
+    if not acts or len(acts) < (8 if is_sleep else 3):
         raise ValueError(f"Gemini space blueprint missing sufficient acts: {len(acts)}")
+
+    # Cleanly bound title to <=70 chars so YouTube / mobile never cuts words mid-parenthesis
+    raw_bt = " ".join(str(blueprint.get("title", "")).split())
+    if len(raw_bt) > 72:
+        trimmed = raw_bt[:70].rsplit(" ", 1)[0].rstrip(" —-–:|,(")
+        if trimmed.count("(") > trimmed.count(")"):
+            trimmed = trimmed.rsplit("(", 1)[0].rstrip(" —-–:|,")
+        blueprint["title"] = trimmed or raw_bt[:70]
 
     print(
         f"[{mode.upper()}] Konu: {blueprint.get('topic')} | Arketip: {archetype['name']} | "
@@ -837,9 +845,9 @@ Return STRICT JSON with this exact schema:
         else:
             if idx == 0:
                 pacing_rule = (
-                    "CRITICAL ACT 1 RULE (FIRST 60 SECONDS): Open with a staggering cosmic contrast or "
-                    "vivid second-person scale shock—never dry textbook definitions—and plant a clear "
-                    "scientific mystery that resolves in the final act."
+                    "CRITICAL ACT 1 RULE (FIRST 30 SECONDS): Drop the viewer STRAIGHT into the central high-stakes "
+                    "conflict, anomaly, or survival question within the very first two sentences—ZERO slow scenic "
+                    "preamble, ZERO textbook definitions—and plant a clear mystery resolved in the final act."
                 )
             elif idx < total_acts - 1:
                 pacing_rule = (
@@ -1870,6 +1878,21 @@ def is_cosmic_thumbnail_image(path: Path) -> bool:
         return False
 
 
+def is_scroll_stopper_frame0(path: Path) -> bool:
+    """Requires bright, vivid, high-contrast space photography for Short Frame-0 scroll-stopping."""
+    if not is_cosmic_editorial_image(path, min_width=640, min_luma=40.0, max_luma=190.0):
+        return False
+    try:
+        with Image.open(path) as img:
+            rgb = img.convert("RGB")
+            r_m, g_m, b_m = ImageStat.Stat(rgb).mean[:3]
+            color_spread = max(r_m, g_m, b_m) - min(r_m, g_m, b_m)
+            sat_mean = ImageStat.Stat(rgb.convert("HSV")).mean[1]
+            return color_spread >= 24.0 or sat_mean >= 35.0
+    except Exception:
+        return False
+
+
 def is_safe_atmospheric_tags(tags_str: str) -> bool:
     tokens = {
         tok.strip().lower()
@@ -2578,6 +2601,7 @@ def resolve_scene_media(
     allow_ai: bool = True,
     ai_prompt: str = "",
     preserve_rank: bool = False,
+    prefer_bright_frame0: bool = False,
 ) -> Path:
     """Fetches AI hero art, NASA 4K photography & real space animations with stock B-roll & nebula fallbacks."""
     if allow_ai:
@@ -2592,6 +2616,15 @@ def resolve_scene_media(
         broll = download_atmospheric_broll(broll_query, scene_idx, vertical, seen_ids)
         if broll:
             return broll
+
+    if prefer_bright_frame0:
+        bright_img = download_nasa_space_image(
+            nasa_query, scene_idx, seen_ids,
+            validator=is_scroll_stopper_frame0,
+            preserve_rank=preserve_rank,
+        )
+        if bright_img:
+            return bright_img
 
     nasa_img = download_nasa_space_image(
         nasa_query, scene_idx, seen_ids, preserve_rank=preserve_rank
@@ -3069,18 +3102,26 @@ def mix_master_audio_48k_wav(
 
 
 def create_high_ctr_thumbnail(
-    query: str, hook_text: str, output_jpg: Path, is_sleep: bool = False
+    query: str,
+    hook_text: str,
+    output_jpg: Path,
+    is_sleep: bool = False,
+    bg_override: Optional[Path] = None,
+    badge_override: Optional[str] = None,
 ) -> Path:
-    """Vivid NASA 4K split-composition 1280x720 thumbnail with optional DEEP SLEEP • SPACE badge."""
+    """Vivid NASA 4K or bespoke 16:9 split-composition 1280x720 thumbnail with optional Sleep badge."""
     seen_thumb: set[str] = set()
-    bg_path = (
-        generate_ai_image_tier1(query, 999, vertical=False)
-        or download_nasa_space_image(query, 999, seen_thumb, validator=is_cosmic_thumbnail_image)
-        or download_nasa_space_image("carina nebula", 998, seen_thumb, validator=is_cosmic_thumbnail_image)
-        or download_nasa_space_image("webb nebula", 997, seen_thumb, validator=is_cosmic_thumbnail_image)
-        or download_nasa_space_image("saturn", 996, seen_thumb, validator=is_cosmic_thumbnail_image)
-        or download_nasa_space_image("hubble galaxy", 995, seen_thumb, validator=is_cosmic_thumbnail_image)
-    )
+    if bg_override and bg_override.exists() and is_valid_image(bg_override):
+        bg_path: Optional[Path] = bg_override
+    else:
+        bg_path = (
+            generate_ai_image_tier1(query, 999, vertical=False)
+            or download_nasa_space_image(query, 999, seen_thumb, validator=is_cosmic_thumbnail_image)
+            or download_nasa_space_image("carina nebula", 998, seen_thumb, validator=is_cosmic_thumbnail_image)
+            or download_nasa_space_image("webb nebula", 997, seen_thumb, validator=is_cosmic_thumbnail_image)
+            or download_nasa_space_image("saturn", 996, seen_thumb, validator=is_cosmic_thumbnail_image)
+            or download_nasa_space_image("hubble galaxy", 995, seen_thumb, validator=is_cosmic_thumbnail_image)
+        )
     if bg_path and is_valid_image(bg_path):
         with Image.open(bg_path) as raw_img:
             img = _fit_cover_image(raw_img.convert("RGB"), 1280, 720)
@@ -3153,7 +3194,7 @@ def create_high_ctr_thumbnail(
 
     if is_sleep:
         badge_font: Any = ImageFont.truetype(font_path, 26) if font_path else ImageFont.load_default()
-        badge_txt = "3 HOURS  •  BLACK SCREEN"
+        badge_txt = badge_override or "3 HOURS  •  BLACK SCREEN"
         bb = draw.textbbox((0, 0), badge_txt, font=badge_font)
         bw, bh = bb[2] - bb[0], bb[3] - bb[1]
         bx0, by0 = 56, 54
@@ -3617,6 +3658,7 @@ def run_short_pipeline(
                 allow_ai=(idx < 4),
                 ai_prompt=ai_p,
                 preserve_rank=preserve,
+                prefer_bright_frame0=(idx == 0),
             )
             cam_mode = (
                 "hook_zoom_in" if idx == 0 else ("zoom_out" if idx % 3 == 1 else ("zoom_in" if idx % 3 == 2 else "pan"))
@@ -3795,11 +3837,17 @@ def run_long_pipeline(
             seg = WORK_DIR / f"long_seg_{clip_counter}.mp4"
             is_last_seg = act_idx == len(acts) - 1 and s_i == scenes_per_act - 1
             seg_dur = per_clip + (0.6 if is_last_seg else 0.0)
+            cam_mode = (
+                ("hook_zoom_in" if s_i == 0 else ("zoom_in" if s_i % 2 == 1 else "zoom_out"))
+                if (not is_sleep and act_idx == 0)
+                else "pan"
+            )
             render_scene_segment(
                 raw, seg_dur, seg, 1920, 1080,
                 contrast=contrast, saturation=saturation,
                 scene_index=clip_counter, fps=24, fade_duration=fade_d,
                 brightness=brightness, preset=seg_preset, crf=seg_crf,
+                camera_mode=cam_mode,
             )
             video_segments.append(seg)
             clip_counter += 1
@@ -3989,6 +4037,12 @@ def main() -> None:
                 raise ValueError("UNLIST_VIDEO_IDS is empty.")
             done = unlist_youtube_videos(ids, dry_run=DRY_RUN)
             print(f"[UNLIST] Tamamlandı ({len(done)}/{len(ids)}): {', '.join(done)}")
+            return
+        if MODE == "repackage":
+            repacked = analytics_brain.repackage_videos_from_manifest(
+                Path("repackage_manifest.json"), dry_run=DRY_RUN
+            )
+            print(f"[REPACKAGE] Tamamlandı ({len(repacked)} video).")
             return
 
         used_topics = load_used_topics()
