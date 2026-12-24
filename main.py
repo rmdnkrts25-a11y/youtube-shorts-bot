@@ -631,17 +631,16 @@ You are an elite viral YouTube Shorts scriptwriter for the English deep-space ch
 
 STRICT RULES FOR VIRAL RETENTION & BREAKING 100K+ VIEWS:
 1. Length: STRICTLY 82 to 102 words total (targets the ultra-high-completion 27-35 second Shorts sweet spot engineered for >100% re-watch retention).
-2. Mandatory 4-Beat Retention Curve + TRUE Split-Sentence Seamless Loop:
-   - Word #1 MUST start mid-thought so the VERY LAST clause of the script flows grammatically straight into Word #1 with ZERO pause (e.g., ending: "...and the terrifying part about falling in" -> start: "is that from outside, you appear to freeze forever.").
-   - Beat 1 (0-3s / First 6-8 words): Immediate concrete scale shock, alien world, or survival threat. ZERO filler, ZERO greetings, ZERO "Did you know".
-   - Beat 2 (3-13s): Vivid second-person astrophysics escalation with real numbers.
-   - Beat 3 (13-18s): Mid-Short PATTERN-INTERRUPT re-hook (e.g. "But that isn't even the terrifying part..." or "And then physics completely breaks...").
-   - Beat 4 (18-32s): Mind-blowing climax ending on an unfinished grammatical bridge that connects seamlessly back into Word #1.
-3. Scientific Accuracy: Use real astronomy facts, distances, speeds, temperatures, or real cataloged objects (TON 618, HD 189733b, Europa, Boötes Void, Voyager 1, neutron stars, JWST, Sagittarius A*, Pluto).
+2. Mandatory 4-Beat Retention Curve + STANDALONE Hook + Interactive Engagement Trigger:
+   - Beat 1 (0-2.5s / First Sentence): Word #1 MUST start a COMPLETE, crystal-clear, scroll-stopping shock or quiz-style hook sentence (e.g. "99% of people get this space question wrong." or "Earth would vanish in one second next to this star."). NEVER start with a broken mid-sentence fragment like "is that..." or "because...".
+   - Beat 2 (2.5-13s): Interactive guess/challenge or vivid second-person astrophysics escalation with real numbers ("Lock in your guess right now.").
+   - Beat 3 (13-18s): Mid-Short PATTERN-INTERRUPT twist/answer reveal (e.g. "Wrong." or "But that isn't even the terrifying part...").
+   - Beat 4 (18-30s): Jaw-dropping climax + ONE natural 1-line comment/like trigger bridging smoothly back into the complete opening sentence on replay (e.g. "Comment if you got it right, because...").
+3. Scientific Accuracy: Use real astronomy facts, distances, speeds, temperatures, or real cataloged objects (TON 618, Stephenson 2-18, HD 189733b, Europa, Boötes Void, Voyager 1, neutron stars, JWST, Sagittarius A*, Pluto).
 4. Visuals (NASA Public-Domain Library uses strict keyword matching — keep queries SHORT, 1-2 concrete words!):
-   - "hook_banner": 2 to 4 UPPERCASE punchy words with a number or shock (e.g. "5,400 MPH GLASS RAIN", "66 BILLION SUNS", "NO ESCAPE POINT")
+   - "hook_banner": 2 to 4 UPPERCASE punchy words with a number or shock (e.g. "99% GET THIS WRONG", "5,400 MPH GLASS RAIN", "66 BILLION SUNS")
    - "scenes": EXACTLY 8 ordered storyboard beats from opening hook to loop climax, each with:
-     - "image_prompt": cinematic vertical 9:16 astrophotography prompt (NO text/labels)
+     - "image_prompt": cinematic vertical 9:16 astrophotography prompt (NO text/labels). CRITICAL: scenes[0] MUST be BRIGHT, luminous, vivid high-contrast cosmic imagery (NO dark empty silhouettes on Frame 0).
      - "nasa_query": SHORT 1-2 word NASA query (e.g. "black hole", "nebula", "saturn")
      - "stat_badge": optional short 2-4 word uppercase stat/milestone badge (e.g. "5,400 MPH", "10,000,000 G", or "")
    - "nasa_queries": EXACTLY 12 short 1-2 word NASA image search terms (e.g. "black hole", "nebula", "saturn", "jupiter", "supernova", "exoplanet", "galaxy", "hubble", "webb", "mars", "sun", "milky way")
@@ -2319,9 +2318,9 @@ def generate_ai_image_tier1(prompt_text: str, index: int, vertical: bool) -> Opt
                     _GEMINI_IMAGE_AVAILABLE = False
                     return None
                 if resp.status_code == 429:
-                    # Transient quota limit: skip AI for this scene without disabling future scenes
-                    print(f"Nano Banana ({img_model}) 429 — bu sahne NASA yedeğiyle devam ediyor.")
-                    return None
+                    # Transient quota limit: try next Nano Banana model before NASA fallback
+                    print(f"Nano Banana ({img_model}) 429 — sonraki yedek model deneniyor.")
+                    continue
                 if resp.status_code in {400, 404}:
                     hard_fail_count += 1
                     continue
@@ -3577,10 +3576,10 @@ def run_short_pipeline(
             seg = WORK_DIR / f"seg_{idx}.mp4"
             render_scene_segment(
                 img_p, seg_dur, seg, 1080, 1920,
-                contrast=(1.14 if idx == 0 else 1.11),
-                saturation=(1.18 if idx == 0 else 1.14),
+                contrast=(1.18 if idx == 0 else 1.11),
+                saturation=(1.24 if idx == 0 else 1.14),
                 scene_index=idx, fps=30, fade_duration=0.0,
-                brightness=(0.03 if idx == 0 else 0.01),
+                brightness=(0.06 if idx == 0 else 0.01),
                 preset="veryfast", crf=20,
                 camera_mode=cam_mode,
             )
@@ -3626,10 +3625,10 @@ def run_short_pipeline(
             seg_dur = scene_dur + (0.14 if idx == num_scenes - 1 else 0.0)
             render_scene_segment(
                 raw, seg_dur, seg, 1080, 1920,
-                contrast=(1.16 if idx == 0 else 1.13),
-                saturation=(1.22 if idx == 0 else 1.16),
+                contrast=(1.18 if idx == 0 else 1.13),
+                saturation=(1.24 if idx == 0 else 1.16),
                 scene_index=idx, fps=30, fade_duration=0.0,
-                brightness=(0.05 if idx == 0 else 0.01),
+                brightness=(0.06 if idx == 0 else 0.01),
                 preset="veryfast", crf=21,
                 camera_mode=cam_mode,
             )
