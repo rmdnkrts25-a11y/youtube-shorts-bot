@@ -26,7 +26,7 @@ from googleapiclient.http import MediaFileUpload
 from PIL import Image, ImageDraw, ImageEnhance, ImageFont, ImageStat
 
 # ==============================================================================
-# COSMIC PARADOX (V4) — 100% Autonomous $0 NASA 4K Deep Space & Sleep Engine
+# COSMIC PARADOX (V10) — Anti-Slop 30fps Procedural Sim & Animated Doc Engine
 # ==============================================================================
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -247,13 +247,16 @@ BROLL_SPACE_REQUIRED_TAGS = {
 ROMAN_NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV"]
 
 import analytics_brain
+import sim_engine
 
 USED_TOPICS_FILE = Path("used_topics.txt")
 VIDEO_HISTORY_FILE = Path("video_history.json")
 CHANNEL_STRATEGY_FILE = Path("channel_strategy.json")
 WORK_DIR = Path(tempfile.mkdtemp(prefix="cosmic_paradox_"))
+PREVIEW_FRAMES_DIR = Path("preview_frames")
 
 _GEMINI_IMAGE_AVAILABLE: Optional[bool] = None
+_GEMINI_OMNI_AVAILABLE: Optional[bool] = None
 _KOKORO_ENGINE_CACHE: dict[tuple[str, str], Any] = {}
 
 
@@ -373,14 +376,14 @@ def get_latest_long_video(history: list[dict[str, Any]]) -> Optional[dict[str, A
 
 
 def get_featured_watch_hour_video(history: list[dict[str, Any]]) -> Optional[dict[str, Any]]:
-    """Prefers latest public 3-hour Sleep video to funnel Shorts traffic straight into watch hours."""
+    """Prefers latest public High-Craft Animated Long Documentary to drive YPP-safe watch hours."""
     space_longs = [
         item for item in get_space_long_videos(history)
         if item.get("privacyStatus", "public") != "unlisted"
     ]
-    sleep_vids = [item for item in space_longs if item.get("mode") in {"sleep", "deep"}]
-    if sleep_vids:
-        return sleep_vids[-1]
+    long_vids = [item for item in space_longs if item.get("mode") == "long"]
+    if long_vids:
+        return long_vids[-1]
     return space_longs[-1] if space_longs else None
 
 
@@ -732,15 +735,16 @@ def generate_long_content(
             "ZERO sudden shocks, ZERO loud hype. Smooth gentle transitions between ideas."
         )
     else:
-        num_acts = 4
-        scenes_per_act = 5
-        words_range = "340 and 400"
-        min_act_words = 240
-        target_minutes = "9-12"
+        num_acts = 5
+        scenes_per_act = 4
+        words_range = "340 and 410"
+        min_act_words = 250
+        target_minutes = "12-15"
         title_style = random.choice(LONG_TITLE_STYLES)
         tone_block = (
-            "PRESTIGE DOCUMENTARY TONE: Awe-inspiring, cinematic, intellectually rigorous space storytelling "
-            "(comparable to Astrum, Kurzgesagt, Melodysheep, and Sea) with clear curiosity loops and vivid cosmic scale."
+            "PRESTIGE ANIMATED DOCUMENTARY TONE: Awe-inspiring, investigative, intellectually rigorous space storytelling "
+            "(comparable to LEMMiNO, Fern, Kurzgesagt, and Astrum) driven by Net Information Gain — concrete numbers, "
+            "real anomalies not in top-3 generic summaries, and bespoke animated diagrams/physics simulations."
         )
 
     total_scenes = num_acts * scenes_per_act
@@ -752,10 +756,34 @@ def generate_long_content(
         else ""
     )
 
+    sim_blueprint_rule = ""
+    sim_json_example = ""
+    if not is_sleep:
+        sim_blueprint_rule = (
+            "6. Bespoke Animated Simulation / Diagram Spec per Act ('sim_spec' — REQUIRED on every act so the documentary "
+            "features custom-coded 24fps motion graphics instead of generic slides!):\n"
+            "   Choose a DIFFERENT 'sim_type' across acts from: "
+            "'gravity_drop', 'time_dilation', 'scale_zoom', 'orbital_nbody', 'survival_gauge', 'telemetry_diagram'.\n"
+            "   Match the exact schema for the chosen sim_type using REAL scientific numbers from that act:\n"
+            "   - gravity_drop: {\"sim_type\":\"gravity_drop\",\"title\":\"...\",\"subtitle\":\"...\",\"drop_height_m\":100,\"worlds\":[{\"name\":\"MOON\",\"g\":1.62,\"style\":\"moon\",\"accent\":\"#B8C7E0\"}, ... (4 worlds)]}\n"
+            "   - time_dilation: {\"sim_type\":\"time_dilation\",\"title\":\"...\",\"subtitle\":\"...\",\"object_name\":\"...\",\"left_label\":\"YOUR WATCH\",\"right_label\":\"EARTH CLOCK\",\"milestones\":[{\"earth_years\":1,\"label\":\"1 YEAR\",\"event\":\"...\"}, ... (4 milestones)]}\n"
+            "   - scale_zoom: {\"sim_type\":\"scale_zoom\",\"title\":\"...\",\"subtitle\":\"...\",\"bodies\":[{\"name\":\"EARTH\",\"diameter_km\":12742,\"style\":\"earth\",\"fact\":\"12,742 KM\"}, ... (4-5 bodies sorted small->large)]}\n"
+            "   - orbital_nbody: {\"sim_type\":\"orbital_nbody\",\"title\":\"...\",\"subtitle\":\"...\",\"scenario\":\"tidal_disruption\"|\"binary_merger\"|\"rogue_flyby\",\"primary_label\":\"...\",\"secondary_label\":\"...\"}\n"
+            "   - survival_gauge: {\"sim_type\":\"survival_gauge\",\"title\":\"...\",\"subtitle\":\"...\",\"planet_style\":\"molten\"|\"glass\"|\"diamond\"|\"jupiter\"|\"neutron\"|\"europa\",\"survival_text\":\"0.002 SECONDS\",\"hazards\":[{\"label\":\"TEMP\",\"value\":\"4,350 F\",\"pct\":98,\"color\":\"#FF3D6B\"}, ... (3 hazards)]}\n"
+            "   - telemetry_diagram: {\"sim_type\":\"telemetry_diagram\",\"title\":\"...\",\"subtitle\":\"...\",\"chart_type\":\"bar_race\"|\"depth_layers\",\"items\":[{\"label\":\"...\",\"value_num\":5400,\"value_str\":\"5,400 MPH\",\"color\":\"#00E5FF\",\"note\":\"...\"}, ... (4 items)]}\n"
+            "   Also include 'omni_hook_prompt' at top-level: a 1-sentence photorealistic 16:9 cinema cold-open video prompt (no text/dialogue) depicting the documentary's central cosmic anomaly.\n"
+        )
+        sim_json_example = (
+            '      "sim_spec": {"sim_type": "telemetry_diagram", "title": "EXTREME WINDS", "subtitle": "MEASURED DATA", '
+            '"chart_type": "bar_race", "items": [{"label": "EARTH HURRICANE", "value_num": 190, "value_str": "190 MPH", "color": "#4CC9F0", "note": "Cat 5"}, '
+            '{"label": "NEPTUNE", "value_num": 1300, "value_str": "1,300 MPH", "color": "#A676FF", "note": "Supersonic"}, '
+            '{"label": "HD 189733B", "value_num": 5400, "value_str": "5,400 MPH", "color": "#FF3D6B", "note": "Glass Rain"}]},\n'
+        )
+
     blueprint_prompt = f"""
 You are the executive science documentary producer for "COSMIC PARADOX", a prestige English astronomy & deep-space channel for curious adults aged 25-54.
 
-FORMAT: {"SPACE DOCUMENTARY FOR SLEEP" if is_sleep else "HIGH-CTR SPACE DOCUMENTARY"}
+FORMAT: {"SPACE DOCUMENTARY FOR SLEEP" if is_sleep else "HIGH-CTR ANIMATED SPACE DOCUMENTARY"}
 EPISODE ARCHETYPE: {archetype['name']} — {archetype['direction']}
 {tone_block}
 {strategy_block}{trends_block}
@@ -764,8 +792,8 @@ Previously covered topics (DO NOT repeat): [{recent_ban}]
 Recent space documentary titles (DO NOT repeat the same object or opening words): [{recent_titles_str}]
 
 CRITICAL PACKAGING & SCIENTIFIC RULES:
-1. Title (under 72 chars): Follow this exact style: {title_style}. Anchor it to real astronomy (TON 618, James Webb, Voyager 1, Boötes Void, Europa, Enceladus, Saturn's Rings, Pillars of Creation, Sagittarius A*, Andromeda, Neutron Stars, Rogue Planets).
-2. Thumbnail Hook: "thumbnail_text" MUST be 1 to 2 MASSIVE uppercase words (MAX 13 characters total, e.g. "BEYOND TIME", "EMPTY VOID", "DEEP SLEEP", "NO ESCAPE", "STAR GRAVEYARD").
+1. Title (under 66 chars — crisp, mobile-safe, zero truncation): Follow this exact style: {title_style}. Anchor it to real astronomy (TON 618, James Webb, Voyager 1, Boötes Void, Europa, Enceladus, Saturn's Rings, Pillars of Creation, Sagittarius A*, Andromeda, Neutron Stars, Rogue Planets, Methuselah Star HD 140283, Oumuamua, Tabby's Star).
+2. Thumbnail Hook: "thumbnail_text" MUST be 1 to 2 MASSIVE uppercase words (MAX 13 characters total, e.g. "BEYOND TIME", "EMPTY VOID", "NO ESCAPE", "STAR GRAVEYARD").
 3. Thumbnail Visual: "thumbnail_query" must be a SHORT 1-2 word NASA query that yields a bright, colorful, high-contrast nebula, planet, black hole, or galaxy (e.g. "carina nebula", "webb nebula", "saturn", "jupiter", "supernova", "hubble galaxy").
 4. Book Reference: Include "book_reference" naming ONE classic astronomy/physics book (e.g. "Cosmos by Carl Sagan", "A Brief History of Time by Stephen Hawking", "The Elegant Universe by Brian Greene", "Black Holes and Time Warps by Kip Thorne").
 5. Exactly {num_acts} Acts: Each act MUST include:
@@ -775,23 +803,25 @@ CRITICAL PACKAGING & SCIENTIFIC RULES:
    - "nasa_queries": {scenes_per_act} SHORT 1-2 word NASA public-domain space search terms (e.g. "nebula", "galaxy", "saturn", "jupiter", "mars", "supernova", "exoplanet", "hubble", "webb", "black hole", "milky way", "star cluster")
    - "broll_queries": 2 short space motion video queries (e.g. "nebula space", "galaxy stars", "planet orbit", "solar system")
    ({scenes_per_act} scenes per act = {total_scenes} total scenes).
+{sim_blueprint_rule}
 
 Return STRICT JSON with this exact schema:
 {{
   "topic": "Short internal space topic name",
-  "title": "Compelling space documentary title",
+  "title": "Compelling space documentary title under 66 chars",
   "thumbnail_text": "TWO WORDS",
   "thumbnail_query": "webb nebula",
+  "omni_hook_prompt": "Continuous cinematic deep-space camera push toward a glowing golden supermassive black hole bending starlight, no dialogue, no text.",
   "book_reference": "Cosmos by Carl Sagan",
   "description_intro": "2-3 compelling sentences setting the cosmic scale and wonder.",
   "engagement_question": "One thoughtful space question for the comments.",
-  "tags": ["space documentary", "space for sleep", "deep space", "astronomy", "universe", "nasa", "james webb", "cosmos"],
+  "tags": ["space documentary", "astrophysics", "deep space", "astronomy", "universe", "nasa", "james webb", "cosmos"],
   "acts": [
     {{
       "chapter_title": "Leaving the Pale Blue Dot",
       "focus": "Intimate opening voyage lifting quietly above Earth into interstellar darkness.",
       "cosmic_fact": "Light from the nearest star takes over four years to reach your eyes.",
-      "nasa_queries": ["earth space", "milky way", "nebula"],
+{sim_json_example}      "nasa_queries": ["earth space", "milky way", "nebula", "black hole"],
       "broll_queries": ["earth space", "galaxy stars"]
     }}
   ]
@@ -892,6 +922,7 @@ Strict Rules:
                 "focus": ch_focus,
                 "cosmic_fact": fact,
                 "narration": narration,
+                "sim_spec": act.get("sim_spec") if isinstance(act.get("sim_spec"), dict) else None,
                 "nasa_queries": nasa_qs if nasa_qs else NASA_FALLBACK_QUERIES[:scenes_per_act],
                 "broll_queries": broll_qs if broll_qs else FALLBACK_BROLL_QUERIES[:2],
             }
@@ -2074,9 +2105,16 @@ def build_shorts_kinetic_ass(
     hook_banner: str = "",
     total_duration: float = 0.0,
     stage_badges: Optional[list[dict[str, Any]]] = None,
+    caption_position: str = "center",
 ) -> None:
     """Builds Frame-0 HookBanner, top retention ProgressBar, StageBadges & kinetic gold/cyan captions."""
     _ = {re.sub(r"[^a-z]", "", w.lower()) for w in highlight_words if w}
+
+    if caption_position == "lower":
+        # Safe lower-third zone below 30fps sim arena (y<=1280) and above YouTube Shorts UI (y>=1650)
+        default_style = "Style: Default,DejaVu Sans,68,&H00FFFFFF,&H00F8BD38,&H00000000,&HB0000000,-1,0,0,0,100,100,1,0,1,6,3,2,70,70,350,1"
+    else:
+        default_style = "Style: Default,DejaVu Sans,74,&H00FFFFFF,&H00F8BD38,&H00000000,&H90000000,-1,0,0,0,100,100,1,0,1,7,3,5,90,90,420,1"
 
     header = f"""[Script Info]
 ScriptType: v4.00+
@@ -2087,7 +2125,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,DejaVu Sans,74,&H00FFFFFF,&H00F8BD38,&H00000000,&H90000000,-1,0,0,0,100,100,1,0,1,7,3,5,90,90,420,1
+{default_style}
 Style: HookBanner,DejaVu Sans,60,&H0015CCFA,&H00FFFFFF,&H00000000,&HC0000000,-1,0,0,0,100,100,2,0,1,7,3,8,90,90,220,1
 Style: StageBadge,DejaVu Sans,44,&H00F8BD38,&H00FFFFFF,&H00000000,&HC0000000,-1,0,0,0,100,100,2,0,1,6,2,8,70,70,315,1
 Style: ProgressBar,DejaVu Sans,10,&H00F8BD38,&H00F8BD38,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1
@@ -2374,6 +2412,66 @@ def generate_ai_image_tier1(prompt_text: str, index: int, vertical: bool) -> Opt
         if (hard_fail_count + rate_limited_count) >= len(GEMINI_IMAGE_MODELS):
             _GEMINI_IMAGE_AVAILABLE = False
 
+    return None
+
+
+def generate_omni_video_hook(
+    prompt_text: str,
+    aspect_ratio: str = "16:9",
+    duration_sec: int = 6,
+    output_mp4: Optional[Path] = None,
+) -> Optional[Path]:
+    """Optional Tier-0 real AI cinema video cold-open via gemini-omni-1.2-flash (auto circuit-breaker)."""
+    global _GEMINI_OMNI_AVAILABLE
+    if not GEMINI_API_KEY or _GEMINI_OMNI_AVAILABLE is False:
+        return None
+    try:
+        from google import genai
+        from google.genai import errors as genai_errors, types as genai_types
+    except Exception:
+        _GEMINI_OMNI_AVAILABLE = False
+        return None
+
+    clean_prompt = (
+        f"In a single unbroken cinematic shot, {str(prompt_text).strip()}. "
+        "Photorealistic deep-space IMAX astrophotography, luminous cosmic detail, no dialogue, no text, no watermarks."
+    )
+    dur = max(3, min(10, int(duration_sec)))
+    out_p = output_mp4 or (WORK_DIR / f"omni_hook_{int(time.time())}.mp4")
+    try:
+        client = genai.Client(
+            api_key=GEMINI_API_KEY,
+            http_options=genai_types.HttpOptions(timeout=180_000),
+        )
+        interaction = client.interactions.create(
+            model="gemini-omni-1.2-flash",
+            input=[{"type": "text", "text": clean_prompt}],
+            response_format={
+                "type": "video",
+                "delivery": "uri",
+                "aspect_ratio": aspect_ratio,
+                "duration": f"{dur}s",
+                "resolution": "720p",
+            },
+        )
+        out_vid = getattr(interaction, "output_video", None)
+        if not out_vid or not getattr(out_vid, "uri", None):
+            print("[OMNI] Video çıktısı boş döndü — procedural simülasyona geçiliyor.")
+            return None
+        vid_bytes = client.files.download(file=out_vid.uri)
+        out_p.write_bytes(vid_bytes)
+        if is_valid_video(out_p, min_bytes=60_000):
+            _GEMINI_OMNI_AVAILABLE = True
+            print(f"[OMNI] gemini-omni-1.2-flash gerçek hareketli kanca üretildi ({dur}s, {aspect_ratio}).")
+            return out_p
+    except genai_errors.APIError as err:
+        code = getattr(err, "code", None)
+        print(f"[OMNI] gemini-omni-1.2-flash kapalı/kotalı (code={code}) — procedural simülasyon kullanılacak.")
+        if code in {400, 401, 403, 404, 429}:
+            _GEMINI_OMNI_AVAILABLE = False
+    except Exception as err:
+        print(f"[OMNI] gemini-omni-1.2-flash uyarısı (procedural simülasyon devrede): {str(err)[:220]}")
+        _GEMINI_OMNI_AVAILABLE = False
     return None
 
 
@@ -2804,6 +2902,7 @@ def compose_cosmic_ambient_wav(
     hook_impact: bool = False,
     cut_offsets: Optional[list[float]] = None,
     sleep_mode: bool = False,
+    sound_events: Optional[list[dict[str, Any]]] = None,
 ) -> None:
     """Streams memory-safe 60s chunks of original stereo cosmic ambience / brown noise (<50 MB RAM)."""
     try:
@@ -2965,6 +3064,53 @@ def compose_cosmic_ambient_wav(
                 rms_r = float(np.sqrt(np.mean(br * br)) + 1e-6)
                 left += np.clip(bl * (0.045 / rms_l), -0.14, 0.14)
                 right += np.clip(br * (0.045 / rms_r), -0.14, 0.14)
+
+            # Frame-accurate V10 procedural simulation SFX (impacts, chronometer ticks, booms, swells)
+            if not sleep_mode and sound_events:
+                for ev in sound_events:
+                    ev_t = float(ev.get("time", -1.0))
+                    ev_type = str(ev.get("type", "impact")).lower()
+                    ev_int = max(0.15, min(1.0, float(ev.get("intensity", 0.7))))
+                    ev_s = int(round(ev_t * sr))
+                    if ev_type == "tick":
+                        ev_len = int(round(0.032 * sr))
+                    elif ev_type == "swell":
+                        ev_len = int(round(0.45 * sr))
+                    elif ev_type == "whoosh":
+                        ev_len = whoosh_half_n * 2
+                    else:
+                        ev_len = int(round(0.36 * sr))
+                    ev_e = ev_s + ev_len
+                    ov_s = max(start, ev_s)
+                    ov_e = min(end, ev_e)
+                    if ov_e <= ov_s:
+                        continue
+                    loc = np.arange(ov_s - ev_s, ov_e - ev_s, dtype=np.float64) / float(sr)
+                    if ev_type == "tick":
+                        sig = (
+                            0.14 * ev_int * np.exp(-loc / 0.007)
+                            * (np.sin(2.0 * np.pi * 1380.0 * loc) + 0.45 * np.sin(2.0 * np.pi * 2760.0 * loc))
+                        ).astype(np.float32)
+                    elif ev_type == "swell":
+                        env_sw = np.sin(np.pi * np.clip(loc / 0.45, 0.0, 1.0)) ** 1.5
+                        f_sw = 95.0 + 140.0 * (loc / 0.45)
+                        sig = (0.14 * ev_int * env_sw * np.sin(2.0 * np.pi * f_sw * loc)).astype(np.float32)
+                    elif ev_type == "whoosh":
+                        raw_n = rng.normal(0.0, 1.0, ev_len).astype(np.float32)
+                        hp = np.convolve(raw_n, whoosh_k_narrow, mode="same") - np.convolve(raw_n, whoosh_k_wide, mode="same")
+                        pk = float(np.max(np.abs(hp)) + 1e-6)
+                        full_w = (hp / pk) * whoosh_env * (0.08 * ev_int)
+                        sig = full_w[ov_s - ev_s : ov_e - ev_s]
+                    else:
+                        # Crisp physics impact / sub-bass boom
+                        f0 = 92.0 if ev_type == "boom" else 135.0
+                        f1 = 26.0 if ev_type == "boom" else 42.0
+                        f_inst = f0 - (f0 - f1) * np.clip(loc / 0.36, 0.0, 1.0)
+                        env_im = np.exp(-loc / (0.13 if ev_type == "boom" else 0.085)) * np.clip(loc / 0.004, 0.0, 1.0)
+                        amp = (0.28 if ev_type == "boom" else 0.20) * ev_int
+                        sig = (amp * env_im * np.sin(2.0 * np.pi * f_inst * loc)).astype(np.float32)
+                    left[ov_s - start : ov_e - start] += sig
+                    right[ov_s - start : ov_e - start] += sig
 
             # Global fade-in
             if start < fade_in_n and fade_in_n > 0:
@@ -3330,8 +3476,15 @@ def upload_to_youtube(
     comment_text: str = "",
     mode: str = "short",
     srt_path: Optional[Path] = None,
+    contains_synthetic_media: bool = False,
 ) -> tuple[str, bool, bool]:
     youtube = get_youtube_service()
+    status_obj: dict[str, Any] = {
+        "privacyStatus": "public",
+        "selfDeclaredMadeForKids": False,
+    }
+    if contains_synthetic_media:
+        status_obj["containsSyntheticMedia"] = True
     body = {
         "snippet": {
             "title": title[:100],
@@ -3341,10 +3494,7 @@ def upload_to_youtube(
             "defaultLanguage": "en",
             "defaultAudioLanguage": "en",
         },
-        "status": {
-            "privacyStatus": "public",
-            "selfDeclaredMadeForKids": False,
-        },
+        "status": status_obj,
     }
     upload_mime = "video/quicktime" if video_path.suffix.lower() == ".mov" else "video/mp4"
     media = MediaFileUpload(
@@ -3503,9 +3653,9 @@ def build_short_description(
         )
     parts.append(question)
     parts.append(
-        "Imagery courtesy of NASA / ESA / STScI public-domain archives.\n"
-        "Subscribe to COSMIC PARADOX for daily space mysteries & sleep documentaries.\n"
-        "#shorts #space #astronomy #universe #cosmos #nasa"
+        "Custom procedural astrophysics simulation & NASA / ESA / STScI public-domain data.\n"
+        "Subscribe to COSMIC PARADOX for live space simulations & deep-space documentaries.\n"
+        "#shorts #space #astronomy #physics #simulation #universe #cosmos"
     )
     return "\n\n".join(p for p in parts if p)
 
@@ -3525,14 +3675,14 @@ def build_long_description(
 
     recent_space_longs = list(reversed(get_space_long_videos(history)))[:3]
     playlists = (load_channel_strategy().get("playlists") or {})
-    sleep_pl = playlists.get("sleep")
     long_pl = playlists.get("long")
+    sleep_pl = playlists.get("sleep")
 
     parts = [intro, question, f"Chapters:\n{chapters_block}", book_line]
-    if sleep_pl:
-        parts.append(f"Full Overnight Sleep Playlist (Autoplay): https://www.youtube.com/playlist?list={sleep_pl}")
-    elif long_pl:
-        parts.append(f"Full Deep Space Documentaries Playlist: https://www.youtube.com/playlist?list={long_pl}")
+    if long_pl:
+        parts.append(f"Full Deep Space Documentaries Playlist (Binge Watch): https://www.youtube.com/playlist?list={long_pl}")
+    elif sleep_pl:
+        parts.append(f"Full Deep Space Playlist: https://www.youtube.com/playlist?list={sleep_pl}")
     if recent_space_longs:
         links = "\n".join(
             f"- {item.get('title', 'Space Documentary')}: https://youtu.be/{item['video_id']}"
@@ -3776,6 +3926,308 @@ def run_short_pipeline(
     return content.get("topic", title)
 
 
+def _pick_next_sim_type(history: list[dict[str, Any]]) -> str:
+    """Rotates cleanly across all 6 procedural simulation engines without back-to-back repeats."""
+    recent_sims = [
+        str(item.get("sim_type", "")).strip().lower()
+        for item in history[-4:]
+        if item.get("sim_type")
+    ]
+    candidates = [s for s in sim_engine.VALID_SIM_TYPES if s not in recent_sims[:3]]
+    if not candidates:
+        candidates = [s for s in sim_engine.VALID_SIM_TYPES if not recent_sims or s != recent_sims[-1]]
+    return random.choice(candidates or list(sim_engine.VALID_SIM_TYPES))
+
+
+def generate_sim_short_content(
+    used_topics: list[str],
+    history: list[dict[str, Any]],
+    companion_long: Optional[dict[str, Any]] = None,
+    forced_sim_type: Optional[str] = None,
+) -> dict[str, Any]:
+    """Generates a V10 Anti-Slop 30fps procedural physics/astronomy simulation Short spec."""
+    sim_type = (
+        forced_sim_type
+        if forced_sim_type in sim_engine.VALID_SIM_TYPES
+        else _pick_next_sim_type(history)
+    )
+    recent_ban = ", ".join(used_topics[-65:]) if used_topics else "None yet"
+    strategy_block = format_strategy_prompt_block(load_channel_strategy(), mode="short")
+    live_trends = fetch_live_youtube_trends("short")
+    trends_block = (
+        f"\nLIVE YOUTUBE SEARCH DEMAND: {', '.join(live_trends)}"
+        if live_trends
+        else ""
+    )
+    companion_hint = ""
+    if companion_long and companion_long.get("topic"):
+        companion_hint = (
+            f"\nOPTIONAL COMPANION SYNERGY: Latest full documentary is '{companion_long.get('title', '')}'. "
+            "You can choose a thrilling companion physics simulation angle without repeating used topics."
+        )
+
+    sim_schema_guides = {
+        "gravity_drop": (
+            'SIMULATION TYPE: "gravity_drop" — Live side-by-side freefall drop race from a height (100m or 1000m) across 4-5 real worlds.\n'
+            'Exact sim_spec schema:\n'
+            '{"sim_type":"gravity_drop","title":"100M GRAVITY DROP","subtitle":"VACUUM FREEFALL • LIVE PHYSICS","drop_height_m":100,'
+            '"worlds":[{"name":"MOON","g":1.62,"style":"moon","accent":"#B8C7E0"},{"name":"MARS","g":3.72,"style":"mars","accent":"#FF7A48"},'
+            '{"name":"EARTH","g":9.81,"style":"earth","accent":"#00E5FF"},{"name":"JUPITER","g":24.79,"style":"jupiter","accent":"#FFB800"},'
+            '{"name":"SUN","g":274.0,"style":"sun","accent":"#FF3D6B"}]}\n'
+            'Allowed planet styles: moon, mars, earth, jupiter, saturn, neptune, uranus, venus, europa, titan, molten, glass, diamond, sun, hypergiant, neutron, exoplanet.\n'
+            'Make the lineup fresh & surprising (e.g. Pluto vs Moon vs Earth vs Jupiter vs White Dwarf, or Titan vs Venus vs Saturn vs Sun).'
+        ),
+        "time_dilation": (
+            'SIMULATION TYPE: "time_dilation" — Live split-screen relativistic dual clocks showing Your Watch (1x) vs Earth Clock spinning exponentially faster near an extreme gravity well or near light speed.\n'
+            'Exact sim_spec schema:\n'
+            '{"sim_type":"time_dilation","title":"1 MINUTE NEAR A BLACK HOLE","subtitle":"GENERAL RELATIVITY • LIVE CLOCKS",'
+            '"object_name":"SAGITTARIUS A*","left_label":"YOUR WATCH","right_label":"EARTH CLOCK",'
+            '"milestones":[{"earth_years":1.0,"label":"1 YEAR","event":"ORBITING THE PHOTON SPHERE"},'
+            '{"earth_years":100.0,"label":"100 YEARS","event":"EVERY HUMAN ALIVE TODAY IS GONE"},'
+            '{"earth_years":100000.0,"label":"100,000 YEARS","event":"CONSTELLATIONS UNRECOGNIZABLE"},'
+            '{"earth_years":5000000000.0,"label":"5 BILLION YEARS","event":"THE SUN EXPANDS OVER EARTH"}]}'
+        ),
+        "scale_zoom": (
+            'SIMULATION TYPE: "scale_zoom" — Smooth 30fps logarithmic zoom-out size comparison across 5 real cosmic objects sorted strictly from smallest to largest diameter_km.\n'
+            'Exact sim_spec schema:\n'
+            '{"sim_type":"scale_zoom","title":"TRUE SCALE OF THE COSMOS","subtitle":"EXACT LOGARITHMIC DIAMETER",'
+            '"bodies":[{"name":"EARTH","diameter_km":12742,"style":"earth","fact":"12,742 KM"},'
+            '{"name":"JUPITER","diameter_km":139820,"style":"jupiter","fact":"11x EARTH"},'
+            '{"name":"THE SUN","diameter_km":1392700,"style":"sun","fact":"1.3M EARTHS"},'
+            '{"name":"BETELGEUSE","diameter_km":1060000000,"style":"hypergiant","fact":"764x SUN"},'
+            '{"name":"PHOENIX A","diameter_km":590000000000,"style":"black_hole","fact":"100 BILLION SUNS"}]}'
+        ),
+        "orbital_nbody": (
+            'SIMULATION TYPE: "orbital_nbody" — Live 30fps RK4/Verlet gravitational N-body simulation with dynamically warping spacetime grid.\n'
+            'Choose scenario: "tidal_disruption" (black hole shreds a passing star), "binary_merger" (two black holes inspiral & emit gravitational waves), or "rogue_flyby" (rogue planet ejects Earth into interstellar darkness).\n'
+            'Exact sim_spec schema:\n'
+            '{"sim_type":"orbital_nbody","title":"WHEN A BLACK HOLE EATS A STAR","subtitle":"LIVE N-BODY GRAVITY SIM",'
+            '"scenario":"tidal_disruption","primary_label":"BLACK HOLE","secondary_label":"PASSING STAR"}'
+        ),
+        "survival_gauge": (
+            'SIMULATION TYPE: "survival_gauge" — Live 30fps hostile alien planet stress-test HUD with Suit Integrity countdown (100% -> 0%), animated atmospheric hazard streaks, and 3-4 live telemetry bars.\n'
+            'Exact sim_spec schema:\n'
+            '{"sim_type":"survival_gauge","title":"SURVIVING ON HD 189733B","subtitle":"EXTREME EXOPLANET STRESS TEST",'
+            '"planet_style":"glass","survival_text":"0.004 SECONDS",'
+            '"hazards":[{"label":"GLASS WIND","value":"5,400 MPH","pct":98,"color":"#00E5FF"},'
+            '{"label":"SURFACE TEMP","value":"1,800 F","pct":89,"color":"#FFB800"},'
+            '{"label":"PRESSURE","value":"CRUSHING","pct":94,"color":"#FF3D6B"}]}'
+        ),
+        "telemetry_diagram": (
+            'SIMULATION TYPE: "telemetry_diagram" — Fern/Kurzgesagt style 30fps animated astrophysical data comparison ("bar_race") or planetary depth cross-section scanner ("depth_layers") with 4-5 real measurements.\n'
+            'Exact sim_spec schema:\n'
+            '{"sim_type":"telemetry_diagram","title":"FASTEST WINDS IN SPACE","subtitle":"MEASURED ASTROPHYSICAL DATA",'
+            '"chart_type":"bar_race","items":[{"label":"EARTH CATEGORY 5","value_num":190,"value_str":"190 MPH","color":"#4CC9F0","note":"Peak Hurricane"},'
+            '{"label":"JUPITER RED SPOT","value_num":400,"value_str":"400 MPH","color":"#FFB800","note":"300-Year Storm"},'
+            '{"label":"NEPTUNE JET","value_num":1300,"value_str":"1,300 MPH","color":"#A676FF","note":"Supersonic Ice"},'
+            '{"label":"HD 189733B","value_num":5400,"value_str":"5,400 MPH","color":"#FF3D6B","note":"Sideways Molten Glass"}]}'
+        ),
+    }
+
+    prompt = f"""
+You are the lead physics-simulation director & viral scriptwriter for "COSMIC PARADOX", an English deep-space YouTube channel.
+We are creating a 100% LIVE 30FPS PROCEDURAL SIMULATION SHORT (ZERO static slideshow — viewers watch a live physics/data simulation unfold in real time!).
+{companion_hint}
+{strategy_block}{trends_block}
+
+{sim_schema_guides[sim_type]}
+
+CRITICAL VIRAL SHORTS RULES (ENGINEERED FOR >75% STAYED-TO-WATCH + HIGH LIKES & COMMENTS):
+1. Length: STRICTLY 64 to 82 words total (~21 to 27 seconds — tight, addictive, engineered for >130% replay retention).
+2. Frame-0 Scroll-Stopper Hook (Sentence #1): Reference what is moving ON SCREEN right now and challenge the viewer immediately (e.g. "Watch which world wins this hundred-meter drop — almost everyone guesses wrong." or "Watch Earth's clock when you spend sixty seconds near this black hole.").
+3. Mid-Short Twist (10-16s): Deliver the mind-bending real physics surprise with concrete numbers matching your sim_spec!
+4. Binary Comment + Like Trigger (Final sentence): End with ONE natural, punchy prompt that sparks comments & likes (e.g. "Comment which planet broke your brain, and hit like if your guess lost.") — NO robotic begging, keep it punchy!
+5. Plain Spoken English ONLY in "script": Spell out units/acronyms naturally ("miles per hour", "degrees Fahrenheit", "meters per second squared", "James Webb Space Telescope"). Zero emojis, zero markdown, zero asterisks.
+6. Title: Under 56 characters, high curiosity, NO #shorts in title.
+7. Never repeat previously used topics: [{recent_ban}]
+
+Return STRICT JSON:
+{{
+  "topic": "Short unique internal topic name",
+  "title": "High-CTR simulation Short title under 56 chars",
+  "description": "2 crisp intriguing sentences summarizing the physics simulation.",
+  "engagement_question": "Short binary debate question for pinned comment.",
+  "tags": ["space", "physics", "simulation", "astronomy", "universe", "science", "shorts", "cosmos"],
+  "script": "64-82 word crisp narration synced to the live simulation.",
+  "highlight_words": ["word1", "word2", "word3", "word4"],
+  "sim_spec": {{ ... exact schema for {sim_type} ... }}
+}}
+"""
+    res: dict[str, Any] = {}
+    for attempt in range(1, 3):
+        res = call_gemini_json(prompt, max_tokens=6144)
+        cleaned = clean_spoken_script(str(res.get("script", ""))).replace("\n", " ")
+        words = cleaned.split()
+        if len(words) > 92:
+            sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", cleaned) if s.strip()]
+            kept: list[str] = []
+            wc = 0
+            for s in sents:
+                sw = len(s.split())
+                if kept and wc + sw > 86:
+                    break
+                kept.append(s)
+                wc += sw
+            cleaned = " ".join(kept) if kept else " ".join(words[:82])
+            words = cleaned.split()
+        res["script"] = cleaned
+        if len(words) >= 52 or attempt == 2:
+            break
+        print(f"[SIM_SHORT] Senaryo çok kısa ({len(words)} kelime), yeniden üretiliyor...")
+
+    spec = res.get("sim_spec") if isinstance(res.get("sim_spec"), dict) else {}
+    spec["sim_type"] = sim_type
+    res["sim_spec"] = spec
+    raw_title = str(res.get("title") or "Live Space Physics Simulation")
+    res["title"] = re.sub(r"\s*#shorts\b", "", raw_title, flags=re.IGNORECASE).strip() or "Live Space Physics Simulation"
+    return res
+
+
+def run_sim_short_pipeline(
+    used_topics: list[str],
+    history: list[dict[str, Any]],
+    forced_sim_type: Optional[str] = None,
+) -> str:
+    """V10 Anti-Slop 100% Live 30fps Procedural Astrophysics Simulation Short pipeline."""
+    companion_long = get_featured_watch_hour_video(history)
+    content = generate_sim_short_content(
+        used_topics, history, companion_long=companion_long, forced_sim_type=forced_sim_type
+    )
+    sim_spec = dict(content.get("sim_spec") or {})
+    sim_type = str(sim_spec.get("sim_type") or "gravity_drop")
+
+    k_voice = random.choice(KOKORO_VOICES)
+    e_voice = random.choice(EDGE_VOICE_POOL)
+    g_voice = random.choice(GEMINI_TTS_VOICES)
+    print(
+        f"[SIM_SHORT] Motor: {sim_type} | Konu: {content.get('topic')} | "
+        f"Başlık: {content.get('title')} | Ses: gemini:{g_voice}"
+    )
+
+    voice_wav = WORK_DIR / "voice_sim_short.wav"
+    boundaries, total_duration = synthesize_narration(
+        content["script"], k_voice, e_voice, mode="short", output_wav=voice_wav,
+        gemini_voice=g_voice, allow_gemini=True,
+    )
+    used_voice = _LAST_TTS_VOICE or e_voice
+
+    sim_mp4 = WORK_DIR / f"sim_{sim_type}.mp4"
+    preview_dir = PREVIEW_FRAMES_DIR if DRY_RUN else None
+    _, sound_events = sim_engine.render_procedural_simulation(
+        sim_spec,
+        duration=total_duration + 0.16,
+        output_mp4=sim_mp4,
+        width=1080,
+        height=1920,
+        fps=30,
+        preview_dir=preview_dir,
+        fade_duration=0.0,
+        crf=19,
+    )
+
+    ass_path = WORK_DIR / "sim_captions.ass"
+    srt_path = WORK_DIR / "sim_captions.srt"
+    build_srt_from_boundaries(boundaries, srt_path, words_per_cue=7)
+    # Lower-third kinetic captions sit cleanly below the 30fps sim arena (y<=1280) and above Shorts UI
+    build_shorts_kinetic_ass(
+        boundaries,
+        content.get("highlight_words", []),
+        ass_path,
+        1080,
+        1920,
+        hook_banner="",
+        total_duration=total_duration,
+        stage_badges=[],
+        caption_position="lower",
+    )
+
+    score_wav = WORK_DIR / "score_sim_short.wav"
+    compose_cosmic_ambient_wav(
+        total_duration + 0.25,
+        score_wav,
+        fade_out_duration=0.18,
+        hook_impact=True,
+        cut_offsets=[],
+        sleep_mode=False,
+        sound_events=sound_events,
+    )
+
+    master_wav = WORK_DIR / "master_sim_short_48k.wav"
+    mix_master_audio_48k_wav(voice_wav, score_wav, master_wav, music_gain=0.16)
+
+    final_video = WORK_DIR / "final_sim_short.mov"
+    ass_escaped = str(ass_path.resolve()).replace("\\", "/").replace(":", "\\:")
+    cmd = [
+        "ffmpeg", "-y",
+        "-i", str(sim_mp4),
+        "-i", str(master_wav),
+        "-vf", f"ass='{ass_escaped}'",
+        "-map", "0:v:0", "-map", "1:a:0",
+        "-c:v", "libx264", "-preset", "medium", "-crf", "19",
+        "-pix_fmt", "yuv420p", "-fps_mode", "cfr", "-r", "30",
+        "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2",
+        "-movflags", "+faststart",
+        "-shortest",
+        str(final_video),
+    ]
+    run_ffmpeg(cmd, "final_sim_short_render")
+    audit_final_mp4_audio(final_video, mode="short")
+
+    if DRY_RUN:
+        PREVIEW_FRAMES_DIR.mkdir(parents=True, exist_ok=True)
+        for idx, ts in enumerate([0.3, total_duration * 0.38, total_duration * 0.72, max(0.5, total_duration - 0.8)]):
+            out_png = PREVIEW_FRAMES_DIR / f"burned_sim_short_{idx}.png"
+            subprocess.run(
+                ["ffmpeg", "-y", "-ss", f"{ts:.2f}", "-i", str(final_video), "-vframes", "1", str(out_png)],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
+            )
+
+    full_description = build_short_description(content, companion_long)
+    title = content.get("title", "Live Space Physics Simulation")
+    short_q = str(
+        content.get("engagement_question")
+        or "Which planet or physics simulation should we run next?"
+    ).strip()
+    if companion_long and companion_long.get("video_id"):
+        auto_comment = (
+            f"{short_q}\n\n"
+            f"Watch our full animated Space Documentary -> https://youtu.be/{companion_long['video_id']}"
+        )
+    else:
+        auto_comment = short_q
+
+    if DRY_RUN:
+        print(f"[DRY_RUN] V10 Procedural Sim Short tamamlandı ({sim_type}, {total_duration:.1f}s), YouTube yüklemesi atlandı.")
+    else:
+        video_id, playlist_added, localized = upload_to_youtube(
+            video_path=final_video,
+            title=title,
+            description=full_description,
+            tags=content.get("tags", ["space", "physics", "simulation", "astronomy", "shorts"]),
+            comment_text=auto_comment,
+            mode="short",
+            srt_path=srt_path,
+            contains_synthetic_media=False,
+        )
+        save_video_history_entry(
+            {
+                "video_id": video_id,
+                "title": title,
+                "topic": content.get("topic", title),
+                "mode": "short",
+                "sim_type": sim_type,
+                "engine_version": "v10_sim",
+                "niche": "space",
+                "voice": used_voice,
+                "rescue_count": 0,
+                "playlist_added": playlist_added,
+                "localized": localized,
+                "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            }
+        )
+    return content.get("topic", title)
+
+
 def run_long_pipeline(
     used_topics: list[str], history: list[dict[str, Any]], mode: str = "long"
 ) -> str:
@@ -3792,27 +4244,30 @@ def run_long_pipeline(
     if not acts:
         raise ValueError("Gemini space response missing 'acts'.")
 
-    scenes_per_act = 3 if is_sleep else 5
+    scenes_per_act = 3 if is_sleep else 4
     contrast = 1.06 if is_sleep else 1.12
     saturation = 1.05 if is_sleep else 1.14
     brightness = -0.04 if is_sleep else 0.01
     seg_preset = "ultrafast" if is_sleep else "veryfast"
     seg_crf = 23 if is_sleep else 21
-    fade_d = 1.0 if is_sleep else 0.4
+    fade_d = 1.0 if is_sleep else 0.35
 
     seen_ids: set[str] = set()
     act_audios: list[Path] = []
     act_entries: list[tuple[str, float, float, list[dict[str, Any]], str]] = []
     chapter_offsets: list[float] = []
+    long_sound_events: list[dict[str, Any]] = []
     video_segments: list[Path] = []
     timestamps: list[str] = []
     elapsed = 0.0
     clip_counter = 0
+    used_ai_visual = False
 
     for act_idx, act in enumerate(acts):
         chapter_title = act.get("chapter_title", f"Part {act_idx + 1}")
-        timestamps.append(f"{format_timestamp(elapsed)} {chapter_title}")
-        chapter_offsets.append(elapsed)
+        act_start = elapsed
+        timestamps.append(f"{format_timestamp(act_start)} {chapter_title}")
+        chapter_offsets.append(act_start)
 
         act_wav = WORK_DIR / f"act_{act_idx}.wav"
         boundaries, act_dur = synthesize_narration(
@@ -3825,47 +4280,98 @@ def run_long_pipeline(
         used_long_voice = _LAST_TTS_VOICE or e_voice
         act_audios.append(act_wav)
         act_entries.append(
-            (chapter_title, elapsed, act_dur, boundaries, str(act.get("cosmic_fact", "")))
+            (chapter_title, act_start, act_dur, boundaries, str(act.get("cosmic_fact", "")))
         )
         elapsed += act_dur
 
         nasa_qs = list(act.get("nasa_queries") or act.get("art_queries") or [])
         broll_qs = list(act.get("broll_queries", []))
         per_clip = act_dur / float(scenes_per_act)
+        act_sim_spec = act.get("sim_spec") if (not is_sleep and isinstance(act.get("sim_spec"), dict)) else None
 
         for s_i in range(scenes_per_act):
-            nq = (
-                nasa_qs[s_i % len(nasa_qs)]
-                if nasa_qs
-                else NASA_FALLBACK_QUERIES[(clip_counter + s_i) % len(NASA_FALLBACK_QUERIES)]
-            )
-            bq = (
-                broll_qs[s_i % len(broll_qs)]
-                if broll_qs
-                else FALLBACK_BROLL_QUERIES[(clip_counter + s_i) % len(FALLBACK_BROLL_QUERIES)]
-            )
-            # Sleep mode uses 100% smooth slow NASA 4K glides (zero jarring cuts); long mode mixes motion clips
-            prefer_motion = (not is_sleep) and (s_i % 3 == 2)
-            raw = resolve_scene_media(
-                nq, bq, clip_counter, vertical=False, seen_ids=seen_ids,
-                prefer_motion=prefer_motion,
-                allow_ai=(not is_sleep and clip_counter < 2),
-            )
             seg = WORK_DIR / f"long_seg_{clip_counter}.mp4"
             is_last_seg = act_idx == len(acts) - 1 and s_i == scenes_per_act - 1
             seg_dur = per_clip + (0.6 if is_last_seg else 0.0)
-            cam_mode = (
-                ("hook_zoom_in" if s_i == 0 else ("zoom_in" if s_i % 2 == 1 else "zoom_out"))
-                if (not is_sleep and act_idx == 0)
-                else "pan"
-            )
-            render_scene_segment(
-                raw, seg_dur, seg, 1920, 1080,
-                contrast=contrast, saturation=saturation,
-                scene_index=clip_counter, fps=24, fade_duration=fade_d,
-                brightness=brightness, preset=seg_preset, crf=seg_crf,
-                camera_mode=cam_mode,
-            )
+            seg_global_start = act_start + s_i * per_clip
+
+            # V10 Anti-Slop Visual Architecture for Long Docs:
+            # - Act 0 Scene 0: Optional gemini-omni-1.2-flash real AI cinema video hook (else procedural 24fps sim!)
+            # - Every Act's hero slot (Scene 0 on Act 0, Scene 1 on Acts 1..4): Bespoke 24fps procedural simulation/diagram!
+            used_custom_segment = False
+            if not is_sleep and act_idx == 0 and s_i == 0 and content.get("omni_hook_prompt"):
+                omni_raw = generate_omni_video_hook(
+                    str(content["omni_hook_prompt"]), aspect_ratio="16:9", duration_sec=8
+                )
+                if omni_raw is not None:
+                    render_scene_segment(
+                        omni_raw, seg_dur, seg, 1920, 1080,
+                        contrast=1.08, saturation=1.10, scene_index=clip_counter,
+                        fps=24, fade_duration=fade_d, brightness=0.0,
+                        preset=seg_preset, crf=seg_crf, camera_mode="pan",
+                    )
+                    used_custom_segment = True
+                    used_ai_visual = True
+
+            sim_slot = (0 if act_idx == 0 else 1)
+            if not used_custom_segment and not is_sleep and act_sim_spec and s_i == sim_slot:
+                try:
+                    # Cap individual procedural render cleanly while matching exact segment duration
+                    sim_preview = (PREVIEW_FRAMES_DIR if (DRY_RUN and act_idx < 2) else None)
+                    _, evs = sim_engine.render_procedural_simulation(
+                        act_sim_spec,
+                        duration=seg_dur,
+                        output_mp4=seg,
+                        width=1920,
+                        height=1080,
+                        fps=24,
+                        preview_dir=sim_preview,
+                        fade_duration=fade_d,
+                        crf=seg_crf,
+                    )
+                    for ev in evs:
+                        long_sound_events.append(
+                            {
+                                "time": seg_global_start + float(ev.get("time", 0.0)),
+                                "type": ev.get("type", "tick"),
+                                "intensity": float(ev.get("intensity", 0.55)) * 0.72,
+                            }
+                        )
+                    used_custom_segment = True
+                    print(f"[LONG][SIM] Act {act_idx+1} Scene {s_i+1}: 24fps {act_sim_spec.get('sim_type')} render edildi ({seg_dur:.1f}s).")
+                except Exception as sim_err:
+                    print(f"[LONG][SIM] Procedural sahne uyarısı (NASA 4K yedeğine geçiliyor): {sim_err}")
+
+            if not used_custom_segment:
+                nq = (
+                    nasa_qs[s_i % len(nasa_qs)]
+                    if nasa_qs
+                    else NASA_FALLBACK_QUERIES[(clip_counter + s_i) % len(NASA_FALLBACK_QUERIES)]
+                )
+                bq = (
+                    broll_qs[s_i % len(broll_qs)]
+                    if broll_qs
+                    else FALLBACK_BROLL_QUERIES[(clip_counter + s_i) % len(FALLBACK_BROLL_QUERIES)]
+                )
+                # Sleep mode uses smooth slow NASA 4K glides; long mode mixes real motion clips + NASA 4K
+                prefer_motion = (not is_sleep) and (s_i % 2 == 1)
+                raw = resolve_scene_media(
+                    nq, bq, clip_counter, vertical=False, seen_ids=seen_ids,
+                    prefer_motion=prefer_motion,
+                    allow_ai=False,
+                )
+                cam_mode = (
+                    ("hook_zoom_in" if s_i == 0 else ("zoom_in" if s_i % 2 == 1 else "zoom_out"))
+                    if (not is_sleep and act_idx == 0)
+                    else "pan"
+                )
+                render_scene_segment(
+                    raw, seg_dur, seg, 1920, 1080,
+                    contrast=contrast, saturation=saturation,
+                    scene_index=clip_counter, fps=24, fade_duration=fade_d,
+                    brightness=brightness, preset=seg_preset, crf=seg_crf,
+                    camera_mode=cam_mode,
+                )
             video_segments.append(seg)
             clip_counter += 1
 
@@ -3896,6 +4402,7 @@ def run_long_pipeline(
         chapter_offsets=(None if is_sleep else chapter_offsets),
         fade_out_duration=(5.0 if is_sleep else 3.5),
         sleep_mode=is_sleep,
+        sound_events=(None if is_sleep else long_sound_events),
     )
 
     master_wav = WORK_DIR / "master_long_48k.wav"
@@ -3957,11 +4464,21 @@ def run_long_pipeline(
         is_sleep=is_sleep,
     )
 
+    if DRY_RUN:
+        PREVIEW_FRAMES_DIR.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(thumb_jpg, PREVIEW_FRAMES_DIR / "long_thumbnail.jpg")
+        for idx, ts in enumerate([4.0, min(total_duration - 2.0, total_duration * 0.25), min(total_duration - 2.0, total_duration * 0.55)]):
+            out_png = PREVIEW_FRAMES_DIR / f"burned_long_{idx}.png"
+            subprocess.run(
+                ["ffmpeg", "-y", "-ss", f"{max(0.5, ts):.2f}", "-i", str(final_path), "-vframes", "1", str(out_png)],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
+            )
+
     full_description = build_long_description(content, timestamps, history)
-    title = content.get("title", "Space Documentary to Fall Asleep To")
+    title = content.get("title", "Deep Space Documentary")
     auto_comment = str(
         content.get("engagement_question")
-        or "Where in the universe should our next deep-space journey take you? Tell us below."
+        or "Which cosmic anomaly should we simulate and investigate next? Drop it below."
     ).strip()
 
     if DRY_RUN:
@@ -3971,11 +4488,12 @@ def run_long_pipeline(
             video_path=final_path,
             title=title,
             description=full_description,
-            tags=content.get("tags", ["space documentary", "space for sleep", "astronomy", "nasa"]),
+            tags=content.get("tags", ["space documentary", "astrophysics", "astronomy", "nasa"]),
             thumbnail_path=thumb_jpg,
             comment_text=auto_comment,
             mode=mode,
             srt_path=long_srt_path,
+            contains_synthetic_media=used_ai_visual,
         )
         save_video_history_entry(
             {
@@ -3983,6 +4501,7 @@ def run_long_pipeline(
                 "title": title,
                 "topic": content.get("topic", title),
                 "mode": mode,
+                "engine_version": "v10_animated_doc" if not is_sleep else "v9_sleep",
                 "niche": "space",
                 "voice": used_long_voice,
                 "archetype": content.get("archetype", ""),
@@ -4064,16 +4583,20 @@ def main() -> None:
 
         used_topics = load_used_topics()
         history = load_video_history()
+        forced_sim = os.environ.get("SIM_TYPE", "").strip().lower() or None
         if MODE == "flagship":
             spec_path = Path("flagship_short.json")
             if not spec_path.exists():
                 raise FileNotFoundError("flagship_short.json not found for MODE=flagship.")
             custom_spec = json.loads(spec_path.read_text(encoding="utf-8"))
             new_topic = run_short_pipeline(used_topics, history, custom_spec=custom_spec)
+        elif MODE == "legacy_short":
+            new_topic = run_short_pipeline(used_topics, history)
         elif MODE in {"long", "sleep"}:
             new_topic = run_long_pipeline(used_topics, history, mode=MODE)
         else:
-            new_topic = run_short_pipeline(used_topics, history)
+            # Default V10 Shorts engine: 100% live 30fps procedural physics & astrophysics simulation
+            new_topic = run_sim_short_pipeline(used_topics, history, forced_sim_type=forced_sim)
         if DRY_RUN:
             print(f"[DRY_RUN] Konu hafızaya eklenmedi: {new_topic}")
         else:

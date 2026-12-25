@@ -864,6 +864,7 @@ def synthesize_strategy(
             "title": item.get("title", ""),
             "topic": item.get("topic", ""),
             "mode": item.get("mode", "short"),
+            "sim_type": item.get("sim_type", ""),
             "voice": item.get("voice", ""),
             "archetype": item.get("archetype", ""),
             "views": int(metric.get("views", 0)),
@@ -918,27 +919,29 @@ def synthesize_strategy(
         "top_shorts": top_shorts,
         "bottom_shorts": bottom_shorts,
         "double_down_topics": [
-            "Extreme exoplanets with shocking weather (molten iron rain, diamond storms, glass rain)",
-            "Supermassive black holes & event horizon physics (TON 618, Sagittarius A*)",
-            "Calming 50-minute James Webb nebula & deep-time space journeys for sleep",
+            "Live 30fps astrophysics simulations (gravity drop races, black hole time dilation, logarithmic scale zoom)",
+            "Extreme exoplanets & violent cosmic anomalies (molten iron rain, glass wind, rogue planets, tidal disruption)",
+            "High-craft 12-15 minute animated investigative documentaries with Net Information Gain",
         ],
         "avoid_patterns": [
-            "Vague poetic titles without a concrete named planet, black hole, or telescope anchor",
-            "Overly slow openings in Shorts without a number or scale shock in the first 8 words",
+            "Static 3-hour black screen sleep dumps (high YPP Inauthentic Content rejection risk + 0 watch time)",
+            "Generic static slideshow Shorts without live motion on Frame 0",
+            "Vague poetic titles without a concrete named planet, black hole, or measurable shock",
         ],
         "preferred_short_hooks": [
-            "Extreme Alien World with concrete speed/temperature number",
-            "3 Terrifying Space Facts listicle structure",
+            "Interactive prediction over live moving physics simulation ('Watch which world wins this 100m drop')",
+            "Relativistic visual contrast ('Watch Earth's clock during 60 seconds near a black hole')",
+            "Binary quiz/comment trigger to lift like & comment ratio",
         ],
         "preferred_long_hooks": [
-            "Named Cosmic Object + Scientific Paradox",
-            "Space Documentary to Fall Asleep To — Named Cosmic Destination",
+            "Named Cosmic Anomaly + Scientific Paradox (<=66 chars, zero truncation)",
+            "Investigative Discovery Mystery ('The Star Older Than the Universe', 'Why Nothing Exists Inside...')",
         ],
         "preferred_voice": preferred_voice or "gemini:Charon",
         "sequel_candidate": (top_longs[0] if (top_longs and top_longs[0]["views"] >= 50) else None),
         "weekly_diagnosis": (
-            "Fresh Space relaunch detected — collecting baseline telemetry for Cosmic Paradox. "
-            "Focus on high-CTR named cosmic objects and Sunday 50-min Sleep documentaries to accelerate 4,000 watch hours."
+            "V10 Anti-Slop Engine active: prioritizing 30fps procedural simulation Shorts + 3x/week animated 12-15m "
+            "space documentaries to reach 1,000 subs & 4,000 watch hours safely before the Feb 1, 2027 YPP threshold hike."
         ),
         "pending_rescues": pending_rescues,
         "completed_rescues": all_completed,
@@ -949,21 +952,24 @@ def synthesize_strategy(
         try:
             prompt = f"""
 You are the autonomous Chief Growth Strategist for the English deep-space YouTube channel "COSMIC PARADOX".
-Analyze this live telemetry and output concrete next-week optimization rules to reach 1,000 subscribers and 4,000 watch hours FASTEST.
+URGENT MISSION: Reach 1,000 subscribers and 4,000 qualified long-form watch hours BEFORE February 1, 2027 (when YPP doubles to 8,000 hours),
+while staying 100% compliant with YouTube's strict "Inauthentic Content" policy (NEVER recommend passive black-screen sleep loops or static slideshows!).
+We run V10 30fps procedural astrophysics simulation Shorts (sim_type: gravity_drop, time_dilation, scale_zoom, orbital_nbody, survival_gauge, telemetry_diagram)
+and 3x/week high-craft 12-15 minute animated science documentaries.
 
 API Level: {strategy['api_level']}
 Monetization Progress: {json.dumps(strategy['monetization_progress'])}
-Top Space Long/Sleep Videos: {json.dumps(top_longs)}
-Weak Space Long/Sleep Videos: {json.dumps(bottom_longs)}
+Top Space Long Videos: {json.dumps(top_longs)}
+Weak Space Long Videos: {json.dumps(bottom_longs)}
 Top Space Shorts: {json.dumps(top_shorts)}
 Weak Space Shorts: {json.dumps(bottom_shorts)}
 
 Return STRICT JSON:
 {{
-  "double_down_topics": ["3-5 specific winning cosmic topics/angles to prioritize"],
-  "avoid_patterns": ["2-4 specific weak title/hook/topic patterns to avoid"],
-  "preferred_short_hooks": ["2-3 winning Shorts hook formulas"],
-  "preferred_long_hooks": ["2-3 winning Long/Sleep title formulas"],
+  "double_down_topics": ["3-5 specific winning cosmic simulation & investigative documentary topics to prioritize"],
+  "avoid_patterns": ["2-4 specific weak patterns to avoid (always include passive black-screen sleep dumps)"],
+  "preferred_short_hooks": ["2-3 winning live-simulation Shorts hook formulas that boost >70% stayed-to-watch & likes"],
+  "preferred_long_hooks": ["2-3 winning <=66-char investigative documentary title formulas"],
   "weekly_diagnosis": "2 concise plain sentences summarizing what is working and the #1 priority for next week."
 }}
 """
@@ -1006,8 +1012,68 @@ def format_strategy_prompt_block(strategy: dict[str, Any], mode: str = "short") 
     return "\n".join(lines)
 
 
+def generate_community_polls(
+    strategy: dict[str, Any], history: list[dict[str, Any]], dry_run: bool = False
+) -> list[dict[str, Any]]:
+    """Generates 3 ready-to-post YouTube Community Tab Polls/Quizzes to harvest free non-subscriber impressions."""
+    if not os.environ.get("GEMINI_API_KEY", "").strip():
+        return []
+    import main as engine
+
+    longs = [
+        x for x in history
+        if x.get("niche") == "space" and x.get("mode") == "long" and x.get("privacyStatus", "public") != "unlisted"
+    ]
+    latest_long = longs[-1] if longs else None
+    long_link = f"https://youtu.be/{latest_long['video_id']}" if latest_long else ""
+    long_title = latest_long.get("title", "") if latest_long else ""
+
+    prompt = f"""
+You are the community growth strategist for the English YouTube space channel "COSMIC PARADOX".
+Generate 3 viral YouTube Community Tab Polls / Quizzes designed to trigger massive non-subscriber Home & Shorts feed impressions.
+Each poll must have a punchy 1-sentence space curiosity question (quiz or impossible choice), 4 crisp poll options (<=45 chars each),
+and a 1-sentence follow-up comment revealing the astonishing answer{f' + naturally referencing our documentary "{long_title}" ({long_link})' if long_link else ''}.
+
+Winning themes: {json.dumps(strategy.get("double_down_topics", []))}
+
+Return STRICT JSON:
+{{
+  "polls": [
+    {{
+      "type": "quiz" or "poll",
+      "question": "Punchy space question",
+      "options": ["Option A", "Option B", "Option C", "Option D"],
+      "answer_comment": "Mind-blowing explanation + optional video link"
+    }}
+  ]
+}}
+"""
+    try:
+        data = engine.call_gemini_json(prompt, max_tokens=2048)
+        polls = list(data.get("polls") or [])[:3]
+        if polls and not dry_run:
+            Path("community_posts.json").write_text(
+                json.dumps(
+                    {
+                        "updated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                        "featured_long_video": long_link,
+                        "polls": polls,
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            print(f"[COMMUNITY] {len(polls)} adet hazır Topluluk Anketi/Quiz community_posts.json dosyasına yazıldı.")
+        return polls
+    except Exception as err:
+        print(f"[COMMUNITY] Anket üretim uyarısı (non-fatal): {err}")
+        return []
+
+
 def run_optimization_cycle(dry_run: bool = False) -> dict[str, Any]:
-    """Full V6 autonomous optimization cycle: telemetry -> playlists/localization backfill -> 72h rescue -> channel_strategy.json."""
+    """Full V10 autonomous optimization cycle: telemetry -> playlists/localization backfill -> 72h rescue -> strategy -> community polls."""
     history = _load_video_history()
     telemetry = fetch_channel_telemetry(history)
     print(
@@ -1023,6 +1089,7 @@ def run_optimization_cycle(dry_run: bool = False) -> dict[str, Any]:
     strategy = synthesize_strategy(telemetry, history, pending_rescues, completed_rescues)
     existing = load_channel_strategy()
     strategy["playlists"] = playlists or dict(existing.get("playlists") or {})
+    polls = generate_community_polls(strategy, history, dry_run=dry_run)
 
     if dry_run:
         print("[OPTIMIZE][DRY_RUN] channel_strategy.json dosyasına yazılmadı.")
@@ -1038,5 +1105,6 @@ def run_optimization_cycle(dry_run: bool = False) -> dict[str, Any]:
         "localized_backfilled": localized,
         "pending_rescues": len(pending_rescues),
         "completed_rescues": len(completed_rescues),
+        "community_polls_generated": len(polls),
         "watch_hours_90d": strategy["monetization_progress"].get("watch_hours_90d", 0.0),
     }
