@@ -1,8 +1,8 @@
 {
-  "updated_at": "2026-12-25T06:09:20Z",
+  "updated_at": "2026-12-25T15:15:03Z",
   "api_level": "level_3_full",
   "monetization_progress": {
-    "subscribers": 46,
+    "subscribers": 47,
     "target_subs": 1000,
     "watch_hours_90d": 52.13,
     "target_watch_hours": 4000,
@@ -43,6 +43,7 @@
       "title": "The Hell Planet Where It Rains Molten Iron (WASP-76b)",
       "topic": "Extreme Habitability and Ocean Moons",
       "mode": "long",
+      "sim_type": "",
       "voice": "",
       "archetype": "",
       "views": 19,
@@ -50,45 +51,48 @@
       "watch_minutes": 30.0,
       "avg_view_pct": 24.6,
       "subs_gained": 1,
-      "score": 130.36
+      "score": 130.24
     },
     {
       "video_id": "GzYULUmPB-M",
       "title": "40 Minutes of Space Facts to Fall Asleep To — Boötes Void",
       "topic": "Boötes Void and JWST Paradoxes",
       "mode": "sleep",
+      "sim_type": "",
       "voice": "bm_george",
       "archetype": "James Webb & Cosmic Anomalies Investigation",
-      "views": 50,
+      "views": 52,
       "likes": 1,
       "watch_minutes": 26.0,
       "avg_view_pct": 4.3,
       "subs_gained": 0,
-      "score": 88.55
+      "score": 88.51
     },
     {
-      "video_id": "y54OcLPVHzQ",
-      "title": "3 Hours of Black Hole Facts to Fall Asleep To (Black Screen)",
-      "topic": "Sagittarius A* and Relativistic Time Dilation",
+      "video_id": "1pQCW7LFvEI",
+      "title": "Fall Asleep Traveling Through Abell 1201 (3 Hours • Black Screen)",
+      "topic": "Abell 1201 and Relativistic Time Dilation",
       "mode": "sleep",
+      "sim_type": "",
       "voice": "en-US-BrianNeural",
       "archetype": "Black Hole & Relativistic Physics Deep Dive",
-      "views": 18,
-      "likes": 2,
+      "views": 13,
+      "likes": 0,
       "watch_minutes": 0.0,
-      "avg_view_pct": 0.1,
+      "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 3.18
+      "score": 5.6
     }
   ],
   "bottom_longs": [
     {
-      "video_id": "alpFFk4A7Pg",
-      "title": "Voyager 1: The Terrifying Discovery at the Edge of the Solar System",
-      "topic": "Voyager 1 Interstellar Discovery",
+      "video_id": "0tulipxKgF8",
+      "title": "The Terrifying Scale of the M87* Supermassive Black Hole",
+      "topic": "The Scale of M87* Black Hole",
       "mode": "long",
-      "voice": "gemini:Charon",
-      "archetype": "Deep-Time Cosmic Journey & Scale Perspective",
+      "sim_type": "",
+      "voice": "gemini:Sadaltager",
+      "archetype": "Black Hole & Relativistic Physics Deep Dive",
       "views": 0,
       "likes": 0,
       "watch_minutes": 0.0,
@@ -97,32 +101,34 @@
       "score": 0.0
     },
     {
-      "video_id": "1pQCW7LFvEI",
-      "title": "Fall Asleep Traveling Through Abell 1201 (3 Hours • Black Screen)",
-      "topic": "Abell 1201 and Relativistic Time Dilation",
-      "mode": "sleep",
-      "voice": "en-US-BrianNeural",
-      "archetype": "Black Hole & Relativistic Physics Deep Dive",
-      "views": 2,
+      "video_id": "alpFFk4A7Pg",
+      "title": "Voyager 1: The Terrifying Discovery at the Edge of the Solar System",
+      "topic": "Voyager 1 Interstellar Discovery",
+      "mode": "long",
+      "sim_type": "",
+      "voice": "gemini:Charon",
+      "archetype": "Deep-Time Cosmic Journey & Scale Perspective",
+      "views": 1,
       "likes": 0,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 2.09
+      "score": 0.43
     },
     {
       "video_id": "y54OcLPVHzQ",
       "title": "3 Hours of Black Hole Facts to Fall Asleep To (Black Screen)",
       "topic": "Sagittarius A* and Relativistic Time Dilation",
       "mode": "sleep",
+      "sim_type": "",
       "voice": "en-US-BrianNeural",
       "archetype": "Black Hole & Relativistic Physics Deep Dive",
-      "views": 18,
+      "views": 23,
       "likes": 2,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.1,
       "subs_gained": 0,
-      "score": 3.18
+      "score": 3.73
     }
   ],
   "top_shorts": [
@@ -131,6 +137,7 @@
       "title": "This Star Is Denser Than Reality",
       "topic": "Neutron Star Density Physics",
       "mode": "short",
+      "sim_type": "",
       "voice": "gemini:Charon",
       "archetype": "",
       "views": 991,
@@ -138,41 +145,29 @@
       "watch_minutes": 287.0,
       "avg_view_pct": 212.2,
       "subs_gained": 1,
-      "score": 1215.39
+      "score": 1203.32
     },
     {
-      "video_id": "T0JoPcxEkds",
-      "title": "3 Terrifying Space Facts You Wish Were Fake",
-      "topic": "J0529-4351 Quasar Scale Shock",
+      "video_id": "OtM235A6bKo",
+      "title": "100m Gravity Drop: Titan vs Neptune vs Sun",
+      "topic": "Alien Gravity Race Comparison",
       "mode": "short",
-      "voice": "gemini:Orus",
-      "archetype": "",
-      "views": 709,
-      "likes": 14,
-      "watch_minutes": 0.0,
-      "avg_view_pct": 0.0,
-      "subs_gained": 0,
-      "score": 1069.02
-    },
-    {
-      "video_id": "8RusU2FwBZA",
-      "title": "99% of People Get This Space Question Wrong",
-      "topic": "Stephenson 2-18 Solar System Scale Quiz",
-      "mode": "short",
+      "sim_type": "gravity_drop",
       "voice": "gemini:Charon",
       "archetype": "",
-      "views": 1067,
-      "likes": 16,
+      "views": 765,
+      "likes": 8,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 822.13
+      "score": 1149.73
     },
     {
       "video_id": "XWc31YuoaSw",
       "title": "This Star Can Dissolve Atoms From Miles Away",
       "topic": "Magnetar SGR 1806-20 Starquake",
       "mode": "short",
+      "sim_type": "",
       "voice": "gemini:Orus",
       "archetype": "",
       "views": 983,
@@ -180,15 +175,46 @@
       "watch_minutes": 129.0,
       "avg_view_pct": 111.9,
       "subs_gained": 0,
-      "score": 650.46
+      "score": 636.17
+    },
+    {
+      "video_id": "M_C5gx5KWmw",
+      "title": "3 Terrifying Space Facts You Wish Were Fake",
+      "topic": "HD 189733b Glass Rain Weather",
+      "mode": "short",
+      "sim_type": "",
+      "voice": "gemini:Alnilam",
+      "archetype": "",
+      "views": 956,
+      "likes": 10,
+      "watch_minutes": 118.0,
+      "avg_view_pct": 75.7,
+      "subs_gained": 1,
+      "score": 582.51
     }
   ],
   "bottom_shorts": [
+    {
+      "video_id": "ZZ5KGYKtQeY",
+      "title": "What Happens if You Fall Into a Neutron Star",
+      "topic": "Neutron Star Falling Survival Physics",
+      "mode": "short",
+      "sim_type": "",
+      "voice": "gemini:Orus",
+      "archetype": "",
+      "views": 331,
+      "likes": 7,
+      "watch_minutes": 0.0,
+      "avg_view_pct": 0.0,
+      "subs_gained": 0,
+      "score": 71.8
+    },
     {
       "video_id": "qdA-KLDVkBE",
       "title": "JWST Just Found Galaxies That Break Physics",
       "topic": "JWST Impossible Early Galaxies",
       "mode": "short",
+      "sim_type": "",
       "voice": "am_michael",
       "archetype": "",
       "views": 58,
@@ -196,60 +222,48 @@
       "watch_minutes": 5.0,
       "avg_view_pct": 61.1,
       "subs_gained": 0,
-      "score": 73.24
-    },
-    {
-      "video_id": "ZZ5KGYKtQeY",
-      "title": "What Happens if You Fall Into a Neutron Star",
-      "topic": "Neutron Star Falling Survival Physics",
-      "mode": "short",
-      "voice": "gemini:Orus",
-      "archetype": "",
-      "views": 289,
-      "likes": 5,
-      "watch_minutes": 0.0,
-      "avg_view_pct": 0.0,
-      "subs_gained": 0,
-      "score": 75.82
+      "score": 72.63
     },
     {
       "video_id": "LCpg1ibubQA",
       "title": "What Happens If You Fall Into Neptune",
       "topic": "Falling into Neptune's Diamond Rain",
       "mode": "short",
+      "sim_type": "",
       "voice": "gemini:Charon",
       "archetype": "",
-      "views": 930,
-      "likes": 10,
+      "views": 995,
+      "likes": 11,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 210.67
+      "score": 194.71
     }
   ],
   "double_down_topics": [
-    "Extreme exoplanets and violent cosmic phenomena (e.g., WASP-76b molten iron, Magnetars)",
-    "Neutron star density and hyper-dense relativistic objects",
-    "High-stakes cosmic scale paradoxes and existential space facts",
-    "Interactive space quizzes and curiosity-challenge framing"
+    "Procedural gravity drop and visual scale comparison races (sim_type: gravity_drop)",
+    "Extreme exoplanets and nightmare habitability (e.g., WASP-76b molten iron rain, HD 189733b)",
+    "Extreme stellar physics anomalies (Neutron star density, Magnetar starquakes)",
+    "Black hole event horizon time dilation with active telemetry diagrams"
   ],
   "avoid_patterns": [
-    "Passive 3-hour black screen sleep dumps using en-US-BrianNeural voice",
-    "Generic 'What Happens If You Fall Into' hypothetical scenarios",
-    "Low-performing TTS voices like am_michael"
+    "Passive black-screen sleep loops and multi-hour static audio dumps",
+    "Generic surface-level space news lacks visual procedural astrophysics simulations",
+    "Flat, unengaging voice synthesis (e.g., am_michael) without dynamic simulation anchors"
   ],
   "preferred_short_hooks": [
-    "Physical extremity framing: 'This [Object] Is [Impossibility/Extreme Effect]'",
-    "Curiosity challenge: '99% of People Get This Space Question Wrong'",
-    "Terrifying fact listicles: '3 Terrifying Space Facts You Wish Were Fake'"
+    "100m Gravity Drop: [Object A] vs [Object B] vs [Object C]",
+    "This Star Is Denser Than Reality",
+    "3 Terrifying Space Facts You Wish Were Fake"
   ],
   "preferred_long_hooks": [
-    "Extreme narrative title: 'The [Adjective] Planet Where It [Bizarre Weather/Physics]'",
-    "Medium-duration sleep guide: '40 Minutes of Space Facts to Fall Asleep To — [Cosmic Paradox/Anomaly]'"
+    "The Hell Planet Where It Rains Molten Iron",
+    "Inside the Terrifying Scale of M87*",
+    "What Happens at the Edge of the Universe?"
   ],
-  "preferred_voice": "gemini:Orus",
+  "preferred_voice": "gemini:Alnilam",
   "sequel_candidate": null,
-  "weekly_diagnosis": "High-retention Shorts leveraging extreme physics hooks and Gemini voices are driving over 200% view percentages, while 3-hour passive sleep videos are failing to gain traction. The top priority for next week is scaling high-retention extreme cosmic Shorts and shifting long-form content to 30-40 minute narrative deep dives on extreme anomalies.",
+  "weekly_diagnosis": "Procedural gravity drop simulations and magnetar physics Shorts are driving explosive retention (>100-200% AVD), whereas passive black-screen sleep videos yield 0% watch time and violate YouTube authenticity rules. The urgent priority is scaling 30fps V10 simulation Shorts while producing 12-15 minute animated documentaries focused on extreme exoplanet environments utilizing top-performing Gemini Charon narration.",
   "pending_rescues": [],
   "completed_rescues": [],
   "playlists": {

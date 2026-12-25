@@ -1,0 +1,39 @@
+{
+  "updated_at": "2026-12-25T15:21:59Z",
+  "featured_long_video": "https://youtu.be/0tulipxKgF8",
+  "polls": [
+    {
+      "type": "quiz",
+      "question": "On which of these extreme exoplanets does it literally rain liquid iron from the sky?",
+      "options": [
+        "WASP-76b",
+        "HD 189733b",
+        "55 Cancri e",
+        "Gliese 436b"
+      ],
+      "answer_comment": "It is WASP-76b, where extreme temperatures vaporize iron into nighttime metal rain, a nightmare scale dwarfed only by the cosmic titan in our documentary 'The Terrifying Scale of the M87* Supermassive Black Hole' (https://youtu.be/0tulipxKgF8)."
+    },
+    {
+      "type": "quiz",
+      "question": "How much would just a single teaspoon of neutron star material weigh on Earth?",
+      "options": [
+        "Mt. Everest (~6 billion tons)",
+        "A fully loaded Boeing 747",
+        "The Great Pyramid of Giza",
+        "All of humanity combined"
+      ],
+      "answer_comment": "A single teaspoon of a neutron star weighs roughly 6 billion tons, yet even this extreme density pales in comparison to the gravitational abyss explored in 'The Terrifying Scale of the M87* Supermassive Black Hole' (https://youtu.be/0tulipxKgF8)."
+    },
+    {
+      "type": "poll",
+      "question": "If you fell toward M87*'s event horizon, what would an outside observer see as you cross?",
+      "options": [
+        "You freeze forever and fade to red",
+        "You instantly vaporize into light",
+        "You speed up until you disappear",
+        "You pop into a parallel universe"
+      ],
+      "answer_comment": "Due to extreme time dilation, an outside observer sees you freeze and slowly fade to red at the horizon forever, a terrifying phenomenon detailed in 'The Terrifying Scale of the M87* Supermassive Black Hole' (https://youtu.be/0tulipxKgF8)."
+    }
+  ]
+}
