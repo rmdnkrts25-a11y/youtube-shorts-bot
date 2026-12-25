@@ -1878,6 +1878,19 @@ def is_cosmic_thumbnail_image(path: Path) -> bool:
         return False
 
 
+def is_calm_sleep_thumbnail_image(path: Path) -> bool:
+    """Requires serene, low-glare deep-space photography (rejects bright blinding galaxy cores)."""
+    if not is_cosmic_editorial_image(path, min_width=640, min_luma=16.0, max_luma=115.0):
+        return False
+    try:
+        with Image.open(path) as img:
+            gray = img.convert("L")
+            stddev = ImageStat.Stat(gray).stddev[0]
+            return stddev >= 18.0
+    except Exception:
+        return False
+
+
 def is_scroll_stopper_frame0(path: Path) -> bool:
     """Requires bright, vivid, high-contrast space photography for Short Frame-0 scroll-stopping."""
     if not is_cosmic_editorial_image(path, min_width=640, min_luma=40.0, max_luma=190.0):
@@ -2313,6 +2326,7 @@ def generate_ai_image_tier1(prompt_text: str, index: int, vertical: bool) -> Opt
     if GEMINI_API_KEY and _GEMINI_IMAGE_AVAILABLE is not False:
         aspect_hint = "vertical 9:16 portrait" if vertical else "cinematic 16:9 widescreen"
         hard_fail_count = 0
+        rate_limited_count = 0
         for img_model in GEMINI_IMAGE_MODELS:
             try:
                 resp = requests.post(
@@ -2341,7 +2355,7 @@ def generate_ai_image_tier1(prompt_text: str, index: int, vertical: bool) -> Opt
                     _GEMINI_IMAGE_AVAILABLE = False
                     return None
                 if resp.status_code == 429:
-                    # Transient quota limit: try next Nano Banana model before NASA fallback
+                    rate_limited_count += 1
                     print(f"Nano Banana ({img_model}) 429 — sonraki yedek model deneniyor.")
                     continue
                 if resp.status_code in {400, 404}:
@@ -2357,7 +2371,7 @@ def generate_ai_image_tier1(prompt_text: str, index: int, vertical: bool) -> Opt
                         return out_p
             except Exception as err:
                 print(f"Nano Banana ({img_model}) görsel uyarısı: {err}")
-        if hard_fail_count >= len(GEMINI_IMAGE_MODELS):
+        if (hard_fail_count + rate_limited_count) >= len(GEMINI_IMAGE_MODELS):
             _GEMINI_IMAGE_AVAILABLE = False
 
     return None
@@ -3114,13 +3128,15 @@ def create_high_ctr_thumbnail(
     if bg_override and bg_override.exists() and is_valid_image(bg_override):
         bg_path: Optional[Path] = bg_override
     else:
+        thumb_validator = is_calm_sleep_thumbnail_image if is_sleep else is_cosmic_thumbnail_image
+        ai_bg = None if is_sleep else generate_ai_image_tier1(query, 999, vertical=False)
         bg_path = (
-            generate_ai_image_tier1(query, 999, vertical=False)
-            or download_nasa_space_image(query, 999, seen_thumb, validator=is_cosmic_thumbnail_image)
-            or download_nasa_space_image("carina nebula", 998, seen_thumb, validator=is_cosmic_thumbnail_image)
-            or download_nasa_space_image("webb nebula", 997, seen_thumb, validator=is_cosmic_thumbnail_image)
-            or download_nasa_space_image("saturn", 996, seen_thumb, validator=is_cosmic_thumbnail_image)
-            or download_nasa_space_image("hubble galaxy", 995, seen_thumb, validator=is_cosmic_thumbnail_image)
+            ai_bg
+            or download_nasa_space_image(query, 999, seen_thumb, validator=thumb_validator)
+            or download_nasa_space_image("carina nebula", 998, seen_thumb, validator=thumb_validator)
+            or download_nasa_space_image("webb nebula", 997, seen_thumb, validator=thumb_validator)
+            or download_nasa_space_image("saturn", 996, seen_thumb, validator=thumb_validator)
+            or download_nasa_space_image("hubble galaxy", 995, seen_thumb, validator=thumb_validator)
         )
     if bg_path and is_valid_image(bg_path):
         with Image.open(bg_path) as raw_img:
@@ -3833,6 +3849,7 @@ def run_long_pipeline(
             raw = resolve_scene_media(
                 nq, bq, clip_counter, vertical=False, seen_ids=seen_ids,
                 prefer_motion=prefer_motion,
+                allow_ai=(not is_sleep and clip_counter < 2),
             )
             seg = WORK_DIR / f"long_seg_{clip_counter}.mp4"
             is_last_seg = act_idx == len(acts) - 1 and s_i == scenes_per_act - 1
