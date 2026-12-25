@@ -291,5 +291,17 @@
     "localized": false,
     "book_reference": "Pale Blue Dot by Carl Sagan",
     "created_at": "2026-12-25T01:07:53Z"
+  },
+  {
+    "video_id": "T0JoPcxEkds",
+    "title": "3 Terrifying Space Facts You Wish Were Fake",
+    "topic": "J0529-4351 Quasar Scale Shock",
+    "mode": "short",
+    "niche": "space",
+    "voice": "gemini:Orus",
+    "rescue_count": 0,
+    "playlist_added": true,
+    "localized": true,
+    "created_at": "2026-12-25T02:44:32Z"
   }
 ]
