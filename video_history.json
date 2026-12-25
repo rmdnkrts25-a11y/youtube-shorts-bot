@@ -263,5 +263,19 @@
     "playlist_added": true,
     "localized": true,
     "created_at": "2026-12-24T22:54:41Z"
+  },
+  {
+    "video_id": "1pQCW7LFvEI",
+    "title": "Fall Asleep Traveling Through Abell 1201 (3 Hours • Black Screen)",
+    "topic": "Abell 1201 and Relativistic Time Dilation",
+    "mode": "sleep",
+    "niche": "space",
+    "voice": "en-US-BrianNeural",
+    "archetype": "Black Hole & Relativistic Physics Deep Dive",
+    "rescue_count": 0,
+    "playlist_added": true,
+    "localized": true,
+    "book_reference": "A Brief History of Time by Stephen Hawking",
+    "created_at": "2026-12-25T00:40:03Z"
   }
 ]
