@@ -337,5 +337,19 @@
     "localized": true,
     "book_reference": "Black Holes and Time Warps by Kip Thorne",
     "created_at": "2026-12-25T15:04:27Z"
+  },
+  {
+    "video_id": "ngETTxxt6bs",
+    "title": "1 Minute Near M87* Black Hole (Live Clock)",
+    "topic": "M87* Relativistic Time Dilation",
+    "mode": "short",
+    "sim_type": "time_dilation",
+    "engine_version": "v10_sim",
+    "niche": "space",
+    "voice": "gemini:Alnilam",
+    "rescue_count": 0,
+    "playlist_added": true,
+    "localized": true,
+    "created_at": "2026-12-25T20:37:24Z"
   }
 ]
