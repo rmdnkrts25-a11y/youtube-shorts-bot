@@ -542,7 +542,7 @@ def _render_gravity_drop(
     max_phys_t = max(w["t_hit"] for w in worlds)
     # Cap simulation clock so ultra-slow asteroids don't starve fast worlds
     sim_span = min(max_phys_t * 1.06, max(12.0, max_phys_t * 1.04))
-    launch_delay = 0.35
+    launch_delay = 0.08
     active_window = max(2.0, duration - launch_delay - 1.2)
     time_scale = sim_span / active_window
 
@@ -563,7 +563,7 @@ def _render_gravity_drop(
     left_pad = 104 if is_vert else 145
     right_pad = 54 if is_vert else 95
     lane_w = (width - left_pad - right_pad) / float(n_lanes)
-    drop_top = arena_top + (125 if is_vert else 95)
+    drop_top = arena_top + (164 if is_vert else 130)
     drop_bot = arena_bottom - (105 if is_vert else 85)
     drop_px = max(120.0, drop_bot - drop_top)
 
@@ -582,19 +582,30 @@ def _render_gravity_drop(
     # Glowing ground impact bar
     sd.rounded_rectangle([left_pad - 12, drop_bot, width - right_pad + 12, drop_bot + 10], radius=5, fill=(0, 229, 255, 195))
 
-    f_name = _load_font(26 if is_vert else 24, bold=True)
-    f_g = _load_font(19 if is_vert else 17, bold=False)
     for i, w in enumerate(worlds):
         lx0 = int(round(left_pad + i * lane_w + 8))
         lx1 = int(round(left_pad + (i + 1) * lane_w - 8))
         lcx = (lx0 + lx1) / 2.0
         col = w["rgb"]
+        inner_w = max(60, (lx1 - lx0) - 16)
         sd.rounded_rectangle([lx0, arena_top, lx1, arena_bottom], radius=16, fill=(10, 17, 32, 138), outline=(col[0], col[1], col[2], 78), width=2)
         sprite = _make_planet_sprite(str(w.get("style") or w["name"].lower()), 64 if is_vert else 56)
         _paste_sprite(backdrop, sprite, lcx, arena_top + (44 if is_vert else 36))
-        _draw_centered_text(sd, lcx, arena_top + (82 if is_vert else 66), str(w["name"]).upper()[:10], f_name, WHITE)
-        g_str = f"{w['g']:,.0f} m/s²" if w["g"] >= 100 else f"{w['g']:.2f} m/s²"
-        _draw_centered_text(sd, lcx, arena_top + (112 if is_vert else 93), g_str, f_g, (col[0], col[1], col[2], 230))
+        nf, nc = _fit_text(sd, str(w["name"]).upper(), inner_w, max_size=25 if is_vert else 23, min_size=14, bold=True)
+        _draw_centered_text(sd, lcx, arena_top + (82 if is_vert else 66), nc, nf, WHITE)
+        gv = w["g"]
+        if gv >= 1e9:
+            g_str = f"{gv / 1e9:.1f}B m/s²"
+        elif gv >= 1e6:
+            g_str = f"{gv / 1e6:.1f}M m/s²"
+        elif gv >= 1000:
+            g_str = f"{gv / 1e3:.1f}K m/s²"
+        elif gv >= 100:
+            g_str = f"{gv:,.0f} m/s²"
+        else:
+            g_str = f"{gv:.2f} m/s²"
+        gf, gc = _fit_text(sd, g_str, inner_w, max_size=19 if is_vert else 17, min_size=13, bold=False)
+        _draw_centered_text(sd, lcx, arena_top + (112 if is_vert else 93), gc, gf, (col[0], col[1], col[2], 235))
         w["cx"] = lcx
         w["lx0"] = lx0
         w["lx1"] = lx1
@@ -641,12 +652,13 @@ def _render_gravity_drop(
                 ball_r = 16 if is_vert else 14
                 by = drop_top + frac * (drop_px - ball_r)
 
-                # Glowing velocity motion trail
-                if frac > 0.01:
-                    trail_len = min(by - drop_top, max(24.0, (by - drop_top) * (0.45 if not hit else 0.18)))
+                # Glowing velocity motion trail (fades out cleanly within 0.45s after impact)
+                trail_fade = 1.0 if not hit else max(0.0, 1.0 - (since_hit / 0.45))
+                if frac > 0.01 and trail_fade > 0.02:
+                    trail_len = min(by - drop_top, max(24.0, (by - drop_top) * 0.45)) * trail_fade
                     steps = 8
                     for st_i in range(steps):
-                        a_t = int(170 * (1.0 - st_i / float(steps)) * (0.35 if hit else 1.0))
+                        a_t = int(175 * (1.0 - st_i / float(steps)) * trail_fade)
                         y_a = by - (st_i / float(steps)) * trail_len
                         y_b = by - ((st_i + 1) / float(steps)) * trail_len
                         w_t = max(2, int(ball_r * 1.15 * (1.0 - st_i / float(steps))))

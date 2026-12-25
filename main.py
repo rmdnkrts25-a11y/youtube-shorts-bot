@@ -3953,12 +3953,6 @@ def generate_sim_short_content(
     )
     recent_ban = ", ".join(used_topics[-65:]) if used_topics else "None yet"
     strategy_block = format_strategy_prompt_block(load_channel_strategy(), mode="short")
-    live_trends = fetch_live_youtube_trends("short")
-    trends_block = (
-        f"\nLIVE YOUTUBE SEARCH DEMAND: {', '.join(live_trends)}"
-        if live_trends
-        else ""
-    )
     companion_hint = ""
     if companion_long and companion_long.get("topic"):
         companion_hint = (
@@ -4028,7 +4022,7 @@ def generate_sim_short_content(
 You are the lead physics-simulation director & viral scriptwriter for "COSMIC PARADOX", an English deep-space YouTube channel.
 We are creating a 100% LIVE 30FPS PROCEDURAL SIMULATION SHORT (ZERO static slideshow — viewers watch a live physics/data simulation unfold in real time!).
 {companion_hint}
-{strategy_block}{trends_block}
+{strategy_block}
 
 {sim_schema_guides[sim_type]}
 
@@ -4038,7 +4032,7 @@ CRITICAL VIRAL SHORTS RULES (ENGINEERED FOR >75% STAYED-TO-WATCH + HIGH LIKES & 
 3. Mid-Short Twist (10-16s): Deliver the mind-bending real physics surprise with concrete numbers matching your sim_spec!
 4. Binary Comment + Like Trigger (Final sentence): End with ONE natural, punchy prompt that sparks comments & likes (e.g. "Comment which planet broke your brain, and hit like if your guess lost.") — NO robotic begging, keep it punchy!
 5. Plain Spoken English ONLY in "script": Spell out units/acronyms naturally ("miles per hour", "degrees Fahrenheit", "meters per second squared", "James Webb Space Telescope"). Zero emojis, zero markdown, zero asterisks.
-6. Title: Under 56 characters, high curiosity, NO #shorts in title.
+6. STRICT TITLE ACCURACY RULE: "title" (under 56 characters, NO #shorts) MUST accurately describe the EXACT live simulation shown on screen (e.g. "1000m Gravity Drop: Pluto vs Neutron Star", "1 Minute Near a Black Hole (Live Clock)", "True Size of the Universe Compared"). NEVER invent unrelated clickbait like "James Webb Just Saw..." unless James Webb is literally the focus of the simulation!
 7. Never repeat previously used topics: [{recent_ban}]
 
 Return STRICT JSON:
