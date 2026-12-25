@@ -322,5 +322,20 @@
     "playlist_added": true,
     "localized": true,
     "created_at": "2026-12-25T11:43:59Z"
+  },
+  {
+    "video_id": "0tulipxKgF8",
+    "title": "The Terrifying Scale of the M87* Supermassive Black Hole",
+    "topic": "The Scale of M87* Black Hole",
+    "mode": "long",
+    "engine_version": "v10_animated_doc",
+    "niche": "space",
+    "voice": "gemini:Sadaltager",
+    "archetype": "Black Hole & Relativistic Physics Deep Dive",
+    "rescue_count": 0,
+    "playlist_added": true,
+    "localized": true,
+    "book_reference": "Black Holes and Time Warps by Kip Thorne",
+    "created_at": "2026-12-25T15:04:27Z"
   }
 ]
