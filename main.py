@@ -1899,14 +1899,20 @@ def is_cosmic_editorial_image(
 
 
 def is_cosmic_thumbnail_image(path: Path) -> bool:
-    """Requires vivid, high-contrast NASA space photography (rejects flat empty starfields)."""
+    """Requires vivid, colorful, high-contrast NASA space photography (rejects flat starfields & B&W line shots)."""
     if not is_cosmic_editorial_image(path, min_width=640, min_luma=26.0, max_luma=185.0):
         return False
     try:
+        import numpy as np
         with Image.open(path) as img:
-            gray = img.convert("L")
+            rgb = img.convert("RGB")
+            gray = rgb.convert("L")
             stddev = ImageStat.Stat(gray).stddev[0]
-            return stddev >= 26.0
+            if stddev < 26.0:
+                return False
+            arr = np.asarray(rgb.resize((160, 90)), dtype=np.float32)
+            chroma = float(np.mean(np.max(arr, axis=2) - np.min(arr, axis=2)))
+            return chroma >= 20.0
     except Exception:
         return False
 
@@ -2257,20 +2263,23 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     for act_idx, (chapter_title, offset, act_dur, boundaries, cosmic_fact) in enumerate(act_entries):
         roman = ROMAN_NUMERALS[act_idx] if act_idx < len(ROMAN_NUMERALS) else str(act_idx + 1)
         clean_title = sanitize_ass_text(chapter_title).upper()
-        card_start = offset + (1.0 if sleep_mode else 0.35)
-        card_dur = 5.5 if sleep_mode else 4.3
-        card_end = min(offset + act_dur, card_start + card_dur)
-        if card_end > card_start + 0.5:
-            fade = r"{\fad(900,1200)}" if sleep_mode else r"{\fad(450,650)}"
-            lines.append(
-                f"Dialogue: 1,{format_ass_time(card_start)},{format_ass_time(card_end)},ChapterCard,,0,0,0,,"
-                f"{fade}PART {roman}  •  {clean_title}\n"
-            )
+        # Act 0 in V10 Long mode opens directly with a frosted-glass procedural sim header (avoid colliding overlay)
+        if sleep_mode or act_idx > 0:
+            card_start = offset + (1.0 if sleep_mode else 0.35)
+            card_dur = 5.5 if sleep_mode else 4.3
+            card_end = min(offset + act_dur, card_start + card_dur)
+            if card_end > card_start + 0.5:
+                fade = r"{\fad(900,1200)}" if sleep_mode else r"{\fad(450,650)}"
+                lines.append(
+                    f"Dialogue: 1,{format_ass_time(card_start)},{format_ass_time(card_end)},ChapterCard,,0,0,0,,"
+                    f"{fade}PART {roman}  •  {clean_title}\n"
+                )
 
         clean_fact = sanitize_ass_text(cosmic_fact)
         if clean_fact and act_dur > 24.0 and not sleep_mode:
-            f_start = offset + min(act_dur * 0.46, max(8.0, act_dur - 9.0))
-            f_end = min(offset + act_dur - 1.2, f_start + 6.0)
+            # Place FactCard inside Scene 2 (62% of act) so it never overlaps Scene 1's procedural simulation
+            f_start = offset + min(act_dur * 0.62, max(8.0, act_dur - 9.0))
+            f_end = min(offset + act_dur - 1.2, f_start + 5.8)
             if f_end > f_start + 1.5:
                 lines.append(
                     f"Dialogue: 2,{format_ass_time(f_start)},{format_ass_time(f_end)},FactCard,,0,0,0,,"
@@ -3291,9 +3300,12 @@ def create_high_ctr_thumbnail(
         with Image.open(bg_path) as raw_img:
             img = _fit_cover_image(raw_img.convert("RGB"), 1280, 720)
     else:
-        fallback = create_fallback_cosmic_image(999, 1280, 720)
-        with Image.open(fallback) as fb_img:
-            img = fb_img.convert("RGB")
+        # Procedural high-contrast 3D-shaded cosmic hero thumbnail (guaranteed vivid CTR!)
+        canvas = sim_engine._build_cosmic_backdrop(1280, 720, accent_a=(18, 56, 134), accent_b=(112, 34, 62), seed=777, show_grid=False)
+        hero_style = "black_hole" if ("hole" in query.lower() or "void" in query.lower()) else ("saturn" if "saturn" in query.lower() else "hypergiant")
+        hero_sp = sim_engine._make_planet_sprite(hero_style, 410)
+        sim_engine._paste_sprite(canvas, hero_sp, 920.0, 360.0)
+        img = canvas.convert("RGB")
 
     # Calmer deep cosmic palette for Sleep thumbnails vs vivid solar-gold high-CTR for Long docs
     if is_sleep:

@@ -293,12 +293,13 @@ def _make_planet_sprite(style: str, diameter: int) -> Image.Image:
     # Outer atmospheric / coronal bloom glow
     halo = np.exp(-np.clip((dist - 0.92) / 0.34, 0.0, 10.0) ** 2) * (dist >= 0.85)
     if st == "black_hole":
-        # Bright golden photon ring + glowing tilted relativistic accretion halo
+        # Bright golden photon ring + glowing tilted relativistic accretion halo (smooth edge taper prevents box clipping)
+        edge_fade = np.clip((1.72 - np.maximum(np.abs(dx), np.abs(dy))) / 0.34, 0.0, 1.0)
         photon = np.exp(-((dist - 1.04) / 0.08) ** 2)
-        disk_dist = np.sqrt((dx / 1.95) ** 2 + (dy / 0.42) ** 2)
-        acc_disk = np.exp(-((disk_dist - 1.0) / 0.35) ** 2) * (dist > 0.95)
-        doppler = np.clip(1.0 - 0.35 * (dx / 1.8), 0.55, 1.45)
-        glow_strength = np.clip(photon * 1.25 + acc_disk * 0.95 * doppler + halo * 0.35, 0.0, 1.35)
+        disk_dist = np.sqrt((dx / 1.62) ** 2 + (dy / 0.38) ** 2)
+        acc_disk = np.exp(-((disk_dist - 1.0) / 0.32) ** 2) * (dist > 0.95) * edge_fade
+        doppler = np.clip(1.0 - 0.35 * (dx / 1.6), 0.55, 1.45)
+        glow_strength = np.clip(photon * 1.25 + acc_disk * 0.95 * doppler + halo * 0.35 * edge_fade, 0.0, 1.35)
         rgba[..., 0] = np.clip(glow_c[0] * glow_strength + 255 * photon * 0.55, 0, 255)
         rgba[..., 1] = np.clip(glow_c[1] * glow_strength + 225 * photon * 0.45, 0, 255)
         rgba[..., 2] = np.clip(glow_c[2] * glow_strength + 130 * photon * 0.35, 0, 255)
@@ -309,7 +310,7 @@ def _make_planet_sprite(style: str, diameter: int) -> Image.Image:
         rgba[inside, 2] = 9
         rgba[inside, 3] = 255
         # Front-crossing lensed accretion band across center
-        front_band = np.exp(-((dy - 0.06 * np.cos(dx * 1.4)) / 0.11) ** 2) * np.exp(-((dx / 1.85) ** 2))
+        front_band = np.exp(-((dy - 0.06 * np.cos(dx * 1.4)) / 0.11) ** 2) * np.exp(-((dx / 1.48) ** 2)) * edge_fade
         fb_m = front_band > 0.04
         rgba[fb_m, 0] = np.clip(rgba[fb_m, 0] + 255 * front_band[fb_m] * 0.95, 0, 255)
         rgba[fb_m, 1] = np.clip(rgba[fb_m, 1] + 210 * front_band[fb_m] * 0.85, 0, 255)
