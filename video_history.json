@@ -59,21 +59,22 @@
   },
   {
     "video_id": "GzYULUmPB-M",
-    "title": "2 Hours of Space Facts to Fall Asleep To — The Boötes Void",
+    "title": "40 Minutes of Space Facts to Fall Asleep To — Boötes Void",
     "topic": "Boötes Void and JWST Paradoxes",
     "mode": "sleep",
     "niche": "space",
     "voice": "bm_george",
     "archetype": "James Webb & Cosmic Anomalies Investigation",
-    "rescue_count": 1,
+    "rescue_count": 2,
     "book_reference": "A Brief History of Time by Stephen Hawking",
     "created_at": "2026-12-21T21:45:54Z",
     "playlist_added": true,
     "localized": true,
     "previous_titles": [
-      "Fall Asleep Traveling Through the Impossible Void of Deep Space | Soothing Deep Space Journey"
+      "Fall Asleep Traveling Through the Impossible Void of Deep Space | Soothing Deep Space Journey",
+      "2 Hours of Space Facts to Fall Asleep To — The Boötes Void"
     ],
-    "last_rescued_at": "2026-12-24T23:15:20Z"
+    "last_rescued_at": "2026-12-25T05:49:25Z"
   },
   {
     "video_id": "QdH8OdhpdtQ",
@@ -272,11 +273,15 @@
     "niche": "space",
     "voice": "en-US-BrianNeural",
     "archetype": "Black Hole & Relativistic Physics Deep Dive",
-    "rescue_count": 0,
+    "rescue_count": 1,
     "playlist_added": true,
     "localized": true,
     "book_reference": "A Brief History of Time by Stephen Hawking",
-    "created_at": "2026-12-25T00:40:03Z"
+    "created_at": "2026-12-25T00:40:03Z",
+    "previous_titles": [
+      "Fall Asleep Traveling Through Abell 1201 (3 Hours • Black Screen)"
+    ],
+    "last_rescued_at": "2026-12-25T05:56:57Z"
   },
   {
     "video_id": "alpFFk4A7Pg",
