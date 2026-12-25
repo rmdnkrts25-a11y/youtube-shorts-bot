@@ -256,7 +256,9 @@ WORK_DIR = Path(tempfile.mkdtemp(prefix="cosmic_paradox_"))
 PREVIEW_FRAMES_DIR = Path("preview_frames")
 
 _GEMINI_IMAGE_AVAILABLE: Optional[bool] = None
-_GEMINI_OMNI_AVAILABLE: Optional[bool] = None
+_GEMINI_OMNI_AVAILABLE: Optional[bool] = (
+    None if os.environ.get("ENABLE_OMNI_VIDEO", "false").strip().lower() in {"1", "true", "yes"} else False
+)
 _KOKORO_ENGINE_CACHE: dict[tuple[str, str], Any] = {}
 
 
