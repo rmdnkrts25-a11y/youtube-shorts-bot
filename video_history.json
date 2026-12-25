@@ -277,5 +277,19 @@
     "localized": true,
     "book_reference": "A Brief History of Time by Stephen Hawking",
     "created_at": "2026-12-25T00:40:03Z"
+  },
+  {
+    "video_id": "alpFFk4A7Pg",
+    "title": "Voyager 1: The Terrifying Discovery at the Edge of the Solar System",
+    "topic": "Voyager 1 Interstellar Discovery",
+    "mode": "long",
+    "niche": "space",
+    "voice": "gemini:Charon",
+    "archetype": "Deep-Time Cosmic Journey & Scale Perspective",
+    "rescue_count": 0,
+    "playlist_added": true,
+    "localized": false,
+    "book_reference": "Pale Blue Dot by Carl Sagan",
+    "created_at": "2026-12-25T01:07:53Z"
   }
 ]
