@@ -463,6 +463,7 @@ def _pipe_frames_to_mp4(
 
     cmd = [
         "ffmpeg", "-y",
+        "-loglevel", "error",
         "-f", "rawvideo",
         "-vcodec", "rawvideo",
         "-s", f"{width}x{height}",
@@ -478,24 +479,26 @@ def _pipe_frames_to_mp4(
         "-an",
         str(output_mp4),
     ]
-    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
-    assert proc.stdin is not None
-    try:
-        for idx, frame in enumerate(frame_iter):
-            rgb = frame.convert("RGB") if frame.mode != "RGB" else frame
-            if preview_dir is not None and idx in capture_indices:
-                rgb.save(preview_dir / f"{preview_prefix}_f{idx:04d}.png", "PNG")
-            proc.stdin.write(rgb.tobytes())
-    finally:
+    err_log = output_mp4.with_suffix(".ffmpeg.err.log")
+    with open(err_log, "wb") as err_fh:
+        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=err_fh)
+        assert proc.stdin is not None
         try:
-            proc.stdin.close()
-        except Exception:
-            pass
-    stderr_bytes = proc.stderr.read() if proc.stderr else b""
-    rc = proc.wait()
+            for idx, frame in enumerate(frame_iter):
+                rgb = frame.convert("RGB") if frame.mode != "RGB" else frame
+                if preview_dir is not None and idx in capture_indices:
+                    rgb.save(preview_dir / f"{preview_prefix}_f{idx:04d}.png", "PNG")
+                proc.stdin.write(rgb.tobytes())
+        finally:
+            try:
+                proc.stdin.close()
+            except Exception:
+                pass
+        rc = proc.wait()
+    stderr_text = err_log.read_text(encoding="utf-8", errors="ignore") if err_log.exists() else ""
+    err_log.unlink(missing_ok=True)
     if rc != 0:
-        err = stderr_bytes.decode("utf-8", errors="ignore")[-800:]
-        raise RuntimeError(f"sim_engine ffmpeg failed (rc={rc}): {err}")
+        raise RuntimeError(f"sim_engine ffmpeg failed (rc={rc}): {stderr_text[-800:]}")
     return output_mp4
 
 
@@ -935,7 +938,8 @@ def _render_scale_zoom(
                 rel_offset = (bi - prog) * (width * 0.36)
                 bx = width / 2.0 + rel_offset
                 if px_d >= 16.0:
-                    _paste_sprite(frame, b["sprite"], bx, arena_cy, target_d=int(min(px_d, width * 1.4)))
+                    max_d = int(min(width, height) * 0.92)
+                    _paste_sprite(frame, b["sprite"], bx, arena_cy, target_d=int(min(px_d, max_d)))
                 else:
                     # Tiny pinpoint indicator + leader arrow so viewer sees how microscopic Earth became!
                     dr.ellipse([bx - 5, arena_cy - 5, bx + 5, arena_cy + 5], fill=CYAN)

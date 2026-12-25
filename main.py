@@ -2438,10 +2438,11 @@ def generate_omni_video_hook(
     )
     dur = max(3, min(10, int(duration_sec)))
     out_p = output_mp4 or (WORK_DIR / f"omni_hook_{int(time.time())}.mp4")
+    print(f"[OMNI] gemini-omni-1.2-flash video kancası deneniyor ({dur}s, {aspect_ratio})...", flush=True)
     try:
         client = genai.Client(
             api_key=GEMINI_API_KEY,
-            http_options=genai_types.HttpOptions(timeout=180_000),
+            http_options=genai_types.HttpOptions(timeout=90_000),
         )
         interaction = client.interactions.create(
             model="gemini-omni-1.2-flash",

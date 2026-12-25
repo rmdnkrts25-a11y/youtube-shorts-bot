@@ -124,7 +124,8 @@ jobs:
           SIM_TYPE: ${{ github.event.inputs.sim_type || '' }}
           UNLIST_VIDEO_IDS: ${{ github.event.inputs.video_ids || '' }}
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
-        run: python main.py
+          PYTHONUNBUFFERED: "1"
+        run: python -u main.py
 
       - name: Dry-Run Önizleme Karelerini Yükle
         if: ${{ github.event.inputs.dry_run == 'true' || inputs.dry_run == true }}
