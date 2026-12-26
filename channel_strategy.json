@@ -1,58 +1,43 @@
 {
-  "updated_at": "2026-12-25T15:15:03Z",
+  "updated_at": "2026-12-26T14:20:12Z",
   "api_level": "level_3_full",
   "monetization_progress": {
     "subscribers": 47,
     "target_subs": 1000,
-    "watch_hours_90d": 52.13,
+    "watch_hours_90d": 69.28,
     "target_watch_hours": 4000,
-    "avg_view_duration_sec": 27.0,
-    "avg_view_pct": 41.1,
-    "us_watch_share_pct": 93.4,
+    "avg_view_duration_sec": 29.0,
+    "avg_view_pct": 42.4,
+    "us_watch_share_pct": 89.0,
     "top_countries": [
       {
         "country": "US",
-        "watch_share_pct": 93.4,
-        "views": 8844
-      },
-      {
-        "country": "CA",
-        "watch_share_pct": 2.6,
-        "views": 218
-      },
-      {
-        "country": "IN",
-        "watch_share_pct": 2.3,
-        "views": 308
+        "watch_share_pct": 89.0,
+        "views": 11036
       },
       {
         "country": "GB",
-        "watch_share_pct": 1.3,
-        "views": 147
+        "watch_share_pct": 4.1,
+        "views": 384
+      },
+      {
+        "country": "CA",
+        "watch_share_pct": 3.6,
+        "views": 381
+      },
+      {
+        "country": "IN",
+        "watch_share_pct": 2.4,
+        "views": 414
       },
       {
         "country": "AU",
-        "watch_share_pct": 0.5,
-        "views": 39
+        "watch_share_pct": 0.9,
+        "views": 108
       }
     ]
   },
   "top_longs": [
-    {
-      "video_id": "eqhd8oAETAQ",
-      "title": "The Hell Planet Where It Rains Molten Iron (WASP-76b)",
-      "topic": "Extreme Habitability and Ocean Moons",
-      "mode": "long",
-      "sim_type": "",
-      "voice": "",
-      "archetype": "",
-      "views": 19,
-      "likes": 3,
-      "watch_minutes": 30.0,
-      "avg_view_pct": 24.6,
-      "subs_gained": 1,
-      "score": 130.24
-    },
     {
       "video_id": "GzYULUmPB-M",
       "title": "40 Minutes of Space Facts to Fall Asleep To — Boötes Void",
@@ -63,28 +48,26 @@
       "archetype": "James Webb & Cosmic Anomalies Investigation",
       "views": 52,
       "likes": 1,
-      "watch_minutes": 26.0,
-      "avg_view_pct": 4.3,
+      "watch_minutes": 41.0,
+      "avg_view_pct": 5.4,
       "subs_gained": 0,
-      "score": 88.51
+      "score": 133.79
     },
     {
-      "video_id": "1pQCW7LFvEI",
-      "title": "Fall Asleep Traveling Through Abell 1201 (3 Hours • Black Screen)",
-      "topic": "Abell 1201 and Relativistic Time Dilation",
-      "mode": "sleep",
+      "video_id": "eqhd8oAETAQ",
+      "title": "The Hell Planet Where It Rains Molten Iron (WASP-76b)",
+      "topic": "Extreme Habitability and Ocean Moons",
+      "mode": "long",
       "sim_type": "",
-      "voice": "en-US-BrianNeural",
-      "archetype": "Black Hole & Relativistic Physics Deep Dive",
-      "views": 13,
-      "likes": 0,
-      "watch_minutes": 0.0,
-      "avg_view_pct": 0.0,
-      "subs_gained": 0,
-      "score": 5.6
-    }
-  ],
-  "bottom_longs": [
+      "voice": "",
+      "archetype": "",
+      "views": 20,
+      "likes": 3,
+      "watch_minutes": 30.0,
+      "avg_view_pct": 24.6,
+      "subs_gained": 1,
+      "score": 130.16
+    },
     {
       "video_id": "0tulipxKgF8",
       "title": "The Terrifying Scale of the M87* Supermassive Black Hole",
@@ -93,13 +76,15 @@
       "sim_type": "",
       "voice": "gemini:Sadaltager",
       "archetype": "Black Hole & Relativistic Physics Deep Dive",
-      "views": 0,
-      "likes": 0,
+      "views": 29,
+      "likes": 1,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 0.0
-    },
+      "score": 8.55
+    }
+  ],
+  "bottom_longs": [
     {
       "video_id": "alpFFk4A7Pg",
       "title": "Voyager 1: The Terrifying Discovery at the Edge of the Solar System",
@@ -113,25 +98,55 @@
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 0.43
+      "score": 0.21
     },
     {
-      "video_id": "y54OcLPVHzQ",
-      "title": "3 Hours of Black Hole Facts to Fall Asleep To (Black Screen)",
-      "topic": "Sagittarius A* and Relativistic Time Dilation",
-      "mode": "sleep",
+      "video_id": "0tulipxKgF8",
+      "title": "The Terrifying Scale of the M87* Supermassive Black Hole",
+      "topic": "The Scale of M87* Black Hole",
+      "mode": "long",
       "sim_type": "",
-      "voice": "en-US-BrianNeural",
+      "voice": "gemini:Sadaltager",
       "archetype": "Black Hole & Relativistic Physics Deep Dive",
-      "views": 23,
-      "likes": 2,
+      "views": 29,
+      "likes": 1,
       "watch_minutes": 0.0,
-      "avg_view_pct": 0.1,
+      "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 3.73
+      "score": 8.55
+    },
+    {
+      "video_id": "eqhd8oAETAQ",
+      "title": "The Hell Planet Where It Rains Molten Iron (WASP-76b)",
+      "topic": "Extreme Habitability and Ocean Moons",
+      "mode": "long",
+      "sim_type": "",
+      "voice": "",
+      "archetype": "",
+      "views": 20,
+      "likes": 3,
+      "watch_minutes": 30.0,
+      "avg_view_pct": 24.6,
+      "subs_gained": 1,
+      "score": 130.16
     }
   ],
   "top_shorts": [
+    {
+      "video_id": "muiw6pRLuB8",
+      "title": "What Happens Every Second Inside a Black Hole",
+      "topic": "Every Second Inside a Black Hole",
+      "mode": "short",
+      "sim_type": "",
+      "voice": "gemini:Charon",
+      "archetype": "",
+      "views": 1014,
+      "likes": 12,
+      "watch_minutes": 383.0,
+      "avg_view_pct": 178.1,
+      "subs_gained": 2,
+      "score": 1486.82
+    },
     {
       "video_id": "0aswKWX-aUA",
       "title": "This Star Is Denser Than Reality",
@@ -140,42 +155,12 @@
       "sim_type": "",
       "voice": "gemini:Charon",
       "archetype": "",
-      "views": 991,
+      "views": 992,
       "likes": 11,
-      "watch_minutes": 287.0,
-      "avg_view_pct": 212.2,
+      "watch_minutes": 333.0,
+      "avg_view_pct": 197.8,
       "subs_gained": 1,
-      "score": 1203.32
-    },
-    {
-      "video_id": "OtM235A6bKo",
-      "title": "100m Gravity Drop: Titan vs Neptune vs Sun",
-      "topic": "Alien Gravity Race Comparison",
-      "mode": "short",
-      "sim_type": "gravity_drop",
-      "voice": "gemini:Charon",
-      "archetype": "",
-      "views": 765,
-      "likes": 8,
-      "watch_minutes": 0.0,
-      "avg_view_pct": 0.0,
-      "subs_gained": 0,
-      "score": 1149.73
-    },
-    {
-      "video_id": "XWc31YuoaSw",
-      "title": "This Star Can Dissolve Atoms From Miles Away",
-      "topic": "Magnetar SGR 1806-20 Starquake",
-      "mode": "short",
-      "sim_type": "",
-      "voice": "gemini:Orus",
-      "archetype": "",
-      "views": 983,
-      "likes": 14,
-      "watch_minutes": 129.0,
-      "avg_view_pct": 111.9,
-      "subs_gained": 0,
-      "score": 636.17
+      "score": 1310.39
     },
     {
       "video_id": "M_C5gx5KWmw",
@@ -187,28 +172,28 @@
       "archetype": "",
       "views": 956,
       "likes": 10,
-      "watch_minutes": 118.0,
-      "avg_view_pct": 75.7,
-      "subs_gained": 1,
-      "score": 582.51
-    }
-  ],
-  "bottom_shorts": [
+      "watch_minutes": 306.0,
+      "avg_view_pct": 93.4,
+      "subs_gained": 2,
+      "score": 1159.43
+    },
     {
-      "video_id": "ZZ5KGYKtQeY",
-      "title": "What Happens if You Fall Into a Neutron Star",
-      "topic": "Neutron Star Falling Survival Physics",
+      "video_id": "XWc31YuoaSw",
+      "title": "This Star Can Dissolve Atoms From Miles Away",
+      "topic": "Magnetar SGR 1806-20 Starquake",
       "mode": "short",
       "sim_type": "",
       "voice": "gemini:Orus",
       "archetype": "",
-      "views": 331,
-      "likes": 7,
-      "watch_minutes": 0.0,
-      "avg_view_pct": 0.0,
+      "views": 984,
+      "likes": 14,
+      "watch_minutes": 223.0,
+      "avg_view_pct": 97.2,
       "subs_gained": 0,
-      "score": 71.8
-    },
+      "score": 884.22
+    }
+  ],
+  "bottom_shorts": [
     {
       "video_id": "qdA-KLDVkBE",
       "title": "JWST Just Found Galaxies That Break Physics",
@@ -219,51 +204,81 @@
       "archetype": "",
       "views": 58,
       "likes": 0,
-      "watch_minutes": 5.0,
-      "avg_view_pct": 61.1,
+      "watch_minutes": 8.0,
+      "avg_view_pct": 61.9,
       "subs_gained": 0,
-      "score": 72.63
+      "score": 81.26
     },
     {
-      "video_id": "LCpg1ibubQA",
-      "title": "What Happens If You Fall Into Neptune",
-      "topic": "Falling into Neptune's Diamond Rain",
+      "video_id": "rTGCniHvr90",
+      "title": "This Black Hole Is Literally Dragging Reality",
+      "topic": "The Ergosphere and Frame-Dragging",
       "mode": "short",
       "sim_type": "",
       "voice": "gemini:Charon",
       "archetype": "",
-      "views": 995,
-      "likes": 11,
+      "views": 994,
+      "likes": 13,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 194.71
+      "score": 197.04
+    },
+    {
+      "video_id": "ZZ5KGYKtQeY",
+      "title": "What Happens if You Fall Into a Neutron Star",
+      "topic": "Neutron Star Falling Survival Physics",
+      "mode": "short",
+      "sim_type": "",
+      "voice": "gemini:Orus",
+      "archetype": "",
+      "views": 392,
+      "likes": 7,
+      "watch_minutes": 34.0,
+      "avg_view_pct": 77.4,
+      "subs_gained": 0,
+      "score": 228.16
     }
   ],
   "double_down_topics": [
-    "Procedural gravity drop and visual scale comparison races (sim_type: gravity_drop)",
-    "Extreme exoplanets and nightmare habitability (e.g., WASP-76b molten iron rain, HD 189733b)",
-    "Extreme stellar physics anomalies (Neutron star density, Magnetar starquakes)",
-    "Black hole event horizon time dilation with active telemetry diagrams"
+    "Internal Black Hole Physics (Spaghettification & Singularity)",
+    "Neutron Star & Magnetar Density Paradoxes",
+    "Extreme Exoplanet Weather (Molten Iron & Glass Rain Simulations)",
+    "Time Dilation & Relativistic Physics Visualizations"
   ],
   "avoid_patterns": [
-    "Passive black-screen sleep loops and multi-hour static audio dumps",
-    "Generic surface-level space news lacks visual procedural astrophysics simulations",
-    "Flat, unengaging voice synthesis (e.g., am_michael) without dynamic simulation anchors"
+    "Passive black-screen sleep loops and static imagery dumps",
+    "Generic Voyager-style interstellar travel narratives without telemetry data",
+    "Saturated JWST news updates lacking original procedural simulation",
+    "Low-energy 'sleep' narration that discourages active engagement"
   ],
   "preferred_short_hooks": [
-    "100m Gravity Drop: [Object A] vs [Object B] vs [Object C]",
-    "This Star Is Denser Than Reality",
-    "3 Terrifying Space Facts You Wish Were Fake"
+    "What happens every second inside [Anomaly]?",
+    "This [Object] is denser than reality itself.",
+    "Physics breaks the moment you enter the [Boundary]."
   ],
   "preferred_long_hooks": [
-    "The Hell Planet Where It Rains Molten Iron",
-    "Inside the Terrifying Scale of M87*",
-    "What Happens at the Edge of the Universe?"
+    "The [Anomaly] Paradox: Why It Shouldn't Exist",
+    "Inside [Object]: A 1:1 Astrophysics Simulation",
+    "The Terrifying Physics of [Cosmic Location]"
   ],
   "preferred_voice": "gemini:Alnilam",
-  "sequel_candidate": null,
-  "weekly_diagnosis": "Procedural gravity drop simulations and magnetar physics Shorts are driving explosive retention (>100-200% AVD), whereas passive black-screen sleep videos yield 0% watch time and violate YouTube authenticity rules. The urgent priority is scaling 30fps V10 simulation Shorts while producing 12-15 minute animated documentaries focused on extreme exoplanet environments utilizing top-performing Gemini Charon narration.",
+  "sequel_candidate": {
+    "video_id": "GzYULUmPB-M",
+    "title": "40 Minutes of Space Facts to Fall Asleep To — Boötes Void",
+    "topic": "Boötes Void and JWST Paradoxes",
+    "mode": "sleep",
+    "sim_type": "",
+    "voice": "bm_george",
+    "archetype": "James Webb & Cosmic Anomalies Investigation",
+    "views": 52,
+    "likes": 1,
+    "watch_minutes": 41.0,
+    "avg_view_pct": 5.4,
+    "subs_gained": 0,
+    "score": 133.79
+  },
+  "weekly_diagnosis": "High-velocity Shorts featuring density paradoxes and black hole internals are driving 100%+ retention and must be used as 'lead magnets' for long-form conversions. Next week's priority is pivoting from 'sleep' archetypes to 'investigative simulation' documentaries to maximize watch hours while ensuring policy compliance.",
   "pending_rescues": [],
   "completed_rescues": [],
   "playlists": {
