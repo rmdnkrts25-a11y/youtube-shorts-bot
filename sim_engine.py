@@ -741,7 +741,7 @@ def _render_time_dilation(
 
     backdrop = _build_cosmic_backdrop(width, height, accent_a=(66, 28, 112), accent_b=(110, 52, 16), seed=4202)
     hud_bottom = _draw_hud_header(backdrop, title, subtitle, width, height, accent=AMBER)
-    bh_sprite = _make_planet_sprite("black_hole", 370 if is_vert else 290)
+    bh_sprite = _make_planet_sprite("black_hole", 340 if is_vert else 290)
 
     total_frames = max(15, int(round(duration * fps)))
     f_lbl = _load_font(26 if is_vert else 24, bold=True)
@@ -772,7 +772,7 @@ def _render_time_dilation(
 
             # Animated Black Hole + spacetime lensing rings in upper arena
             bh_cx = width / 2.0
-            bh_cy = (hud_bottom + 245) if is_vert else (hud_bottom + 175)
+            bh_cy = (hud_bottom + 216) if is_vert else (hud_bottom + 175)
             # Pulsing gravitational lensing waves
             for wi in range(4):
                 phase = (vt * 0.65 + wi * 0.25) % 1.0
@@ -786,12 +786,12 @@ def _render_time_dilation(
             # Approaching glowing cyan probe spiraling closer to event horizon (instant Frame-0 momentum!)
             p_eff = min(1.0, (vt + 2.2) / max(1.0, duration + 2.2))
             ang = (vt + 1.4) * 3.1
-            orbit_r = (225 if is_vert else 180) * (1.0 - 0.56 * _ease_in_out_cubic(p_eff))
+            orbit_r = (210 if is_vert else 180) * (1.0 - 0.56 * _ease_in_out_cubic(p_eff))
             px = bh_cx + math.cos(ang) * orbit_r
             py = bh_cy + math.sin(ang) * orbit_r * 0.45
             dr.ellipse([px - 14, py - 14, px + 14, py + 14], fill=(0, 229, 255, 95))
             dr.ellipse([px - 6, py - 6, px + 6, py + 6], fill=CYAN, outline=WHITE, width=2)
-            _draw_centered_text(dr, bh_cx, bh_cy + (175 if is_vert else 124), f"{object_name}  •  DILATION: {10.0 ** (p_eff * max_log_yrs):,.0f}x", f_sub, AMBER)
+            _draw_centered_text(dr, bh_cx, bh_cy + (202 if is_vert else 124), f"{object_name}  •  DILATION: {10.0 ** (p_eff * max_log_yrs):,.0f}x", f_sub, AMBER)
 
             # Dual Relativistic Clock Panels
             if is_vert:
