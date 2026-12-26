@@ -427,7 +427,7 @@ def _draw_hud_header(
     _draw_centered_text(d, width / 2.0, y0 + (22 if is_vert else 14), t_clean, t_font, WHITE)
 
     s_font, s_clean = _fit_text(d, subtitle.upper(), (x1 - x0) - 64, max_size=sub_sz, min_size=15, bold=True)
-    _draw_centered_text(d, width / 2.0, y0 + (96 if is_vert else 66), s_clean, s_font, (accent[0], accent[1], accent[2], 235))
+    _draw_centered_text(d, width / 2.0, y0 + (96 if is_vert else 66), s_clean, s_font, (255, 200, 48, 245))
 
     canvas.alpha_composite(overlay)
     return y1
@@ -546,15 +546,15 @@ def _render_gravity_drop(
     max_phys_t = max(w["t_hit"] for w in worlds)
     # Cap simulation clock so ultra-slow asteroids don't starve fast worlds
     sim_span = min(max_phys_t * 1.06, max(12.0, max_phys_t * 1.04))
-    launch_delay = 0.08
+    launch_delay = 0.0
     active_window = max(2.0, duration - launch_delay - 1.2)
     time_scale = sim_span / active_window
 
-    # Pre-collect exact impact audio events
-    sound_events: list[dict[str, Any]] = [{"time": launch_delay, "type": "whoosh", "intensity": 0.7}]
+    # Pre-collect exact impact audio events (offset -0.18s to match instant Frame-0 launch!)
+    sound_events: list[dict[str, Any]] = [{"time": 0.04, "type": "whoosh", "intensity": 0.78}]
     for w in worlds:
-        vid_hit_t = launch_delay + (w["t_hit"] / max(1e-6, time_scale))
-        if 0.1 < vid_hit_t < duration - 0.15:
+        vid_hit_t = max(0.08, (w["t_hit"] / max(1e-6, time_scale)) - 0.18)
+        if 0.08 <= vid_hit_t < duration - 0.15:
             intensity = 1.0 if w["g"] >= 20.0 else (0.78 if w["g"] >= 8.0 else 0.58)
             sound_events.append({"time": vid_hit_t, "type": "boom" if w["g"] >= 80.0 else "impact", "intensity": intensity})
 
@@ -623,7 +623,7 @@ def _render_gravity_drop(
     def _gen():
         for fi in range(total_frames):
             vt = fi / float(fps)
-            sim_t = max(0.0, (vt - launch_delay) * time_scale)
+            sim_t = (vt + 0.18) * time_scale
             frame = backdrop.copy()
             ov = Image.new("RGBA", (width, height), (0, 0, 0, 0))
             dr = ImageDraw.Draw(ov)
@@ -651,9 +651,9 @@ def _render_gravity_drop(
                     frac = 1.0
                     cur_v = w["v_hit_kmh"]
                     hit = True
-                    since_hit = (vt - (launch_delay + t_hit / max(1e-6, time_scale)))
+                    since_hit = ((vt + 0.18) - (t_hit / max(1e-6, time_scale)))
 
-                ball_r = 16 if is_vert else 14
+                ball_r = 22 if is_vert else 17
                 by = drop_top + frac * (drop_px - ball_r)
 
                 # Glowing velocity motion trail (fades out cleanly within 0.45s after impact)
@@ -679,7 +679,7 @@ def _render_gravity_drop(
                         dr.rounded_rectangle([w["lx0"] + 2, drop_top, w["lx1"] - 2, drop_bot], radius=10, fill=(col[0], col[1], col[2], fa))
 
                 # Glowing test sphere
-                dr.ellipse([cx - ball_r - 8, by - ball_r - 8, cx + ball_r + 8, by + ball_r + 8], fill=(col[0], col[1], col[2], 70))
+                dr.ellipse([cx - ball_r - 10, by - ball_r - 10, cx + ball_r + 10, by + ball_r + 10], fill=(col[0], col[1], col[2], 95))
                 dr.ellipse([cx - ball_r, by - ball_r, cx + ball_r, by + ball_r], fill=col, outline=WHITE, width=2)
                 dr.ellipse([cx - ball_r * 0.45, by - ball_r * 0.55, cx, by - ball_r * 0.1], fill=(255, 255, 255, 200))
 
@@ -741,7 +741,7 @@ def _render_time_dilation(
 
     backdrop = _build_cosmic_backdrop(width, height, accent_a=(66, 28, 112), accent_b=(110, 52, 16), seed=4202)
     hud_bottom = _draw_hud_header(backdrop, title, subtitle, width, height, accent=AMBER)
-    bh_sprite = _make_planet_sprite("black_hole", 320 if is_vert else 280)
+    bh_sprite = _make_planet_sprite("black_hole", 370 if is_vert else 290)
 
     total_frames = max(15, int(round(duration * fps)))
     f_lbl = _load_font(26 if is_vert else 24, bold=True)
@@ -783,14 +783,15 @@ def _render_time_dilation(
             # Subtle rotation shimmer by compositing black hole sprite
             _paste_sprite(frame, bh_sprite, bh_cx, bh_cy)
 
-            # Approaching glowing cyan probe spiraling closer to event horizon
-            ang = vt * 2.8
-            orbit_r = (210 if is_vert else 175) * (1.0 - 0.56 * _ease_in_out_cubic(p))
+            # Approaching glowing cyan probe spiraling closer to event horizon (instant Frame-0 momentum!)
+            p_eff = min(1.0, (vt + 2.2) / max(1.0, duration + 2.2))
+            ang = (vt + 1.4) * 3.1
+            orbit_r = (225 if is_vert else 180) * (1.0 - 0.56 * _ease_in_out_cubic(p_eff))
             px = bh_cx + math.cos(ang) * orbit_r
             py = bh_cy + math.sin(ang) * orbit_r * 0.45
-            dr.ellipse([px - 14, py - 14, px + 14, py + 14], fill=(0, 229, 255, 90))
+            dr.ellipse([px - 14, py - 14, px + 14, py + 14], fill=(0, 229, 255, 95))
             dr.ellipse([px - 6, py - 6, px + 6, py + 6], fill=CYAN, outline=WHITE, width=2)
-            _draw_centered_text(dr, bh_cx, bh_cy + (165 if is_vert else 118), f"{object_name}  •  DILATION: {10.0 ** (p * max_log_yrs):,.0f}x", f_sub, AMBER)
+            _draw_centered_text(dr, bh_cx, bh_cy + (175 if is_vert else 124), f"{object_name}  •  DILATION: {10.0 ** (p_eff * max_log_yrs):,.0f}x", f_sub, AMBER)
 
             # Dual Relativistic Clock Panels
             if is_vert:
@@ -821,14 +822,14 @@ def _render_time_dilation(
             dr.ellipse([lcx - 6, lcy - 6, lcx + 6, lcy + 6], fill=WHITE)
             _draw_centered_text(dr, lcx, panel_y + (278 if is_vert else 236), f"00:{int(vt):02d}.{int((vt % 1)*100):02d}", f_big, WHITE)
 
-            # Right Panel — Earth Clock (Exponential Acceleration)
-            earth_yrs = 10.0 ** (max(0.0, p * max_log_yrs)) - 1.0
+            # Right Panel — Earth Clock (Exponential Acceleration — already whipping on Frame 0!)
+            earth_yrs = 10.0 ** (max(0.0, p_eff * max_log_yrs)) - 1.0
             dr.rounded_rectangle([rx0, panel_y, rx0 + pw, panel_y + panel_h], radius=22, fill=(28, 12, 22, 218), outline=(255, 61, 107, 195), width=2)
             _draw_centered_text(dr, rx0 + pw / 2.0, panel_y + 20, right_label, f_lbl, CRIMSON)
             rcx, rcy = rx0 + pw / 2.0, panel_y + (165 if is_vert else 142)
             dr.ellipse([rcx - c_rad, rcy - c_rad, rcx + c_rad, rcy + c_rad], outline=(255, 61, 107, 210), width=4)
             # Blurring spinning clock hands showing relativistic acceleration
-            spin = (vt ** 2.6) * 4.8
+            spin = ((vt + 1.8) ** 2.4) * 4.5
             for trail_k in range(5):
                 ta = spin - trail_k * 0.28
                 al = max(35, 235 - trail_k * 45)
@@ -906,8 +907,8 @@ def _render_scale_zoom(
     def _gen():
         for fi in range(total_frames):
             vt = fi / float(fps)
-            # Smooth stage progression from body 0 to body n-1
-            prog = min(float(n - 1), (vt / max(0.5, duration * 0.92)) * float(n - 1))
+            # Smooth stage progression starting with two bodies in immediate Frame-0 scale contrast
+            prog = min(float(n - 1), 0.22 + (vt / max(0.5, duration * 0.92)) * max(0.5, float(n - 1) - 0.22))
             idx = min(n - 2, int(math.floor(prog)))
             local_t = _ease_in_out_cubic(prog - idx)
 
@@ -1061,6 +1062,16 @@ def _render_orbital_nbody(
             line_pts = [(float(pts[iy, ix, 0]), float(pts[iy, ix, 1])) for iy in range(grid_n)]
             dr.line(line_pts, fill=(40, 155, 245, 58), width=1)
 
+    # Pre-step tidal disruption Leapfrog physics so Frame 0 immediately shows dramatic plasma stretching
+    if scenario == "tidal_disruption":
+        for _ in range(28):
+            r2 = px * px + py * py + 0.012
+            inv_r3 = 1.0 / (r2 * np.sqrt(r2))
+            vx += (-GM * px * inv_r3) * dt
+            vy += (-GM * py * inv_r3) * dt
+            px += vx * dt
+            py += vy * dt
+
     def _gen():
         nonlocal px, py, vx, vy
         for fi in range(total_frames):
@@ -1071,8 +1082,9 @@ def _render_orbital_nbody(
             dr = ImageDraw.Draw(ov)
 
             if scenario == "binary_merger":
-                # Two black holes inspiraling -> merging at p=0.78 -> gravitational wave ringdown!
-                merge_p = min(1.0, p / 0.78)
+                # Two black holes inspiraling -> merging at p_eff=0.78 -> gravitational wave ringdown!
+                p_eff = min(1.0, 0.14 + 0.86 * p)
+                merge_p = min(1.0, p_eff / 0.78)
                 sep = 0.62 * ((1.0 - merge_p) ** 0.55)
                 ang = 18.0 * (1.0 - (1.0 - merge_p) ** 0.65)
                 b1x, b1y = sep * math.cos(ang), sep * math.sin(ang) * 0.72
@@ -1084,12 +1096,12 @@ def _render_orbital_nbody(
                     rr = int(round(50 + wp * scale_px * 1.15))
                     ra = int(round(135 * (1.0 - wp)))
                     dr.ellipse([cx - rr, cy - rr * 0.68, cx + rr, cy + rr * 0.68], outline=(0, 229, 255, ra), width=3)
-                if p < 0.78:
+                if p_eff < 0.78:
                     _paste_sprite(frame, bh_sprite, cx + b1x * scale_px, cy + b1y * scale_px * 0.68, target_d=96)
                     _paste_sprite(frame, bh_sprite, cx + b2x * scale_px, cy + b2y * scale_px * 0.68, target_d=88)
                     status_txt = f"INSPIRAL VELOCITY: {0.18 + 0.52 * merge_p:.2f}c  •  FREQ: {int(35 + 280 * merge_p)} Hz"
                 else:
-                    ring_p = (p - 0.78) / 0.22
+                    ring_p = (p_eff - 0.78) / 0.22
                     flash_r = int(round(80 + ring_p * 420))
                     dr.ellipse([cx - flash_r, cy - flash_r * 0.7, cx + flash_r, cy + flash_r * 0.7], outline=(255, 220, 120, int(230 * (1.0 - ring_p))), width=8)
                     _paste_sprite(frame, bh_sprite, cx, cy, target_d=152)

@@ -795,7 +795,7 @@ Recent space documentary titles (DO NOT repeat the same object or opening words)
 
 CRITICAL PACKAGING & SCIENTIFIC RULES:
 1. Title (under 66 chars — crisp, mobile-safe, zero truncation): Follow this exact style: {title_style}. Anchor it to real astronomy (TON 618, James Webb, Voyager 1, Boötes Void, Europa, Enceladus, Saturn's Rings, Pillars of Creation, Sagittarius A*, Andromeda, Neutron Stars, Rogue Planets, Methuselah Star HD 140283, Oumuamua, Tabby's Star).
-2. Thumbnail Hook: "thumbnail_text" MUST be 1 to 2 MASSIVE uppercase words (MAX 13 characters total, e.g. "BEYOND TIME", "EMPTY VOID", "NO ESCAPE", "STAR GRAVEYARD").
+2. Thumbnail Hook: "thumbnail_text" MUST be 1 to 2 MASSIVE uppercase words (MAX 13 characters total) creating curiosity contrast with the title using a concrete number or visceral shock (e.g. "6.5B SUNS", "5,000 LY", "NO ESCAPE", "TOO OLD?"). Avoid generic clichés like "TIME STOPS" or "DEEP SPACE".
 3. Thumbnail Visual: "thumbnail_query" must be a SHORT 1-2 word NASA query that yields a bright, colorful, high-contrast nebula, planet, black hole, or galaxy (e.g. "carina nebula", "webb nebula", "saturn", "jupiter", "supernova", "hubble galaxy").
 4. Book Reference: Include "book_reference" naming ONE classic astronomy/physics book (e.g. "Cosmos by Carl Sagan", "A Brief History of Time by Stephen Hawking", "The Elegant Universe by Brian Greene", "Black Holes and Time Warps by Kip Thorne").
 5. Exactly {num_acts} Acts: Each act MUST include:
@@ -877,9 +877,12 @@ Return STRICT JSON with this exact schema:
         else:
             if idx == 0:
                 pacing_rule = (
-                    "CRITICAL ACT 1 RULE (FIRST 30 SECONDS): Drop the viewer STRAIGHT into the central high-stakes "
-                    "conflict, anomaly, or survival question within the very first two sentences—ZERO slow scenic "
-                    "preamble, ZERO textbook definitions—and plant a clear mystery resolved in the final act."
+                    "CRITICAL ACT 1 RULE (BEAT THE 0:51 DROP-OFF WALL): The FIRST 25 SECONDS MUST be a razor-sharp "
+                    "3-sentence micro-teaser previewing the exact shocking paradox, real number, and visual simulation "
+                    "proof coming in the next 12 minutes—ZERO slow scenic preamble, ZERO textbook definitions. "
+                    "Around 0:40-0:50 (~100-125 words in), plant an explicit open-loop curiosity bridge "
+                    "('Wait until you see what happens when...') that carries viewers straight past the 1-minute mark "
+                    "into the final synthesis."
                 )
             elif idx < total_acts - 1:
                 pacing_rule = (
@@ -3979,7 +3982,7 @@ def generate_sim_short_content(
         "gravity_drop": (
             'SIMULATION TYPE: "gravity_drop" — Live side-by-side freefall drop race from a height (100m or 1000m) across 4-5 real worlds.\n'
             'Exact sim_spec schema:\n'
-            '{"sim_type":"gravity_drop","title":"100M GRAVITY DROP","subtitle":"VACUUM FREEFALL • LIVE PHYSICS","drop_height_m":100,'
+            '{"sim_type":"gravity_drop","title":"100M GRAVITY DROP","subtitle":"WHO HITS THE FLOOR FIRST?","drop_height_m":100,'
             '"worlds":[{"name":"MOON","g":1.62,"style":"moon","accent":"#B8C7E0"},{"name":"MARS","g":3.72,"style":"mars","accent":"#FF7A48"},'
             '{"name":"EARTH","g":9.81,"style":"earth","accent":"#00E5FF"},{"name":"JUPITER","g":24.79,"style":"jupiter","accent":"#FFB800"},'
             '{"name":"SUN","g":274.0,"style":"sun","accent":"#FF3D6B"}]}\n'
@@ -3989,8 +3992,8 @@ def generate_sim_short_content(
         "time_dilation": (
             'SIMULATION TYPE: "time_dilation" — Live split-screen relativistic dual clocks showing Your Watch (1x) vs Earth Clock spinning exponentially faster near an extreme gravity well or near light speed.\n'
             'Exact sim_spec schema:\n'
-            '{"sim_type":"time_dilation","title":"1 MINUTE NEAR A BLACK HOLE","subtitle":"GENERAL RELATIVITY • LIVE CLOCKS",'
-            '"object_name":"SAGITTARIUS A*","left_label":"YOUR WATCH","right_label":"EARTH CLOCK",'
+            '{"sim_type":"time_dilation","title":"1 MINUTE NEAR A BLACK HOLE","subtitle":"WATCH THE RIGHT CLOCK","'
+            'object_name":"SAGITTARIUS A*","left_label":"YOUR WATCH","right_label":"EARTH CLOCK",'
             '"milestones":[{"earth_years":1.0,"label":"1 YEAR","event":"ORBITING THE PHOTON SPHERE"},'
             '{"earth_years":100.0,"label":"100 YEARS","event":"EVERY HUMAN ALIVE TODAY IS GONE"},'
             '{"earth_years":100000.0,"label":"100,000 YEARS","event":"CONSTELLATIONS UNRECOGNIZABLE"},'
@@ -3999,7 +4002,7 @@ def generate_sim_short_content(
         "scale_zoom": (
             'SIMULATION TYPE: "scale_zoom" — Smooth 30fps logarithmic zoom-out size comparison across 5 real cosmic objects sorted strictly from smallest to largest diameter_km.\n'
             'Exact sim_spec schema:\n'
-            '{"sim_type":"scale_zoom","title":"TRUE SCALE OF THE COSMOS","subtitle":"EXACT LOGARITHMIC DIAMETER",'
+            '{"sim_type":"scale_zoom","title":"TRUE SCALE OF THE COSMOS","subtitle":"WAIT FOR THE FINAL GIANT",'
             '"bodies":[{"name":"EARTH","diameter_km":12742,"style":"earth","fact":"12,742 KM"},'
             '{"name":"JUPITER","diameter_km":139820,"style":"jupiter","fact":"11x EARTH"},'
             '{"name":"THE SUN","diameter_km":1392700,"style":"sun","fact":"1.3M EARTHS"},'
@@ -4010,13 +4013,13 @@ def generate_sim_short_content(
             'SIMULATION TYPE: "orbital_nbody" — Live 30fps RK4/Verlet gravitational N-body simulation with dynamically warping spacetime grid.\n'
             'Choose scenario: "tidal_disruption" (black hole shreds a passing star), "binary_merger" (two black holes inspiral & emit gravitational waves), or "rogue_flyby" (rogue planet ejects Earth into interstellar darkness).\n'
             'Exact sim_spec schema:\n'
-            '{"sim_type":"orbital_nbody","title":"WHEN A BLACK HOLE EATS A STAR","subtitle":"LIVE N-BODY GRAVITY SIM",'
+            '{"sim_type":"orbital_nbody","title":"WHEN A BLACK HOLE EATS A STAR","subtitle":"WATCH GRAVITY TEAR IT APART",'
             '"scenario":"tidal_disruption","primary_label":"BLACK HOLE","secondary_label":"PASSING STAR"}'
         ),
         "survival_gauge": (
             'SIMULATION TYPE: "survival_gauge" — Live 30fps hostile alien planet stress-test HUD with Suit Integrity countdown (100% -> 0%), animated atmospheric hazard streaks, and 3-4 live telemetry bars.\n'
             'Exact sim_spec schema:\n'
-            '{"sim_type":"survival_gauge","title":"SURVIVING ON HD 189733B","subtitle":"EXTREME EXOPLANET STRESS TEST",'
+            '{"sim_type":"survival_gauge","title":"SURVIVING ON HD 189733B","subtitle":"CAN YOU SURVIVE 1 SECOND?",'
             '"planet_style":"glass","survival_text":"0.004 SECONDS",'
             '"hazards":[{"label":"GLASS WIND","value":"5,400 MPH","pct":98,"color":"#00E5FF"},'
             '{"label":"SURFACE TEMP","value":"1,800 F","pct":89,"color":"#FFB800"},'
@@ -4025,7 +4028,7 @@ def generate_sim_short_content(
         "telemetry_diagram": (
             'SIMULATION TYPE: "telemetry_diagram" — Fern/Kurzgesagt style 30fps animated astrophysical data comparison ("bar_race") or planetary depth cross-section scanner ("depth_layers") with 4-5 real measurements.\n'
             'Exact sim_spec schema:\n'
-            '{"sim_type":"telemetry_diagram","title":"FASTEST WINDS IN SPACE","subtitle":"MEASURED ASTROPHYSICAL DATA",'
+            '{"sim_type":"telemetry_diagram","title":"FASTEST WINDS IN SPACE","subtitle":"SPOT THE RECORD BREAKER",'
             '"chart_type":"bar_race","items":[{"label":"EARTH CATEGORY 5","value_num":190,"value_str":"190 MPH","color":"#4CC9F0","note":"Peak Hurricane"},'
             '{"label":"JUPITER RED SPOT","value_num":400,"value_str":"400 MPH","color":"#FFB800","note":"300-Year Storm"},'
             '{"label":"NEPTUNE JET","value_num":1300,"value_str":"1,300 MPH","color":"#A676FF","note":"Supersonic Ice"},'
@@ -4043,7 +4046,7 @@ We are creating a 100% LIVE 30FPS PROCEDURAL SIMULATION SHORT (ZERO static slide
 
 CRITICAL VIRAL SHORTS RULES (ENGINEERED FOR >75% STAYED-TO-WATCH + HIGH LIKES & COMMENTS):
 1. Length: STRICTLY 64 to 82 words total (~21 to 27 seconds — tight, addictive, engineered for >130% replay retention).
-2. Frame-0 Scroll-Stopper Hook (Sentence #1): Reference what is moving ON SCREEN right now and challenge the viewer immediately (e.g. "Watch which world wins this hundred-meter drop — almost everyone guesses wrong." or "Watch Earth's clock when you spend sixty seconds near this black hole.").
+2. Frame-0 Scroll-Stopper Hook (First 5 words!): The VERY FIRST 5 words MUST command attention + stakes right on screen (e.g. "Watch the right clock explode." / "99% guess the wrong planet." / "Earth disappears in three seconds." / "Can you survive one second?"). Zero throat-clearing! Also set sim_spec.subtitle to a punchy 3-5 word viewer challenge (e.g. "WHO HITS THE FLOOR FIRST?", "WATCH THE RIGHT CLOCK", "WAIT FOR THE FINAL GIANT", "CAN YOU SURVIVE 1 SECOND?") — NEVER sterile lab jargon like "LIVE TELEMETRY".
 3. Mid-Short Twist (10-16s): Deliver the mind-bending real physics surprise with concrete numbers matching your sim_spec!
 4. Binary Comment + Like Trigger (Final sentence): End with ONE natural, punchy prompt that sparks comments & likes (e.g. "Comment which planet broke your brain, and hit like if your guess lost.") — NO robotic begging, keep it punchy!
 5. Plain Spoken English ONLY in "script": Spell out units/acronyms naturally ("miles per hour", "degrees Fahrenheit", "meters per second squared", "James Webb Space Telescope"). Zero emojis, zero markdown, zero asterisks.
@@ -4225,7 +4228,7 @@ def run_sim_short_pipeline(
                 "topic": content.get("topic", title),
                 "mode": "short",
                 "sim_type": sim_type,
-                "engine_version": "v10_sim",
+                "engine_version": "v10.5_sim",
                 "niche": "space",
                 "voice": used_voice,
                 "rescue_count": 0,
@@ -4295,18 +4298,35 @@ def run_long_pipeline(
 
         nasa_qs = list(act.get("nasa_queries") or act.get("art_queries") or [])
         broll_qs = list(act.get("broll_queries", []))
-        per_clip = act_dur / float(scenes_per_act)
         act_sim_spec = act.get("sim_spec") if (not is_sleep and isinstance(act.get("sim_spec"), dict)) else None
 
-        for s_i in range(scenes_per_act):
-            seg = WORK_DIR / f"long_seg_{clip_counter}.mp4"
-            is_last_seg = act_idx == len(acts) - 1 and s_i == scenes_per_act - 1
-            seg_dur = per_clip + (0.6 if is_last_seg else 0.0)
-            seg_global_start = act_start + s_i * per_clip
+        # V10.5 Dynamic Cinema Cut Rhythm (eliminates 0:51 drop-off wall in Long docs!)
+        if is_sleep:
+            cut_durations = [act_dur / float(scenes_per_act)] * scenes_per_act
+            sim_slot = -1
+        elif act_idx == 0 and act_dur >= 45.0:
+            rem_each = max(2.5, (act_dur - 31.0) / 7.0)
+            cut_durations = [6.5, 6.5, 18.0] + [rem_each] * 7
+            sim_slot = 2
+        elif act_idx >= 1 and act_dur >= 48.0:
+            rem_each = max(2.5, (act_dur - 38.0) / 5.0)
+            cut_durations = [18.0, 20.0] + [rem_each] * 5
+            sim_slot = 1
+        else:
+            cut_durations = [act_dur / float(scenes_per_act)] * scenes_per_act
+            sim_slot = 0 if act_idx == 0 else 1
 
-            # V10 Anti-Slop Visual Architecture for Long Docs:
-            # - Act 0 Scene 0: Optional gemini-omni-1.2-flash real AI cinema video hook (else procedural 24fps sim!)
-            # - Every Act's hero slot (Scene 0 on Act 0, Scene 1 on Acts 1..4): Bespoke 24fps procedural simulation/diagram!
+        seg_cursor = act_start
+        for s_i, base_dur in enumerate(cut_durations):
+            seg = WORK_DIR / f"long_seg_{clip_counter}.mp4"
+            is_last_seg = act_idx == len(acts) - 1 and s_i == len(cut_durations) - 1
+            seg_dur = base_dur + (0.6 if is_last_seg else 0.0)
+            seg_global_start = seg_cursor
+            seg_cursor += base_dur
+
+            # V10.5 Anti-Slop Visual Architecture for Long Docs:
+            # - Act 0: Cut 0 (6.5s bright hook_zoom_in) -> Cut 1 (6.5s zoom_out) -> Cut 2 (18s 24fps sim proof) -> 7 fast cuts
+            # - Acts 1..4: Cut 0 (18s NASA + ChapterCard) -> Cut 1 (20s 24fps sim) -> 5 fast cuts (~20s each)
             used_custom_segment = False
             if not is_sleep and act_idx == 0 and s_i == 0 and content.get("omni_hook_prompt"):
                 omni_raw = generate_omni_video_hook(
@@ -4322,10 +4342,8 @@ def run_long_pipeline(
                     used_custom_segment = True
                     used_ai_visual = True
 
-            sim_slot = (0 if act_idx == 0 else 1)
             if not used_custom_segment and not is_sleep and act_sim_spec and s_i == sim_slot:
                 try:
-                    # Cap individual procedural render cleanly while matching exact segment duration
                     sim_preview = (PREVIEW_FRAMES_DIR if (DRY_RUN and act_idx < 2) else None)
                     _, evs = sim_engine.render_procedural_simulation(
                         act_sim_spec,
@@ -4347,7 +4365,7 @@ def run_long_pipeline(
                             }
                         )
                     used_custom_segment = True
-                    print(f"[LONG][SIM] Act {act_idx+1} Scene {s_i+1}: 24fps {act_sim_spec.get('sim_type')} render edildi ({seg_dur:.1f}s).")
+                    print(f"[LONG][SIM] Act {act_idx+1} Scene {s_i+1}: 24fps {act_sim_spec.get('sim_type')} render edildi ({seg_dur:.1f}s @ {seg_global_start:.1f}s).")
                 except Exception as sim_err:
                     print(f"[LONG][SIM] Procedural sahne uyarısı (NASA 4K yedeğine geçiliyor): {sim_err}")
 
@@ -4362,23 +4380,25 @@ def run_long_pipeline(
                     if broll_qs
                     else FALLBACK_BROLL_QUERIES[(clip_counter + s_i) % len(FALLBACK_BROLL_QUERIES)]
                 )
-                # Sleep mode uses smooth slow NASA 4K glides; long mode mixes real motion clips + NASA 4K
-                prefer_motion = (not is_sleep) and (s_i % 2 == 1)
+                is_frame0_hook = (not is_sleep) and act_idx == 0 and s_i == 0
+                prefer_motion = (not is_sleep) and (is_frame0_hook or s_i % 2 == 1)
                 raw = resolve_scene_media(
                     nq, bq, clip_counter, vertical=False, seen_ids=seen_ids,
                     prefer_motion=prefer_motion,
                     allow_ai=False,
+                    prefer_bright_frame0=is_frame0_hook,
                 )
-                cam_mode = (
-                    ("hook_zoom_in" if s_i == 0 else ("zoom_in" if s_i % 2 == 1 else "zoom_out"))
-                    if (not is_sleep and act_idx == 0)
-                    else "pan"
-                )
+                if not is_sleep and act_idx == 0:
+                    cam_mode = "hook_zoom_in" if s_i == 0 else ("zoom_out" if s_i % 2 == 1 else ("zoom_in" if s_i % 3 == 0 else "pan"))
+                else:
+                    cam_mode = "pan"
                 render_scene_segment(
                     raw, seg_dur, seg, 1920, 1080,
-                    contrast=contrast, saturation=saturation,
-                    scene_index=clip_counter, fps=24, fade_duration=fade_d,
-                    brightness=brightness, preset=seg_preset, crf=seg_crf,
+                    contrast=(1.18 if is_frame0_hook else contrast),
+                    saturation=(1.22 if is_frame0_hook else saturation),
+                    scene_index=clip_counter, fps=24, fade_duration=(0.15 if is_frame0_hook else fade_d),
+                    brightness=(0.04 if is_frame0_hook else brightness),
+                    preset=seg_preset, crf=seg_crf,
                     camera_mode=cam_mode,
                 )
             video_segments.append(seg)
@@ -4510,7 +4530,7 @@ def run_long_pipeline(
                 "title": title,
                 "topic": content.get("topic", title),
                 "mode": mode,
-                "engine_version": "v10_animated_doc" if not is_sleep else "v9_sleep",
+                "engine_version": "v10.5_animated_doc" if not is_sleep else "v9_sleep",
                 "niche": "space",
                 "voice": used_long_voice,
                 "archetype": content.get("archetype", ""),
