@@ -1,39 +1,39 @@
 {
-  "updated_at": "2026-12-26T14:20:51Z",
-  "featured_long_video": "https://youtu.be/0tulipxKgF8",
+  "updated_at": "2026-12-27T22:53:12Z",
+  "featured_long_video": "https://youtu.be/XmZllOvCB-Q",
   "polls": [
     {
       "type": "quiz",
-      "question": "If you fell into a black hole feet-first, what would gravity do to your body before you hit the center?",
+      "question": "If you hovered just above a Black Hole's event horizon for 1 hour, how much time would pass back on Earth?",
       "options": [
-        "Instantly freeze your atoms",
-        "Stretch you into a thin noodle",
-        "Crush you into a flat disk",
-        "Nothing until you hit the core"
+        "Exactly 1 hour",
+        "Roughly 7 years",
+        "Thousands of years",
+        "The entire future of the universe"
       ],
-      "answer_comment": "This is called 'spaghettification' where tidal forces stretch you apart, a terrifying reality explored in our documentary on the M87* Supermassive Black Hole: https://youtu.be/0tulipxKgF8"
+      "answer_comment": "Due to extreme time dilation, you would witness the end of time itself before seeing the 'Black Hole Star' that James Webb found breaking physics: https://youtu.be/XmZllOvCB-Q"
     },
     {
       "type": "quiz",
-      "question": "A single teaspoon of material from a Neutron Star would weigh as much as which Earth landmark?",
+      "question": "Which of these cosmic objects is so dense that a single teaspoon of its material weighs 1 billion tons?",
       "options": [
-        "The Great Pyramid of Giza",
-        "The Empire State Building",
-        "Mount Everest",
-        "The Burj Khalifa"
+        "A White Dwarf",
+        "A Neutron Star",
+        "A Quasar's accretion disk",
+        "The Sun's core"
       ],
-      "answer_comment": "One teaspoon of a neutron star weighs about 1 billion tons (Mount Everest), yet it is still a speck compared to the M87* Supermassive Black Hole: https://youtu.be/0tulipxKgF8"
+      "answer_comment": "Neutron stars are the densest measurable objects, yet they are nothing compared to the impossible 'Black Hole Star' recently spotted by Webb: https://youtu.be/XmZllOvCB-Q"
     },
     {
       "type": "poll",
-      "question": "If you spent just 1 hour orbiting near a Supermassive Black Hole, how much time would you want to pass on Earth?",
+      "question": "If we discover complex life in a subsurface ocean moon, which world do you think is the most likely candidate?",
       "options": [
-        "1 hour (No time dilation)",
-        "7 years (Interstellar style)",
-        "50 years (The ultimate skip)",
-        "1,000 years (See the future)"
+        "Europa (Jupiter)",
+        "Enceladus (Saturn)",
+        "Ganymede (Jupiter)",
+        "Titan (Saturn)"
       ],
-      "answer_comment": "Gravity warps time so intensely that your 'hour' could last lifetimes on Earth—see how this physics defies logic in our M87* documentary: https://youtu.be/0tulipxKgF8"
+      "answer_comment": "While these moons hide liquid oceans, James Webb is looking even further at a 'Black Hole Star' that might redefine what we call habitable: https://youtu.be/XmZllOvCB-Q"
     }
   ]
 }
