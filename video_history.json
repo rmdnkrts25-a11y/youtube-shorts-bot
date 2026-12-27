@@ -433,5 +433,17 @@
     "localized": true,
     "book_reference": "Black Holes and Time Warps by Kip Thorne",
     "created_at": "2026-12-27T22:37:36Z"
+  },
+  {
+    "video_id": "2niYgSNSTeU",
+    "title": "James Webb Found a Star Powered by a Black Hole",
+    "topic": "JWST CW-LRD-z10 Black Hole Star Companion Short",
+    "mode": "short",
+    "niche": "space",
+    "voice": "gemini:Charon",
+    "rescue_count": 0,
+    "playlist_added": true,
+    "localized": true,
+    "created_at": "2026-12-27T22:46:45Z"
   }
 ]
