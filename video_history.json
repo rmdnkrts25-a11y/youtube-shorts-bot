@@ -398,5 +398,17 @@
     "playlist_added": true,
     "localized": true,
     "created_at": "2026-12-27T14:17:44Z"
+  },
+  {
+    "video_id": "XliyknAWmcY",
+    "title": "Einstein's Theory Is About To Break",
+    "topic": "Einstein Gravity Star Discovery",
+    "mode": "short",
+    "niche": "space",
+    "voice": "gemini:Orus",
+    "rescue_count": 0,
+    "playlist_added": true,
+    "localized": true,
+    "created_at": "2026-12-27T19:52:03Z"
   }
 ]
