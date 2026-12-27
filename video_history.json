@@ -287,17 +287,21 @@
   },
   {
     "video_id": "alpFFk4A7Pg",
-    "title": "Voyager 1: The Terrifying Discovery at the Edge of the Solar System",
+    "title": "Voyager 1: What NASA Detected Past the Edge of Space",
     "topic": "Voyager 1 Interstellar Discovery",
     "mode": "long",
     "niche": "space",
     "voice": "gemini:Charon",
     "archetype": "Deep-Time Cosmic Journey & Scale Perspective",
-    "rescue_count": 0,
+    "rescue_count": 1,
     "playlist_added": true,
     "localized": true,
     "book_reference": "Pale Blue Dot by Carl Sagan",
-    "created_at": "2026-12-25T01:07:53Z"
+    "created_at": "2026-12-25T01:07:53Z",
+    "previous_titles": [
+      "Voyager 1: The Terrifying Discovery at the Edge of the Solar System"
+    ],
+    "last_rescued_at": "2026-12-27T22:26:53Z"
   },
   {
     "video_id": "T0JoPcxEkds",
@@ -338,7 +342,11 @@
     "playlist_added": true,
     "localized": true,
     "book_reference": "Black Holes and Time Warps by Kip Thorne",
-    "created_at": "2026-12-25T15:04:27Z"
+    "created_at": "2026-12-25T15:04:27Z",
+    "previous_titles": [
+      "The Terrifying Scale of the M87* Supermassive Black Hole"
+    ],
+    "last_rescued_at": "2026-12-27T22:26:55Z"
   },
   {
     "video_id": "ngETTxxt6bs",
@@ -385,7 +393,7 @@
     "previous_titles": [
       "NASA Opened Moon Rocks Sealed Since 1972 — Look What Was Inside"
     ],
-    "last_rescued_at": "2026-12-27T14:15:19Z"
+    "last_rescued_at": "2026-12-27T22:26:54Z"
   },
   {
     "video_id": "RNYwrVTlsA0",
