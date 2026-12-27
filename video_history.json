@@ -377,10 +377,14 @@
     "niche": "space",
     "voice": "gemini:Orus",
     "archetype": "James Webb & Cosmic Anomalies Investigation",
-    "rescue_count": 0,
+    "rescue_count": 1,
     "playlist_added": true,
     "localized": true,
     "book_reference": "Cosmos by Carl Sagan",
-    "created_at": "2026-12-27T14:11:12Z"
+    "created_at": "2026-12-27T14:11:12Z",
+    "previous_titles": [
+      "NASA Opened Moon Rocks Sealed Since 1972 — Look What Was Inside"
+    ],
+    "last_rescued_at": "2026-12-27T14:15:19Z"
   }
 ]
