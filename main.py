@@ -3944,17 +3944,20 @@ def run_short_pipeline(
     return content.get("topic", title)
 
 
+SHORT_SIM_TYPES = ("gravity_drop", "time_dilation", "scale_zoom", "orbital_nbody")
+
+
 def _pick_next_sim_type(history: list[dict[str, Any]]) -> str:
-    """Rotates cleanly across all 6 procedural simulation engines without back-to-back repeats."""
+    """Rotates cleanly across the 4 high-motion visual simulation engines for Shorts without repeats."""
     recent_sims = [
         str(item.get("sim_type", "")).strip().lower()
         for item in history[-4:]
         if item.get("sim_type")
     ]
-    candidates = [s for s in sim_engine.VALID_SIM_TYPES if s not in recent_sims[:3]]
+    candidates = [s for s in SHORT_SIM_TYPES if s not in recent_sims[:2]]
     if not candidates:
-        candidates = [s for s in sim_engine.VALID_SIM_TYPES if not recent_sims or s != recent_sims[-1]]
-    return random.choice(candidates or list(sim_engine.VALID_SIM_TYPES))
+        candidates = [s for s in SHORT_SIM_TYPES if not recent_sims or s != recent_sims[-1]]
+    return random.choice(candidates or list(SHORT_SIM_TYPES))
 
 
 def generate_sim_short_content(
