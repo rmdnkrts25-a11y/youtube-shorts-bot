@@ -87,6 +87,7 @@ GEMINI_TTS_VOICES = ["Charon", "Orus", "Alnilam", "Sadaltager"]
 GEMINI_TTS_SLEEP_VOICES = ["Enceladus", "Umbriel", "Schedar"]
 GEMINI_IMAGE_MODELS = [
     "gemini-nano-banana-2.1",
+    "gemini-3.1-flash-image",
     "gemini-3.1-flash-lite-image",
 ]
 _GEMINI_TTS_AVAILABLE: Optional[bool] = None
@@ -559,7 +560,12 @@ def format_breaking_news_block(used_topics: list[str], limit: int = 6) -> str:
 def download_nasa_svs_cgi_video(query: str, index: int) -> Optional[Path]:
     """Downloads & caches verified public-domain NASA SVS 1080p/2K supercomputer CGI simulations."""
     ql = str(query or "").lower()
-    if any(k in ql for k in ("black hole", "event horizon", "gravity", "einstein", "singularity", "binary", "m87", "sagittarius", "relativ", "time dilation")):
+    if any(k in ql for k in (
+        "black hole", "event horizon", "gravity", "einstein", "singularity",
+        "binary", "m87", "sagittarius", "relativ", "time dilation",
+        "quasar", "red dot", "black hole star", "accretion", "tidal",
+        "spaghett", "photon", "spacetime",
+    )):
         cat = "black_hole"
     elif any(k in ql for k in ("moon", "lunar", "apollo", "theia", "regolith")):
         cat = "moon"
@@ -819,7 +825,7 @@ Return STRICT JSON with this exact schema:
   "description": "2-sentence intriguing astronomy summary without spoilers.",
   "engagement_question": "One sharp cosmic curiosity debate question for the comments.",
   "tags": ["space", "astronomy", "universe", "black hole", "cosmos", "shorts", "nasa", "science"],
-  "script": "Full 82-102 word narration script with 4-beat retention curve, concrete numbers, mid-Short re-hook, and true split-sentence seamless loop.",
+  "script": "Full 78-96 word narration script with standalone Frame-0 hook, concrete numbers, mid-Short twist, and serialized Subscribe + full-doc CTA.",
   "highlight_words": ["word1", "word2", "word3"],
   "scenes": [
     {{
@@ -1010,6 +1016,8 @@ Return STRICT JSON with this exact schema:
         blueprint["title"] = str(cs["forced_title"]).strip()[:70]
     if cs.get("thumbnail_text"):
         blueprint["thumbnail_text"] = str(cs["thumbnail_text"]).strip()
+    if cs.get("thumbnail_badge"):
+        blueprint["thumbnail_badge"] = str(cs["thumbnail_badge"]).strip()
     if cs.get("thumbnail_bg_file"):
         blueprint["thumbnail_bg_file"] = str(cs["thumbnail_bg_file"]).strip()
 
@@ -2022,11 +2030,11 @@ def get_media_duration(path: Path) -> float:
     return float(out)
 
 
-def is_valid_video(path: Path, min_duration: float = 1.0) -> bool:
+def is_valid_video(path: Path, min_duration: float = 1.0, min_bytes: int = 25_000) -> bool:
     try:
         return (
             path.exists()
-            and path.stat().st_size > 25_000
+            and path.stat().st_size > min_bytes
             and get_media_duration(path) >= min_duration
         )
     except Exception:
@@ -2520,6 +2528,15 @@ def _download_file(url: str, dest: Path, timeout: int = 45, max_bytes: int = 45_
 
 
 def _extract_gemini_image_bytes(data: dict[str, Any]) -> Optional[bytes]:
+    last_img: Optional[bytes] = None
+    for step in data.get("steps") or []:
+        if not isinstance(step, dict) or step.get("type") != "model_output":
+            continue
+        for item in step.get("content") or []:
+            if isinstance(item, dict) and item.get("type") == "image" and item.get("data"):
+                last_img = base64.b64decode(item["data"])
+    if last_img is not None:
+        return last_img
     out_img = data.get("output_image")
     if isinstance(out_img, dict) and out_img.get("data"):
         return base64.b64decode(out_img["data"])
@@ -2560,25 +2577,34 @@ def generate_ai_image_tier1(prompt_text: str, index: int, vertical: bool) -> Opt
         rate_limited_count = 0
         for img_model in GEMINI_IMAGE_MODELS:
             try:
+                _pace_gemini_call(min_gap=13.0)
                 resp = requests.post(
                     "https://generativelanguage.googleapis.com/v1beta/interactions",
                     headers={
                         "x-goog-api-key": GEMINI_API_KEY,
                         "Content-Type": "application/json",
-                        "Api-Revision": "2026-05-20",
                     },
                     json={
                         "model": img_model,
                         "input": [
                             {
-                                "type": "text",
-                                "text": (
-                                    f"Create a breathtaking {aspect_hint} deep-space astrophotography cinema frame depicting: "
-                                    f"{prompt_text}. James Webb and Interstellar IMAX style luminous nebula, dark obsidian shadows, "
-                                    f"zero text, zero letters, zero watermarks, zero UI."
-                                ),
+                                "type": "user_input",
+                                "content": [
+                                    {
+                                        "type": "text",
+                                        "text": (
+                                            f"Create a breathtaking {aspect_hint} deep-space astrophotography cinema frame depicting: "
+                                            f"{prompt_text}. James Webb and Interstellar IMAX style luminous nebula, dark obsidian shadows, "
+                                            f"zero text, zero letters, zero watermarks, zero UI."
+                                        ),
+                                    }
+                                ],
                             }
                         ],
+                        "response_format": {
+                            "type": "image",
+                            "aspect_ratio": "9:16" if vertical else "16:9",
+                        },
                     },
                     timeout=55,
                 )
@@ -3522,11 +3548,25 @@ def create_high_ctr_thumbnail(
     img = Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
     draw = ImageDraw.Draw(img)
 
+    allowed_punct = set(".,%?!-+:'/")
     raw_words = [
-        "".join(ch for ch in w.upper() if ch.isalnum() or ch == "'")
+        "".join(ch for ch in w.upper() if ch.isalnum() or ch in allowed_punct)
         for w in hook_text.split()
     ]
-    words = [w for w in raw_words if w][:2] or (["DEEP", "SLEEP"] if is_sleep else ["COSMIC", "ABYSS"])
+    tokens = [w for w in raw_words if w][:4]
+    if not tokens:
+        words = ["DEEP", "SLEEP"] if is_sleep else ["COSMIC", "ABYSS"]
+    elif len(tokens) <= 2:
+        words = tokens
+    elif len(tokens) == 3:
+        pair_a = f"{tokens[0]} {tokens[1]}"
+        pair_b = f"{tokens[1]} {tokens[2]}"
+        if len(pair_a) <= len(pair_b):
+            words = [pair_a, tokens[2]]
+        else:
+            words = [tokens[0], pair_b]
+    else:
+        words = [f"{tokens[0]} {tokens[1]}", f"{tokens[2]} {tokens[3]}"]
 
     font_path = None
     for candidate in [
@@ -3554,16 +3594,18 @@ def create_high_ctr_thumbnail(
         line_fonts.append(chosen_font)
         line_sizes.append((bb[2] - bb[0], bb[3] - bb[1]))
 
-    if is_sleep:
+    show_badge = is_sleep or bool(badge_override)
+    if show_badge:
         badge_font: Any = ImageFont.truetype(font_path, 26) if font_path else ImageFont.load_default()
         badge_txt = badge_override or "3 HOURS  •  BLACK SCREEN"
         bb = draw.textbbox((0, 0), badge_txt, font=badge_font)
         bw, bh = bb[2] - bb[0], bb[3] - bb[1]
-        bx0, by0 = 56, 54
+        bx0, by0 = 56, (54 if is_sleep else 48)
+        badge_fill = (8, 18, 36) if is_sleep else (24, 10, 18)
         draw.rounded_rectangle(
             [(bx0, by0), (bx0 + bw + 44, by0 + bh + 22)],
             radius=24,
-            fill=(8, 18, 36),
+            fill=badge_fill,
             outline=accent,
             width=2,
         )
@@ -3571,11 +3613,12 @@ def create_high_ctr_thumbnail(
 
     line_gap = 26
     total_h = sum(h for _, h in line_sizes) + line_gap * (len(words) - 1)
-    y_center_shift = 20 if is_sleep else 0
-    y_cur = max(135, min(535 - total_h, (720 - total_h) // 2 + y_center_shift))
+    y_center_shift = 20 if is_sleep else (28 if badge_override else 0)
+    min_y = 145 if show_badge else 135
+    y_cur = max(min_y, min(555 - total_h, (720 - total_h) // 2 + y_center_shift))
     text_x = 84
 
-    bar_top = max(125 if is_sleep else 84, y_cur - 12)
+    bar_top = max(125 if show_badge else 84, y_cur - 12)
     bar_bottom = min(615, y_cur + total_h + 16)
     draw.rounded_rectangle([(56, bar_top), (64, bar_bottom)], radius=4, fill=accent)
 
@@ -3864,22 +3907,29 @@ def build_long_description(
     content: dict[str, Any],
     timestamps: list[str],
     history: list[dict[str, Any]],
+    is_sleep: bool = False,
 ) -> str:
     intro = (content.get("description_intro") or content.get("description", "")).strip()
     question = content.get(
         "engagement_question",
-        "Where in the universe would you drift first? Share below.",
+        "Which cosmic discovery should we investigate next? Share below.",
     ).strip()
     chapters_block = "\n".join(timestamps)
     book_line = build_book_reference_line(str(content.get("book_reference", "")))
 
-    recent_space_longs = list(reversed(get_space_long_videos(history)))[:3]
+    recent_space_longs = [
+        item for item in reversed(get_space_long_videos(history))
+        if item.get("privacyStatus", "public") != "unlisted"
+        and (is_sleep or item.get("mode") == "long")
+    ][:3]
     playlists = (load_channel_strategy().get("playlists") or {})
     long_pl = playlists.get("long")
     sleep_pl = playlists.get("sleep")
 
     parts = [intro, question, f"Chapters:\n{chapters_block}", book_line]
-    if long_pl:
+    if is_sleep and sleep_pl:
+        parts.append(f"Full Deep Space Sleep Playlist: https://www.youtube.com/playlist?list={sleep_pl}")
+    elif long_pl:
         parts.append(f"Full Deep Space Documentaries Playlist (Binge Watch): https://www.youtube.com/playlist?list={long_pl}")
     elif sleep_pl:
         parts.append(f"Full Deep Space Playlist: https://www.youtube.com/playlist?list={sleep_pl}")
@@ -3888,13 +3938,21 @@ def build_long_description(
             f"- {item.get('title', 'Space Documentary')}: https://youtu.be/{item['video_id']}"
             for item in recent_space_longs
         )
-        parts.append(f"Continue Drifting Through Space:\n{links}")
+        heading = "Continue Drifting Through Space:" if is_sleep else "Watch More Breaking Space Documentaries:"
+        parts.append(f"{heading}\n{links}")
 
-    parts.append(
-        "All imagery sourced from public-domain space agency archives (NASA / ESA / STScI).\n"
-        "Subscribe to COSMIC PARADOX for deep-space documentaries and sleep journeys.\n"
-        "#space #spacedocumentary #spaceforsleep #astronomy #universe #nasa #cosmos"
-    )
+    if is_sleep:
+        parts.append(
+            "All imagery sourced from public-domain space agency archives (NASA / ESA / STScI).\n"
+            "Subscribe to COSMIC PARADOX for deep-space documentaries and sleep journeys.\n"
+            "#space #spacedocumentary #spaceforsleep #astronomy #universe #nasa #cosmos"
+        )
+    else:
+        parts.append(
+            "All imagery sourced from public-domain space agency archives (NASA / ESA / STScI).\n"
+            "Subscribe to COSMIC PARADOX for breaking NASA & James Webb space documentaries and live physics simulations.\n"
+            "#space #spacedocumentary #jameswebb #nasa #astronomy #astrophysics #cosmos"
+        )
     return "\n\n".join(p for p in parts if p)
 
 
@@ -4686,6 +4744,7 @@ def run_long_pipeline(
         WORK_DIR / "thumbnail.jpg",
         is_sleep=is_sleep,
         bg_override=bg_override_path,
+        badge_override=str(content.get("thumbnail_badge", "")).strip() or None,
     )
 
     if DRY_RUN:
@@ -4698,7 +4757,7 @@ def run_long_pipeline(
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
             )
 
-    full_description = build_long_description(content, timestamps, history)
+    full_description = build_long_description(content, timestamps, history, is_sleep=is_sleep)
     title = content.get("title", "Deep Space Documentary")
     auto_comment = str(
         content.get("engagement_question")

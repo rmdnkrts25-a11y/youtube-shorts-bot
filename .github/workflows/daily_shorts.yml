@@ -1,13 +1,9 @@
-name: Cosmic Paradox V11 — Breaking Space News, NASA SVS CGI & Sims
+name: Cosmic Paradox V11.2 — Daily Shorts & Manual Dispatch
 
 on:
   schedule:
-    # Optimize (Haftada 2 kez - Pzt & Cum 11:11 UTC / 14:11 TR): Analitik, kurtarma & Topluluk Anketleri
-    - cron: '11 11 * * 1,5'
-    # V10 Procedural 30fps Sim Short (Günde 1 kez - 15:17 UTC / 18:17 TR / ABD prime): YPP-güvenli ritim
-    - cron: '17 15 * * *'
-    # V10 Animated Space Documentary (12-15 Dk, Haftada 3 kez - Sal, Per, Paz 19:23 UTC / 22:23 TR): 4.000 saat motoru
-    - cron: '23 19 * * 0,2,4'
+    # V11.2 Daily Hybrid Breaking/Sim Short (Off-peak 12:37 UTC / 15:37 TR — avoids GitHub scheduler pile-up!)
+    - cron: '37 12 * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -105,10 +101,6 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
             echo "MODE=${{ github.event.inputs.mode }}" >> $GITHUB_ENV
-          elif [ "${{ github.event.schedule }}" == "11 11 * * 1,5" ]; then
-            echo "MODE=optimize" >> $GITHUB_ENV
-          elif [ "${{ github.event.schedule }}" == "23 19 * * 0,2,4" ]; then
-            echo "MODE=long" >> $GITHUB_ENV
           else
             echo "MODE=short" >> $GITHUB_ENV
           fi

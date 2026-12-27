@@ -776,21 +776,24 @@ def repackage_videos_from_manifest(
         thumb_text = str(entry.get("thumbnail_text", "")).strip()
         bg_file = Path(str(entry.get("bg_file", "")))
         is_sleep = bool(entry.get("is_sleep", False))
+        keep_thumbnail = bool(entry.get("keep_thumbnail", False))
+        strip_sleep_tags = bool(entry.get("strip_sleep_tags", False))
         badge_text = str(entry.get("badge_text", "")).strip() or None
-        if not vid or not new_title:
+        if not vid:
             continue
 
         thumb_path = engine.WORK_DIR / f"repack_{vid}.jpg"
-        engine.create_high_ctr_thumbnail(
-            "",
-            thumb_text,
-            thumb_path,
-            is_sleep=is_sleep,
-            bg_override=bg_file if bg_file.exists() else None,
-            badge_override=badge_text,
-        )
+        if not keep_thumbnail:
+            engine.create_high_ctr_thumbnail(
+                "",
+                thumb_text,
+                thumb_path,
+                is_sleep=is_sleep,
+                bg_override=bg_file if bg_file.exists() else None,
+                badge_override=badge_text,
+            )
         if dry_run:
-            print(f"[REPACKAGE][DRY_RUN] {vid} -> '{new_title}' | thumb={thumb_path.name}")
+            print(f"[REPACKAGE][DRY_RUN] {vid} -> '{new_title or '(keep)'}' | keep_thumb={keep_thumbnail} | strip_sleep={strip_sleep_tags}")
             results.append({"video_id": vid, "new_title": new_title, "dry_run": True})
             continue
 
@@ -801,19 +804,35 @@ def repackage_videos_from_manifest(
             continue
         snippet = c_items[0]["snippet"]
         old_title = str(snippet.get("title", "")).strip()
-        snippet["title"] = new_title
+        applied_title = new_title or old_title
+        snippet["title"] = applied_title
         snippet["categoryId"] = str(snippet.get("categoryId") or "28")
         snippet["defaultLanguage"] = "en"
         snippet["defaultAudioLanguage"] = "en"
+        if strip_sleep_tags and snippet.get("description"):
+            desc = str(snippet["description"])
+            desc = desc.replace("#spaceforsleep", "#jameswebb #astrophysics")
+            desc = desc.replace(
+                "and sleep journeys.",
+                "and breaking NASA & James Webb investigations.",
+            )
+            desc = desc.replace("and sleep journeys", "and breaking space investigations")
+            desc = desc.replace(
+                "Continue Drifting Through Space:",
+                "Watch More Breaking Space Documentaries:",
+            )
+            snippet["description"] = desc
         youtube.videos().update(part="snippet", body={"id": vid, "snippet": snippet}).execute()
-        youtube.thumbnails().set(
-            videoId=vid,
-            media_body=MediaFileUpload(str(thumb_path), mimetype="image/jpeg"),
-        ).execute()
-        try:
-            localize_video_metadata(youtube, vid, new_title, str(snippet.get("description", "")))
-        except Exception as loc_err:
-            print(f"[REPACKAGE] Lokalizasyon uyarısı ({vid}): {loc_err}")
+        if not keep_thumbnail:
+            youtube.thumbnails().set(
+                videoId=vid,
+                media_body=MediaFileUpload(str(thumb_path), mimetype="image/jpeg"),
+            ).execute()
+        if not keep_thumbnail or applied_title != old_title:
+            try:
+                localize_video_metadata(youtube, vid, applied_title, str(snippet.get("description", "")))
+            except Exception as loc_err:
+                print(f"[REPACKAGE] Lokalizasyon uyarısı ({vid}): {loc_err}")
 
         now_str = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         for h_item in history:
@@ -822,13 +841,14 @@ def repackage_videos_from_manifest(
                 if old_title and old_title not in prev:
                     prev.append(old_title)
                 h_item["previous_titles"] = prev[-5:]
-                h_item["title"] = new_title
-                h_item["rescue_count"] = int(h_item.get("rescue_count", 0)) + 1
+                h_item["title"] = applied_title
+                if not keep_thumbnail or applied_title != old_title:
+                    h_item["rescue_count"] = int(h_item.get("rescue_count", 0)) + 1
                 h_item["last_rescued_at"] = now_str
                 dirty = True
                 break
-        print(f"[REPACKAGE] BAŞARILI: {vid} | '{old_title}' -> '{new_title}'")
-        results.append({"video_id": vid, "old_title": old_title, "new_title": new_title})
+        print(f"[REPACKAGE] BAŞARILI: {vid} | '{old_title}' -> '{applied_title}' (keep_thumb={keep_thumbnail}, strip_sleep={strip_sleep_tags})")
+        results.append({"video_id": vid, "old_title": old_title, "new_title": applied_title})
 
     if dirty and not dry_run:
         _save_video_history(history)

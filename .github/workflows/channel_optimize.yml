@@ -1,0 +1,74 @@
+name: Cosmic Paradox V11.2 — Autonomous Channel Optimizer (2x/Week)
+
+on:
+  schedule:
+    # Dedicated Optimization Cycle (Mon & Thu 08:13 UTC / 11:13 TR)
+    # Isolated from daily_shorts.yml so analytics/rescue/community polls run reliably!
+    - cron: '13 8 * * 1,4'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Test modu (true = değişiklik yapmadan analiz)'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: cosmic-paradox-pipeline
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  optimize-channel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Depoyu İndir
+        uses: actions/checkout@v4
+
+      - name: Python 3.11 Kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Bağımlılıkları Yükle
+        run: pip install -r requirements.txt
+
+      - name: Analitik, Kurtarma ve Topluluk Anketleri Çalıştır
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          FAL_KEY: ${{ secrets.FAL_KEY }}
+          AMAZON_PARTNER_TAG: ${{ secrets.AMAZON_PARTNER_TAG }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          MODE: "optimize"
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+          PYTHONUNBUFFERED: "1"
+        run: python -u main.py
+
+      - name: Güncellenen Strateji, Geçmiş ve Anketleri Hafızaya Kaydet
+        if: ${{ github.event.inputs.dry_run != 'true' && inputs.dry_run != true }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if [ -f video_history.json ]; then
+            git add video_history.json
+          fi
+          if [ -f channel_strategy.json ]; then
+            git add channel_strategy.json
+          fi
+          if [ -f community_posts.json ]; then
+            git add community_posts.json
+          fi
+          if ! git diff --cached --quiet; then
+            git commit -m "Kanal stratejisi ve anketler güncellendi [skip ci]"
+            git pull --rebase origin main
+            git push origin main
+          else
+            echo "Kaydedilecek yeni değişiklik yok."
+          fi
