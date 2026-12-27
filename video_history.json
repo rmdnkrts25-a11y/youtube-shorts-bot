@@ -418,5 +418,20 @@
     "playlist_added": true,
     "localized": true,
     "created_at": "2026-12-27T19:52:03Z"
+  },
+  {
+    "video_id": "XmZllOvCB-Q",
+    "title": "James Webb Found a \"Black Hole Star\" That Breaks Physics",
+    "topic": "JWST CW-LRD-z10 Little Red Dots Black Hole Star & S301 Gravity Test",
+    "mode": "long",
+    "engine_version": "v11_breaking_doc",
+    "niche": "space",
+    "voice": "gemini:Orus",
+    "archetype": "Hostile Exoplanets & Hidden Ocean Moons",
+    "rescue_count": 0,
+    "playlist_added": true,
+    "localized": true,
+    "book_reference": "Black Holes and Time Warps by Kip Thorne",
+    "created_at": "2026-12-27T22:37:36Z"
   }
 ]
