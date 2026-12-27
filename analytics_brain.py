@@ -187,7 +187,7 @@ Return STRICT JSON with exact top-level keys "de", "fr", "es", "pt", "ja", "ko":
                 part="localizations",
                 body={"id": video_id, "localizations": merged_locs},
             ).execute()
-        print(f"[LOCALIZE] 4 dil eklendi ({', '.join(loc_payload.keys())}): {video_id}")
+        print(f"[LOCALIZE] {len(loc_payload)} dil eklendi ({', '.join(loc_payload.keys())}): {video_id}")
         return True
     except Exception as err:
         print(f"[LOCALIZE] Uyarı ({video_id}): {err}")
@@ -672,7 +672,8 @@ This published {"Space Documentary for Sleep" if is_sleep else "Deep Space Docum
 - Views so far: {target_metric.get('views', 0)}
 - Average View Duration: {target_metric.get('avg_view_duration_sec', 0)} seconds
 
-Produce a DRAMATICALLY stronger, high-CTR replacement package anchored to concrete cosmic wonder and scientific accuracy.
+Produce a DRAMATICALLY stronger, high-CTR replacement package for THIS EXACT VIDEO.
+CRITICAL TOPIC-ACCURACY RULE: "new_title", "thumbnail_text", and "thumbnail_query" MUST describe the EXACT planet, star, black hole, or discovery named in Current Title & Topic above! NEVER invent an unrelated object or theme (e.g. never change a molten-iron exoplanet into icy moons or oceans). Keep the video's core subject 100% intact.
 {style_rule}
 Return STRICT JSON:
 {{
@@ -1137,13 +1138,15 @@ def ensure_channel_branding_and_storefront(
                 print(f"[BRANDING][DRY_RUN] watermarks.set simüle edildi: {ch_id}")
             else:
                 try:
+                    wm_bytes = wm_path.read_bytes()
+                    media = MediaFileUpload(str(wm_path), mimetype="image/png", chunksize=max(1024, len(wm_bytes) + 1), resumable=False)
                     youtube.watermarks().set(
                         channelId=ch_id,
                         body={
                             "timing": {"type": "offsetFromStart", "offsetMs": 0},
                             "position": {"type": "corner", "cornerPosition": "bottomRight"},
                         },
-                        media_body=MediaFileUpload(str(wm_path), mimetype="image/png"),
+                        media_body=media,
                     ).execute()
                     result["watermark_installed"] = True
                     strategy["watermark_installed"] = True
