@@ -45,7 +45,9 @@ LOCALIZATION_LANGS: dict[str, str] = {
     "de": "German",
     "fr": "French",
     "es": "Spanish",
+    "pt": "Portuguese",
     "ja": "Japanese",
+    "ko": "Korean",
 }
 
 
@@ -128,27 +130,29 @@ def add_video_to_playlist(youtube: Any, playlist_id: str, video_id: str) -> bool
 def localize_video_metadata(
     youtube: Any, video_id: str, title: str, description: str
 ) -> bool:
-    """Translates title & description into 4 high-RPM Tier-1 languages (de, fr, es, ja) via YouTube API."""
+    """Translates title & description into 6 high-RPM global markets (de, fr, es, pt, ja, ko) via YouTube API."""
     if not video_id or not title or not os.environ.get("GEMINI_API_KEY", "").strip():
         return False
     import main as engine
 
     lang_desc = ", ".join(f"{code}={name}" for code, name in LOCALIZATION_LANGS.items())
     prompt = f"""
-Translate this YouTube space video title and description naturally and idiomatically into 4 high-RPM languages: {lang_desc}.
-Preserve ALL URLs (https://...), chapter timestamps (00:00), and proper astronomy names (James Webb, WASP-76b, K2-18b, TON 618, Pluto, NASA).
+Translate this YouTube space video title and description naturally and idiomatically into 6 high-RPM languages: {lang_desc}.
+Preserve ALL URLs (https://...), chapter timestamps (00:00), and proper astronomy names (James Webb, WASP-76b, K2-18b, TON 618, Pluto, NASA, CW-LRD-z10).
 Keep every translated title under 95 characters and punchy for high CTR.
 
 English Title: {title[:95]}
 English Description:
 {description[:2200]}
 
-Return STRICT JSON with exact top-level keys "de", "fr", "es", "ja":
+Return STRICT JSON with exact top-level keys "de", "fr", "es", "pt", "ja", "ko":
 {{
   "de": {{"title": "...", "description": "..."}},
   "fr": {{"title": "...", "description": "..."}},
   "es": {{"title": "...", "description": "..."}},
-  "ja": {{"title": "...", "description": "..."}}
+  "pt": {{"title": "...", "description": "..."}},
+  "ja": {{"title": "...", "description": "..."}},
+  "ko": {{"title": "...", "description": "..."}}
 }}
 """
     try:
@@ -585,17 +589,19 @@ def is_rescue_eligible(
     ref_now = now or datetime.now(timezone.utc)
     pub_ts = metric.get("publishedAt") or item.get("created_at", "")
     hours_old = _hours_since(pub_ts, now=ref_now)
-    if hours_old < 48.0 or hours_old > 504.0:
+    if hours_old < 18.0 or hours_old > 504.0:
         return False
 
     rescue_count = int(item.get("rescue_count", 0))
     if rescue_count >= 2:
         return False
     last_rescued = item.get("last_rescued_at", "")
-    if last_rescued and _hours_since(last_rescued, now=ref_now) < 72.0:
+    if last_rescued and _hours_since(last_rescued, now=ref_now) < 36.0:
         return False
 
     views = int(metric.get("views", 0))
+    if hours_old >= 18.0 and views < 20:
+        return True
     if hours_old >= 48.0 and views < 25:
         return True
     if hours_old >= 72.0 and views < 35:
@@ -1092,9 +1098,282 @@ Return STRICT JSON:
         return []
 
 
+def ensure_channel_branding_and_storefront(
+    youtube: Any,
+    history: list[dict[str, Any]],
+    strategy: dict[str, Any],
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """V12 Agent 1: Installs Subscribe watermark via API + sets unsubscribedTrailer & description."""
+    result: dict[str, Any] = {
+        "channel_id": "",
+        "watermark_installed": bool(strategy.get("watermark_installed", False)),
+        "trailer_set": "",
+        "description_updated": False,
+    }
+    public_longs = [
+        x for x in history
+        if x.get("niche") == "space"
+        and x.get("mode") == "long"
+        and x.get("privacyStatus", "public") != "unlisted"
+        and x.get("video_id")
+    ]
+    featured_long_id = str(public_longs[-1]["video_id"]) if public_longs else ""
+
+    try:
+        ch_resp = youtube.channels().list(part="id,brandingSettings", mine=True).execute()
+        items = ch_resp.get("items") or []
+        if not items:
+            return result
+        ch_id = str(items[0]["id"])
+        result["channel_id"] = ch_id
+        branding = dict(items[0].get("brandingSettings") or {})
+        ch_cfg = dict(branding.get("channel") or {})
+
+        # 1) Programmatic Subscribe Watermark (150x150 PNG)
+        wm_path = Path("brand/subscribe_watermark.png")
+        if wm_path.exists() and not result["watermark_installed"]:
+            if dry_run:
+                print(f"[BRANDING][DRY_RUN] watermarks.set simüle edildi: {ch_id}")
+            else:
+                try:
+                    youtube.watermarks().set(
+                        channelId=ch_id,
+                        body={
+                            "timing": {"type": "offsetFromStart", "offsetMs": 0},
+                            "position": {"type": "corner", "cornerPosition": "bottomRight"},
+                        },
+                        media_body=MediaFileUpload(str(wm_path), mimetype="image/png"),
+                    ).execute()
+                    result["watermark_installed"] = True
+                    strategy["watermark_installed"] = True
+                    print(f"[BRANDING] Subscribe video filigranı API ile yüklendi (Tüm video): {ch_id}")
+                except Exception as wm_err:
+                    print(f"[BRANDING] Filigran uyarısı (non-fatal): {wm_err}")
+
+        # 2) Programmatic unsubscribedTrailer + channel description (never touch country!)
+        changed = False
+        if featured_long_id and ch_cfg.get("unsubscribedTrailer") != featured_long_id:
+            ch_cfg["unsubscribedTrailer"] = featured_long_id
+            changed = True
+            result["trailer_set"] = featured_long_id
+        cur_desc = str(ch_cfg.get("description") or "").strip()
+        if len(cur_desc) < 60:
+            ch_cfg["description"] = (
+                "Breaking NASA & James Webb Space Telescope discoveries, live 30fps astrophysics simulations, "
+                "and deep-space documentaries exploring black holes, extreme exoplanets, and cosmic anomalies. "
+                "New Shorts daily & full investigations 4x/week."
+            )
+            changed = True
+            result["description_updated"] = True
+        if changed:
+            branding["channel"] = ch_cfg
+            if dry_run:
+                print(f"[BRANDING][DRY_RUN] unsubscribedTrailer={featured_long_id} simüle edildi.")
+            else:
+                try:
+                    youtube.channels().update(
+                        part="brandingSettings",
+                        body={"id": ch_id, "brandingSettings": branding},
+                    ).execute()
+                    print(f"[BRANDING] Kanal fragmanı güncellendi -> {featured_long_id}")
+                except Exception as br_err:
+                    print(f"[BRANDING] brandingSettings uyarısı (non-fatal): {br_err}")
+    except Exception as err:
+        print(f"[BRANDING] Kanal okuma uyarısı (non-fatal): {err}")
+    return result
+
+
+def reply_to_viewer_comments(
+    youtube: Any,
+    ch_id: str,
+    history: list[dict[str, Any]],
+    strategy: dict[str, Any],
+    dry_run: bool = False,
+) -> int:
+    """V12 Agent 2: Replies warmly and scientifically to up to 5 unanswered viewer comments."""
+    if not ch_id or not os.environ.get("GEMINI_API_KEY", "").strip():
+        return 0
+    import main as engine
+
+    public_longs = [
+        x for x in history
+        if x.get("niche") == "space"
+        and x.get("mode") == "long"
+        and x.get("privacyStatus", "public") != "unlisted"
+        and x.get("video_id")
+    ]
+    featured_long_id = str(public_longs[-1]["video_id"]) if public_longs else ""
+    long_ids = {str(x["video_id"]) for x in public_longs}
+    replied_ids = set(str(x) for x in (strategy.get("replied_comment_ids") or []))
+
+    try:
+        resp = youtube.commentThreads().list(
+            allThreadsRelatedToChannelId=ch_id,
+            part="snippet,replies",
+            maxResults=25,
+            order="time",
+        ).execute()
+    except Exception as err:
+        print(f"[COMMENTS] Yorum okuma uyarısı (non-fatal): {err}")
+        return 0
+
+    pending: list[dict[str, str]] = []
+    for thread in resp.get("items") or []:
+        sn = thread.get("snippet") or {}
+        top = sn.get("topLevelComment") or {}
+        top_id = str(top.get("id") or "")
+        top_sn = top.get("snippet") or {}
+        author_ch = str((top_sn.get("authorChannelId") or {}).get("value") or "")
+        vid = str(sn.get("videoId") or "")
+        text = str(top_sn.get("textOriginal") or top_sn.get("textDisplay") or "").strip()
+        if not top_id or not text or author_ch == ch_id or top_id in replied_ids:
+            continue
+        existing_replies = (thread.get("replies") or {}).get("comments") or []
+        if any(
+            str(((r.get("snippet") or {}).get("authorChannelId") or {}).get("value") or "") == ch_id
+            for r in existing_replies
+        ):
+            continue
+        pending.append(
+            {
+                "id": top_id,
+                "video_id": vid,
+                "is_short": "true" if vid not in long_ids else "false",
+                "comment": text[:280],
+            }
+        )
+        if len(pending) >= 5:
+            break
+
+    if not pending:
+        return 0
+
+    prompt = f"""
+You are the thoughtful, enthusiastic astrophysicist host of the YouTube channel "COSMIC PARADOX".
+Write concise, warm, scientifically sharp replies (1-2 sentences, strictly <=220 chars each, zero clichés, zero spam, no hashtags)
+to these real viewer comments. If is_short=="true" and a reply naturally invites deeper curiosity, you may append:
+"Full 9-min breakdown: https://youtu.be/{featured_long_id}" (only if relevant!).
+
+Viewer comments:
+{json.dumps(pending, ensure_ascii=False)}
+
+Return STRICT JSON:
+{{
+  "replies": [
+    {{"id": "<comment id>", "reply": "<concise reply>"}}
+  ]
+}}
+"""
+    try:
+        data = engine.call_gemini_json(prompt, max_tokens=2048)
+        reply_map = {
+            str(r.get("id")): str(r.get("reply") or "").strip()[:260]
+            for r in (data.get("replies") or [])
+            if isinstance(r, dict) and r.get("id") and r.get("reply")
+        }
+    except Exception as err:
+        print(f"[COMMENTS] Gemini yanıt üretim uyarısı (non-fatal): {err}")
+        return 0
+
+    posted = 0
+    new_replied_list = list(strategy.get("replied_comment_ids") or [])
+    for item in pending:
+        cid = item["id"]
+        r_txt = reply_map.get(cid, "")
+        if not r_txt:
+            continue
+        if dry_run:
+            print(f"[COMMENTS][DRY_RUN] {cid}: {r_txt}")
+            posted += 1
+            continue
+        try:
+            youtube.comments().insert(
+                part="snippet",
+                body={"snippet": {"parentId": cid, "textOriginal": r_txt}},
+            ).execute()
+            new_replied_list.append(cid)
+            posted += 1
+            print(f"[COMMENTS] Yanıtlandı ({cid}): {r_txt[:80]}")
+        except Exception as post_err:
+            print(f"[COMMENTS] Yanıt gönderme uyarısı ({cid}): {post_err}")
+
+    if not dry_run and posted:
+        strategy["replied_comment_ids"] = new_replied_list[-200:]
+    return posted
+
+
+def sync_shorts_funnel_links(
+    youtube: Any,
+    history: list[dict[str, Any]],
+    featured_long_id: str,
+    featured_long_title: str,
+    dry_run: bool = False,
+) -> int:
+    """V12 Agent 3: Heals missing or unlisted Long links inside the 10 most recent public Space Shorts."""
+    if not featured_long_id:
+        return 0
+    unlisted_ids = {
+        str(x.get("video_id"))
+        for x in history
+        if x.get("privacyStatus") == "unlisted" and x.get("video_id")
+    }
+    unlisted_ids.update({"y54OcLPVHzQ", "1pQCW7LFvEI"})
+
+    recent_shorts = [
+        x for x in history
+        if x.get("niche") == "space"
+        and x.get("mode") == "short"
+        and x.get("privacyStatus", "public") != "unlisted"
+        and x.get("video_id")
+    ][-10:]
+
+    healed = 0
+    for item in reversed(recent_shorts):
+        if healed >= 4:
+            break
+        vid = str(item["video_id"])
+        try:
+            vr = youtube.videos().list(part="snippet", id=vid).execute()
+            v_items = vr.get("items") or []
+            if not v_items:
+                continue
+            snippet = v_items[0]["snippet"]
+            desc = str(snippet.get("description") or "")
+            has_dead = any(uid in desc for uid in unlisted_ids)
+            has_any_link = "https://youtu.be/" in desc
+            if has_any_link and not has_dead:
+                continue
+            new_desc = desc
+            for uid in unlisted_ids:
+                if uid in new_desc:
+                    new_desc = new_desc.replace(uid, featured_long_id)
+            if not has_any_link:
+                footer = (
+                    f"\n\nWatch the Full Space Documentary ({featured_long_title}): "
+                    f"https://youtu.be/{featured_long_id}"
+                )
+                new_desc = (new_desc.rstrip() + footer)[:4850]
+            if dry_run:
+                print(f"[FUNNEL][DRY_RUN] Short açıklaması iyileştirilecek: {vid} -> {featured_long_id}")
+                healed += 1
+                continue
+            snippet["description"] = new_desc
+            snippet["categoryId"] = str(snippet.get("categoryId") or "28")
+            snippet["defaultLanguage"] = snippet.get("defaultLanguage") or "en"
+            snippet["defaultAudioLanguage"] = snippet.get("defaultAudioLanguage") or "en"
+            youtube.videos().update(part="snippet", body={"id": vid, "snippet": snippet}).execute()
+            healed += 1
+            print(f"[FUNNEL] Short açıklama bağlantısı güncellendi: {vid} -> {featured_long_id}")
+        except Exception as err:
+            print(f"[FUNNEL] Uyarı ({vid}): {err}")
+    return healed
+
+
 def run_optimization_cycle(dry_run: bool = False) -> dict[str, Any]:
-    """Full V10 autonomous optimization cycle: telemetry -> playlists/localization backfill -> 72h rescue -> strategy -> community polls."""
+    """Full V12 autonomous growth cycle: telemetry -> branding/watermark/trailer -> comments -> funnel healing -> playlists/localization -> 18h rescue -> strategy -> polls."""
     history = _load_video_history()
+    existing = load_channel_strategy()
     telemetry = fetch_channel_telemetry(history)
     print(
         f"[OPTIMIZE] API Seviyesi: {telemetry['api_level']} | "
@@ -1102,13 +1381,46 @@ def run_optimization_cycle(dry_run: bool = False) -> dict[str, Any]:
         f"90g İzlenme Saati: {telemetry['analytics_summary'].get('watch_hours_90d', 0.0)}"
     )
 
+    branding_status: dict[str, Any] = {}
+    comments_replied = 0
+    funnels_healed = 0
+    public_longs = [
+        x for x in history
+        if x.get("niche") == "space"
+        and x.get("mode") == "long"
+        and x.get("privacyStatus", "public") != "unlisted"
+        and x.get("video_id")
+    ]
+    featured_long_id = str(public_longs[-1]["video_id"]) if public_longs else ""
+    featured_long_title = str(public_longs[-1].get("title", "Deep Space Documentary")) if public_longs else ""
+
+    try:
+        creds = get_oauth_credentials()
+        youtube = build("youtube", "v3", credentials=creds)
+        branding_status = ensure_channel_branding_and_storefront(
+            youtube, history, existing, dry_run=dry_run
+        )
+        ch_id = str(branding_status.get("channel_id") or "")
+        if ch_id:
+            comments_replied = reply_to_viewer_comments(
+                youtube, ch_id, history, existing, dry_run=dry_run
+            )
+        funnels_healed = sync_shorts_funnel_links(
+            youtube, history, featured_long_id, featured_long_title, dry_run=dry_run
+        )
+    except Exception as v12_err:
+        print(f"[OPTIMIZE][V12] Otonom büyüme ajanları uyarısı (non-fatal): {v12_err}")
+
     playlists, pl_added, localized = backfill_playlists_and_localizations(history, dry_run=dry_run)
     pending_rescues, completed_rescues = rescue_underperforming_videos(
         telemetry, history, dry_run=dry_run
     )
     strategy = synthesize_strategy(telemetry, history, pending_rescues, completed_rescues)
-    existing = load_channel_strategy()
     strategy["playlists"] = playlists or dict(existing.get("playlists") or {})
+    if existing.get("watermark_installed"):
+        strategy["watermark_installed"] = True
+    if existing.get("replied_comment_ids"):
+        strategy["replied_comment_ids"] = list(existing["replied_comment_ids"])[-200:]
     polls = generate_community_polls(strategy, history, dry_run=dry_run)
 
     if dry_run:
@@ -1120,6 +1432,10 @@ def run_optimization_cycle(dry_run: bool = False) -> dict[str, Any]:
     return {
         "api_level": strategy["api_level"],
         "space_videos": len(telemetry["space_items"]),
+        "watermark_installed": bool(strategy.get("watermark_installed", False)),
+        "trailer_set": branding_status.get("trailer_set", ""),
+        "comments_replied": comments_replied,
+        "funnels_healed": funnels_healed,
         "playlists": len(strategy["playlists"]),
         "playlists_backfilled": pl_added,
         "localized_backfilled": localized,

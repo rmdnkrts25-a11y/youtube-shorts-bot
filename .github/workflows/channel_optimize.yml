@@ -1,10 +1,10 @@
-name: Cosmic Paradox V11.2 — Autonomous Channel Optimizer (2x/Week)
+name: Cosmic Paradox V12 — Daily Autonomous Growth & Rescue Agent
 
 on:
   schedule:
-    # Dedicated Optimization Cycle (Mon & Thu 08:13 UTC / 11:13 TR)
-    # Isolated from daily_shorts.yml so analytics/rescue/community polls run reliably!
-    - cron: '13 8 * * 1,4'
+    # Daily Autonomous Growth Agent (Every day 08:13 UTC / 11:13 TR)
+    # Runs telemetry, 18h CTR rescue, viewer comment replies, watermark/trailer sync, funnel healing & polls!
+    - cron: '13 8 * * *'
   workflow_dispatch:
     inputs:
       dry_run:

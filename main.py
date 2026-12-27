@@ -990,7 +990,7 @@ Return STRICT JSON with this exact schema:
   "thumbnail_query": "webb nebula",
   "omni_hook_prompt": "Continuous cinematic deep-space camera push toward a glowing golden supermassive black hole bending starlight, no dialogue, no text.",
   "book_reference": "Cosmos by Carl Sagan",
-  "description_intro": "2-3 compelling sentences setting the cosmic scale and wonder.",
+  "description_intro": "FIRST SENTENCE MUST open with the exact natural-language search query & catalog names viewers type into YouTube/Google (e.g. 'What are James Webb's Little Red Dots and Black Hole Stars (CW-LRD-z10)?'), followed by 1-2 gripping sentences setting cosmic scale.",
   "engagement_question": "One thoughtful space question for the comments.",
   "tags": ["space documentary", "astrophysics", "deep space", "astronomy", "universe", "nasa", "james webb", "cosmos"],
   "acts": [
