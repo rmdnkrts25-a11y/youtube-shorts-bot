@@ -463,6 +463,159 @@ def fetch_live_youtube_trends(mode: str = "short") -> list[str]:
     return results
 
 
+# Verified Public-Domain NASA Scientific Visualization Studio (SVS) 1080p/2K CGI MP4 Catalog
+NASA_SVS_CGI_CATALOG: dict[str, list[str]] = {
+    "black_hole": [
+        "https://assets.science.nasa.gov/content/dam/science/cds/svs/a010000/a014500/a014576/14576_BH_Plunge_Rectilinear_2160x1080_30.mp4",
+        "https://assets.science.nasa.gov/content/dam/science/cds/svs/a010000/a013800/a013831/13831_BlackHoleBinary_Simulation_1080.mp4",
+        "https://assets.science.nasa.gov/content/dam/science/cds/svs/a010000/a013300/a013326/BH_Accretion_Disk_Sim_360_1080.mp4",
+    ],
+    "moon": [
+        "https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a005100/a005187/phases_2024_fancy_720p30.mp4",
+        "https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004900/a004955/phases_2022_fancy_720p30.mp4",
+    ],
+}
+_SVS_CACHE: dict[str, Path] = {}
+
+BREAKING_SPACE_RSS_FEEDS: list[tuple[str, str]] = [
+    ("ScienceDaily", "https://www.sciencedaily.com/rss/space_time.xml"),
+    ("ESAWebb", "https://esawebb.org/news/feed/"),
+    ("NASA", "https://www.nasa.gov/news-release/feed/"),
+    ("PhysOrg", "https://phys.org/rss-feed/space-news/astronomy/"),
+    ("SpaceCom", "https://www.space.com/feeds/all"),
+]
+
+
+def fetch_breaking_space_news(used_topics: list[str], limit: int = 8) -> list[dict[str, str]]:
+    """Polls live astronomy/space RSS feeds for real-world breaking discoveries (non-fatal, zero cost)."""
+    import xml.etree.ElementTree as ET
+
+    used_tokens_list: list[set[str]] = []
+    stop_w = {
+        "the", "and", "for", "with", "from", "that", "this", "what", "into",
+        "new", "nasa", "space", "star", "stars", "moon", "earth", "black", "hole",
+        "james", "webb", "found", "just", "over", "more", "than", "could", "like",
+        "revealed", "discovery", "scientists", "astronomers", "about", "after",
+    }
+    for t in used_topics[-60:]:
+        toks = {w for w in re.findall(r"[a-z0-9]{4,}", str(t).lower()) if w not in stop_w}
+        if toks:
+            used_tokens_list.append(toks)
+
+    items_out: list[dict[str, str]] = []
+    seen_titles: set[str] = set()
+    for src_name, url in BREAKING_SPACE_RSS_FEEDS:
+        if len(items_out) >= limit:
+            break
+        try:
+            resp = requests.get(
+                url,
+                headers={"User-Agent": "Mozilla/5.0 CosmicParadoxBot/11.0"},
+                timeout=6,
+            )
+            if not resp.ok:
+                continue
+            root = ET.fromstring(resp.content)
+            for it in root.findall(".//item")[:5]:
+                title = " ".join(re.sub(r"<[^>]+>", " ", (it.findtext("title") or "")).split())
+                desc = " ".join(re.sub(r"<[^>]+>", " ", (it.findtext("description") or "")).split())
+                if not title or len(title) < 20:
+                    continue
+                tl = title.lower()
+                if tl in seen_titles:
+                    continue
+                # Skip routine PR/podcast/photo-contest items
+                if any(bad in tl for bad in ("apod:", "astrophotos", "podcast", "how to watch", "where to buy", "deals", "spacewalk to replace", "coolest photos", "quiz")):
+                    continue
+                title_toks = {w for w in re.findall(r"[a-z0-9]{4,}", tl) if w not in stop_w}
+                if title_toks and any(len(title_toks & prev) >= 2 for prev in used_tokens_list):
+                    continue
+                seen_titles.add(tl)
+                items_out.append(
+                    {
+                        "source": src_name,
+                        "title": title[:160],
+                        "summary": desc[:260],
+                        "pub_date": (it.findtext("pubDate") or "")[:16].strip(),
+                    }
+                )
+                if len(items_out) >= limit:
+                    break
+        except Exception:
+            continue
+    return items_out
+
+
+def format_breaking_news_block(used_topics: list[str], limit: int = 6) -> str:
+    news = fetch_breaking_space_news(used_topics, limit=limit)
+    if not news:
+        return ""
+    lines = ["BREAKING REAL-WORLD SPACE DISCOVERIES RIGHT NOW (PRIORITIZE one fresh headline below for high Search & Browse urgency!):"]
+    for idx, item in enumerate(news, 1):
+        lines.append(f"  {idx}. [{item['source']} | {item['pub_date']}] {item['title']} — {item['summary']}")
+    return "\n".join(lines)
+
+
+def download_nasa_svs_cgi_video(query: str, index: int) -> Optional[Path]:
+    """Downloads & caches verified public-domain NASA SVS 1080p/2K supercomputer CGI simulations."""
+    ql = str(query or "").lower()
+    if any(k in ql for k in ("black hole", "event horizon", "gravity", "einstein", "singularity", "binary", "m87", "sagittarius", "relativ", "time dilation")):
+        cat = "black_hole"
+    elif any(k in ql for k in ("moon", "lunar", "apollo", "theia", "regolith")):
+        cat = "moon"
+    else:
+        return None
+
+    urls = NASA_SVS_CGI_CATALOG.get(cat, [])
+    if not urls:
+        return None
+    url = urls[index % len(urls)]
+    base_p = _SVS_CACHE.get(url)
+    if not (base_p and base_p.exists() and is_valid_video(base_p, min_bytes=200_000)):
+        base_p = WORK_DIR / f"svs_raw_{cat}_{index % len(urls)}.mp4"
+        try:
+            with requests.get(
+                url,
+                headers={"User-Agent": "Mozilla/5.0 CosmicParadoxBot/11.0"},
+                stream=True,
+                timeout=35,
+            ) as resp:
+                if not resp.ok:
+                    return None
+                with open(base_p, "wb") as fh:
+                    written = 0
+                    for chunk in resp.iter_content(chunk_size=256 * 1024):
+                        if chunk:
+                            fh.write(chunk)
+                            written += len(chunk)
+                            if written > 65 * 1024 * 1024:
+                                return None
+            if not is_valid_video(base_p, min_bytes=200_000):
+                return None
+            _SVS_CACHE[url] = base_p
+            print(f"[SVS CGI] NASA süperbilgisayar simülasyonu önbelleğe alındı: {base_p.name} ({base_p.stat().st_size / (1024*1024):.1f} MB)")
+        except Exception as err:
+            print(f"[SVS CGI] İndirme uyarısı ({cat}): {str(err)[:140]}")
+            return None
+
+    # Trim a distinct 14-second sub-window so scenes reuse the cached CGI without visual repetition
+    dur = get_media_duration(base_p)
+    out_p = WORK_DIR / f"svs_clip_{cat}_{index}.mp4"
+    if dur > 18.0:
+        max_ss = max(0.0, dur - 14.5)
+        ss = (index * 9.7) % max_ss
+        try:
+            run_ffmpeg(
+                ["ffmpeg", "-y", "-ss", f"{ss:.2f}", "-i", str(base_p), "-t", "14", "-c", "copy", "-an", str(out_p)],
+                f"trim_svs_{index}",
+            )
+            if is_valid_video(out_p, min_bytes=80_000):
+                return out_p
+        except Exception:
+            pass
+    return base_p
+
+
 def build_book_reference_line(book_reference: str) -> str:
     clean_book = book_reference.strip() or "Cosmos by Carl Sagan"
     if AMAZON_PARTNER_TAG:
@@ -614,6 +767,7 @@ def generate_short_content(
     recent_ban = ", ".join(used_topics[-60:]) if used_topics else "None yet"
     title_style = random.choice(SHORT_TITLE_STYLES)
     strategy_block = format_strategy_prompt_block(load_channel_strategy(), mode="short")
+    breaking_block = format_breaking_news_block(used_topics, limit=5)
     live_trends = fetch_live_youtube_trends("short")
     trends_block = (
         f"\nLIVE YOUTUBE SEARCH DEMAND RIGHT NOW (ride these active viewer searches when relevant): {', '.join(live_trends)}"
@@ -625,25 +779,26 @@ def generate_short_content(
         companion_hint = (
             f"\nOPTIONAL COMPANION SYNERGY: The channel's latest full space documentary explores "
             f"'{companion_long['topic']}' (titled '{companion_long.get('title', '')}'). "
-            f"You may pick a crisp, mind-blowing cosmic fact or scale shock that complements that theme without repeating any used topic."
+            f"You may pick a crisp breaking angle or mind-blowing cosmic fact that complements that theme without repeating any used topic."
         )
 
     prompt = f"""
 You are an elite viral YouTube Shorts scriptwriter for the English deep-space channel "COSMIC PARADOX"
-(astronomy, black holes, James Webb discoveries, extreme exoplanets, cosmic scale shocks, survival physics for adults 25-54).
+(breaking NASA & James Webb discoveries, black holes, extreme exoplanets, cosmic scale shocks, survival physics for adults 25-54).
 {companion_hint}
+{breaking_block}
 {strategy_block}{trends_block}
 
 STRICT RULES FOR VIRAL RETENTION & BREAKING 100K+ VIEWS:
-1. Length: STRICTLY 82 to 102 words total (targets the ultra-high-completion 27-35 second Shorts sweet spot engineered for >100% re-watch retention).
-2. Mandatory 4-Beat Retention Curve + STANDALONE Hook + Interactive Engagement Trigger:
-   - Beat 1 (0-2.5s / First Sentence): Word #1 MUST start a COMPLETE, crystal-clear, scroll-stopping shock or quiz-style hook sentence (e.g. "99% of people get this space question wrong." or "Earth would vanish in one second next to this star."). NEVER start with a broken mid-sentence fragment like "is that..." or "because...".
-   - Beat 2 (2.5-13s): Interactive guess/challenge or vivid second-person astrophysics escalation with real numbers ("Lock in your guess right now.").
-   - Beat 3 (13-18s): Mid-Short PATTERN-INTERRUPT twist/answer reveal (e.g. "Wrong." or "But that isn't even the terrifying part...").
-   - Beat 4 (18-30s): Jaw-dropping climax + ONE natural 1-line comment/like trigger bridging smoothly back into the complete opening sentence on replay (e.g. "Comment if you got it right, because...").
-3. Scientific Accuracy: Use real astronomy facts, distances, speeds, temperatures, or real cataloged objects (TON 618, Stephenson 2-18, HD 189733b, Europa, Boötes Void, Voyager 1, neutron stars, JWST, Sagittarius A*, Pluto).
+1. Length: STRICTLY 78 to 96 words total (targets the crisp 25-32 second Shorts sweet spot engineered for >110% completion & replay retention).
+2. Mandatory 4-Beat Retention Curve + STANDALONE Hook + Serialized Subscribe/Full-Doc CTA:
+   - Beat 1 (0-2.5s / First Sentence): Word #1 MUST start a COMPLETE, crystal-clear, scroll-stopping breaking-news or shock hook sentence (e.g. "NASA just opened Moon rocks sealed since nineteen seventy-two." or "99% of people get this space question wrong."). NEVER start with a broken mid-sentence fragment.
+   - Beat 2 (2.5-12s): Rapid concrete facts/numbers from the breaking discovery or real astrophysics escalation.
+   - Beat 3 (12-18s): Mid-Short PATTERN-INTERRUPT twist (e.g. "Here is the terrifying part..." or "That wasn't even the strangest signal.").
+   - Beat 4 (18-30s): Jaw-dropping climax + ONE natural serialized Subscribe & full-doc CTA (e.g. "Subscribe for tomorrow's space update, and tap the full documentary linked right below.").
+3. Scientific Accuracy: Stick strictly to verified facts from the breaking news above or real cataloged objects (TON 618, Stephenson 2-18, HD 189733b, Europa, Boötes Void, Voyager 1, neutron stars, JWST, Sagittarius A*, Pluto, Apollo 17).
 4. Visuals (NASA Public-Domain Library uses strict keyword matching — keep queries SHORT, 1-2 concrete words!):
-   - "hook_banner": 2 to 4 UPPERCASE punchy words with a number or shock (e.g. "99% GET THIS WRONG", "5,400 MPH GLASS RAIN", "66 BILLION SUNS")
+   - "hook_banner": 2 to 4 UPPERCASE punchy words with a number or shock (e.g. "SEALED 54 YEARS", "JUST DISCOVERED", "NOT A GALAXY?", "66 BILLION SUNS")
    - "scenes": EXACTLY 8 ordered storyboard beats from opening hook to loop climax, each with:
      - "image_prompt": cinematic vertical 9:16 astrophotography prompt (NO text/labels). CRITICAL: scenes[0] MUST be BRIGHT, luminous, vivid high-contrast cosmic imagery (NO dark empty silhouettes on Frame 0).
      - "nasa_query": SHORT 1-2 word NASA query (e.g. "black hole", "nebula", "saturn")
@@ -711,6 +866,7 @@ def generate_long_content(
     used_topics: list[str],
     mode: str = "long",
     history: Optional[list[dict[str, Any]]] = None,
+    custom_spec: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     is_sleep = mode == "sleep"
     recent_ban = ", ".join(used_topics[-60:]) if used_topics else "None yet"
@@ -722,6 +878,7 @@ def generate_long_content(
     ]
     recent_titles_str = " | ".join(recent_titles) if recent_titles else "None yet"
     archetype = random.choice(SPACE_ARCHETYPES)
+    cs = dict(custom_spec or {})
 
     if is_sleep:
         num_acts = 12
@@ -737,20 +894,30 @@ def generate_long_content(
             "ZERO sudden shocks, ZERO loud hype. Smooth gentle transitions between ideas."
         )
     else:
-        num_acts = 5
+        num_acts = 4
         scenes_per_act = 4
-        words_range = "340 and 410"
+        words_range = "330 and 390"
         min_act_words = 250
-        target_minutes = "12-15"
+        target_minutes = "8.5-10"
         title_style = random.choice(LONG_TITLE_STYLES)
         tone_block = (
-            "PRESTIGE ANIMATED DOCUMENTARY TONE: Awe-inspiring, investigative, intellectually rigorous space storytelling "
-            "(comparable to LEMMiNO, Fern, Kurzgesagt, and Astrum) driven by Net Information Gain — concrete numbers, "
-            "real anomalies not in top-3 generic summaries, and bespoke animated diagrams/physics simulations."
+            "V11 BREAKING SCIENCE EXPLAINER TONE: Urgent, gripping, intellectually rigorous investigative storytelling "
+            "(comparable to Anton Petrov, Astrum, and Fern) built around real NASA / James Webb breaking discoveries, "
+            "sharp Net Information Gain, tight pacing (8.5-10 min for maximum AVD + mid-roll ads), and bespoke 24fps simulations."
         )
 
     total_scenes = num_acts * scenes_per_act
     strategy_block = format_strategy_prompt_block(load_channel_strategy(), mode=mode)
+    breaking_block = "" if (is_sleep or cs.get("forced_topic")) else format_breaking_news_block(used_topics, limit=6)
+    forced_block = ""
+    if cs.get("forced_topic"):
+        forced_block = (
+            f"\nMANDATORY FLAGSHIP EPISODE BRIEF (DO NOT IGNORE):\n"
+            f"- Topic: {cs.get('forced_topic')}\n"
+            f"- Title: {cs.get('forced_title', '')}\n"
+            f"- Thumbnail text: {cs.get('thumbnail_text', '')}\n"
+            f"- Verified scientific facts to cover accurately (do NOT invent fake data):\n{cs.get('forced_facts', '')}\n"
+        )
     live_trends = fetch_live_youtube_trends(mode)
     trends_block = (
         f"\nLIVE YOUTUBE SEARCH DEMAND RIGHT NOW (ride these active viewer searches when relevant): {', '.join(live_trends)}"
@@ -785,9 +952,11 @@ def generate_long_content(
     blueprint_prompt = f"""
 You are the executive science documentary producer for "COSMIC PARADOX", a prestige English astronomy & deep-space channel for curious adults aged 25-54.
 
-FORMAT: {"SPACE DOCUMENTARY FOR SLEEP" if is_sleep else "HIGH-CTR ANIMATED SPACE DOCUMENTARY"}
+FORMAT: {"SPACE DOCUMENTARY FOR SLEEP" if is_sleep else "HIGH-CTR BREAKING SPACE EXPLAINER (8.5-10 MIN)"}
 EPISODE ARCHETYPE: {archetype['name']} — {archetype['direction']}
 {tone_block}
+{forced_block}
+{breaking_block}
 {strategy_block}{trends_block}
 
 Previously covered topics (DO NOT repeat): [{recent_ban}]
@@ -834,7 +1003,16 @@ Return STRICT JSON with this exact schema:
     if not acts or len(acts) < (8 if is_sleep else 3):
         raise ValueError(f"Gemini space blueprint missing sufficient acts: {len(acts)}")
 
-    # Cleanly bound title to <=70 chars so YouTube / mobile never cuts words mid-parenthesis
+    # Cleanly bound title to <=70 chars; preserve forced flagship title/topic/thumb when specified
+    if cs.get("forced_topic"):
+        blueprint["topic"] = str(cs["forced_topic"]).strip()
+    if cs.get("forced_title"):
+        blueprint["title"] = str(cs["forced_title"]).strip()[:70]
+    if cs.get("thumbnail_text"):
+        blueprint["thumbnail_text"] = str(cs["thumbnail_text"]).strip()
+    if cs.get("thumbnail_bg_file"):
+        blueprint["thumbnail_bg_file"] = str(cs["thumbnail_bg_file"]).strip()
+
     raw_bt = " ".join(str(blueprint.get("title", "")).split())
     if len(raw_bt) > 72:
         trimmed = raw_bt[:70].rsplit(" ", 1)[0].rstrip(" —-–:|,(")
@@ -877,23 +1055,24 @@ Return STRICT JSON with this exact schema:
         else:
             if idx == 0:
                 pacing_rule = (
-                    "CRITICAL ACT 1 RULE (BEAT THE 0:51 DROP-OFF WALL): The FIRST 25 SECONDS MUST be a razor-sharp "
-                    "3-sentence micro-teaser previewing the exact shocking paradox, real number, and visual simulation "
-                    "proof coming in the next 12 minutes—ZERO slow scenic preamble, ZERO textbook definitions. "
-                    "Around 0:40-0:50 (~100-125 words in), plant an explicit open-loop curiosity bridge "
-                    "('Wait until you see what happens when...') that carries viewers straight past the 1-minute mark "
-                    "into the final synthesis."
+                    "CRITICAL ACT 1 RULE (BREAKING COLD OPEN — BEAT 0:51 DROP-OFF): Deliver the exact breaking "
+                    "discovery headline and why scientists are shocked in the VERY FIRST 2 sentences (ZERO slow "
+                    "scenic preamble, ZERO textbook definitions). Preview the exact visual proof coming in the next "
+                    "9 minutes. Around 0:40-0:50 (~100-125 words in), plant an explicit open-loop curiosity bridge "
+                    "('Wait until you see what the chemical readings actually revealed...') carrying viewers straight "
+                    "past the 1-minute mark."
                 )
             elif idx < total_acts - 1:
                 pacing_rule = (
                     "PATTERN-INTERRUPT RE-HOOK RULE: Open with a surprising observation, paradox, or "
-                    "real measurement that deepens the mystery. Blend rigorous astrophysics with poetic clarity."
+                    "real measurement that deepens the mystery. Blend rigorous astrophysics with crystal-clear pacing."
                 )
             else:
                 pacing_rule = (
-                    "FINAL ACT RULE: Bring the cosmic mystery to a breathtaking synthesis, connect it back "
-                    "to human existence, and end with one hauntingly memorable closing image plus a quiet "
-                    "invitation to explore the linked space documentary below."
+                    "FINAL ACT RULE: Bring the discovery to a breathtaking synthesis, connect it back to Earth's "
+                    "origin and humanity, and end with ONE sharp serialized Subscribe reason "
+                    "('We track every follow-up NASA and James Webb paper each week — subscribe so you don't miss Part 2.') "
+                    "plus a quiet nudge to click the next documentary on screen."
                 )
 
         fact_instruction = (
@@ -2737,6 +2916,9 @@ def resolve_scene_media(
             return ai_art
 
     if prefer_motion:
+        svs_vid = download_nasa_svs_cgi_video(nasa_query, scene_idx)
+        if svs_vid:
+            return svs_vid
         nasa_vid = download_nasa_space_video(nasa_query, scene_idx, seen_ids)
         if nasa_vid:
             return nasa_vid
@@ -4244,10 +4426,13 @@ def run_sim_short_pipeline(
 
 
 def run_long_pipeline(
-    used_topics: list[str], history: list[dict[str, Any]], mode: str = "long"
+    used_topics: list[str],
+    history: list[dict[str, Any]],
+    mode: str = "long",
+    custom_spec: Optional[dict[str, Any]] = None,
 ) -> str:
     is_sleep = mode == "sleep"
-    content = generate_long_content(used_topics, mode=mode, history=history)
+    content = generate_long_content(used_topics, mode=mode, history=history, custom_spec=custom_spec)
     k_voice = random.choice(KOKORO_SLEEP_VOICES if is_sleep else KOKORO_VOICES)
     e_voice = EDGE_SLEEP_VOICE if is_sleep else random.choice(EDGE_VOICE_POOL)
     g_voice = random.choice(GEMINI_TTS_SLEEP_VOICES if is_sleep else GEMINI_TTS_VOICES)
@@ -4489,11 +4674,18 @@ def run_long_pipeline(
         final_narrated_path.unlink(missing_ok=True)
         total_duration += sleep_tail_sec
 
+    bg_override_path: Optional[Path] = None
+    if content.get("thumbnail_bg_file"):
+        cand_bg = Path(str(content["thumbnail_bg_file"]))
+        if cand_bg.exists() and is_valid_image(cand_bg):
+            bg_override_path = cand_bg
+
     thumb_jpg = create_high_ctr_thumbnail(
         content.get("thumbnail_query", "carina nebula"),
-        content.get("thumbnail_text", "DEEP SLEEP" if is_sleep else "COSMIC ABYSS"),
+        content.get("thumbnail_text", "DEEP SLEEP" if is_sleep else "SEALED 54 YRS"),
         WORK_DIR / "thumbnail.jpg",
         is_sleep=is_sleep,
+        bg_override=bg_override_path,
     )
 
     if DRY_RUN:
@@ -4533,7 +4725,7 @@ def run_long_pipeline(
                 "title": title,
                 "topic": content.get("topic", title),
                 "mode": mode,
-                "engine_version": "v10.5_animated_doc" if not is_sleep else "v9_sleep",
+                "engine_version": "v11_breaking_doc" if not is_sleep else "v9_sleep",
                 "niche": "space",
                 "voice": used_long_voice,
                 "archetype": content.get("archetype", ""),
@@ -4622,13 +4814,28 @@ def main() -> None:
                 raise FileNotFoundError("flagship_short.json not found for MODE=flagship.")
             custom_spec = json.loads(spec_path.read_text(encoding="utf-8"))
             new_topic = run_short_pipeline(used_topics, history, custom_spec=custom_spec)
+        elif MODE == "flagship_long":
+            spec_path = Path("flagship_long.json")
+            if not spec_path.exists():
+                raise FileNotFoundError("flagship_long.json not found for MODE=flagship_long.")
+            custom_spec = json.loads(spec_path.read_text(encoding="utf-8"))
+            new_topic = run_long_pipeline(used_topics, history, mode="long", custom_spec=custom_spec)
         elif MODE == "legacy_short":
             new_topic = run_short_pipeline(used_topics, history)
+        elif MODE == "sim_short":
+            new_topic = run_sim_short_pipeline(used_topics, history, forced_sim_type=forced_sim)
         elif MODE in {"long", "sleep"}:
             new_topic = run_long_pipeline(used_topics, history, mode=MODE)
         else:
-            # Default V10 Shorts engine: 100% live 30fps procedural physics & astrophysics simulation
-            new_topic = run_sim_short_pipeline(used_topics, history, forced_sim_type=forced_sim)
+            # V11 Hybrid Shorts Rotation: 2/3 Breaking Cinema Shorts (live RSS + NASA SVS CGI),
+            # 1/3 Top-Performing Procedural Sims (gravity_drop / time_dilation)
+            if forced_sim:
+                new_topic = run_sim_short_pipeline(used_topics, history, forced_sim_type=forced_sim)
+            elif len(history) % 3 == 0:
+                top_sim = random.choice(["gravity_drop", "time_dilation"])
+                new_topic = run_sim_short_pipeline(used_topics, history, forced_sim_type=top_sim)
+            else:
+                new_topic = run_short_pipeline(used_topics, history)
         if DRY_RUN:
             print(f"[DRY_RUN] Konu hafızaya eklenmedi: {new_topic}")
         else:

@@ -1,4 +1,4 @@
-name: Cosmic Paradox V10 — Anti-Slop 30fps Sim & Animated Docs
+name: Cosmic Paradox V11 — Breaking Space News, NASA SVS CGI & Sims
 
 on:
   schedule:
@@ -11,16 +11,18 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Çalışma modu (short=V10 30fps Sim, long=V10 Animated Doc, optimize, legacy_short, flagship, sleep, repackage, unlist)'
+        description: 'Çalışma modu (short=V11 Hybrid Breaking/Sim, long=V11 Breaking 8.5-10m, flagship_long, flagship, sim_short, optimize, legacy_short, sleep, repackage, unlist)'
         required: true
         default: 'short'
         type: choice
         options:
           - short
           - long
+          - flagship_long
+          - flagship
+          - sim_short
           - optimize
           - legacy_short
-          - flagship
           - sleep
           - repackage
           - unlist
