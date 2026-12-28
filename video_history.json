@@ -446,5 +446,20 @@
     "playlist_added": true,
     "localized": true,
     "created_at": "2026-12-27T22:46:45Z"
+  },
+  {
+    "video_id": "eekTsXNLN3k",
+    "title": "James Webb Just Found the Universe's Very First Stars",
+    "topic": "JWST GN-z11 Hebe Population III First Stars & LAP1-B Pristine Galaxy Discovery",
+    "mode": "long",
+    "engine_version": "v13_breaking_doc",
+    "niche": "space",
+    "voice": "gemini:Orus",
+    "archetype": "Hostile Exoplanets & Hidden Ocean Moons",
+    "rescue_count": 0,
+    "playlist_added": true,
+    "localized": false,
+    "book_reference": "A Brief History of Time by Stephen Hawking",
+    "created_at": "2026-12-28T14:13:33Z"
   }
 ]
