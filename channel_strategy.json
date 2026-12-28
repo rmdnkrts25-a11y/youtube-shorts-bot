@@ -1,12 +1,12 @@
 {
-  "updated_at": "2026-12-27T22:48:38Z",
+  "updated_at": "2026-12-28T14:14:11Z",
   "api_level": "level_3_full",
   "monetization_progress": {
-    "subscribers": 48,
+    "subscribers": 51,
     "target_subs": 1000,
     "watch_hours_90d": 94.3,
     "target_watch_hours": 4000,
-    "avg_view_duration_sec": 29.0,
+    "avg_view_duration_sec": 30.0,
     "avg_view_pct": 37.9,
     "us_watch_share_pct": 86.7,
     "top_countries": [
@@ -51,7 +51,7 @@
       "watch_minutes": 42.0,
       "avg_view_pct": 4.9,
       "subs_gained": 0,
-      "score": 135.87
+      "score": 135.7
     },
     {
       "video_id": "eqhd8oAETAQ",
@@ -66,7 +66,7 @@
       "watch_minutes": 30.0,
       "avg_view_pct": 24.6,
       "subs_gained": 1,
-      "score": 129.96
+      "score": 129.9
     },
     {
       "video_id": "alpFFk4A7Pg",
@@ -81,7 +81,7 @@
       "watch_minutes": 9.0,
       "avg_view_pct": 98.8,
       "subs_gained": 0,
-      "score": 106.65
+      "score": 106.59
     }
   ],
   "bottom_longs": [
@@ -93,12 +93,12 @@
       "sim_type": "",
       "voice": "gemini:Orus",
       "archetype": "Hostile Exoplanets & Hidden Ocean Moons",
-      "views": 0,
+      "views": 3,
       "likes": 1,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 0.0
+      "score": 1.2
     },
     {
       "video_id": "ZGGpkIVryPY",
@@ -108,12 +108,12 @@
       "sim_type": "",
       "voice": "gemini:Orus",
       "archetype": "James Webb & Cosmic Anomalies Investigation",
-      "views": 4,
+      "views": 5,
       "likes": 0,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 2.64
+      "score": 1.44
     },
     {
       "video_id": "0tulipxKgF8",
@@ -128,7 +128,7 @@
       "watch_minutes": 14.0,
       "avg_view_pct": 7.6,
       "subs_gained": 0,
-      "score": 54.53
+      "score": 53.79
     }
   ],
   "top_shorts": [
@@ -143,9 +143,9 @@
       "views": 1020,
       "likes": 12,
       "watch_minutes": 416.0,
-      "avg_view_pct": 189.8,
+      "avg_view_pct": 190.3,
       "subs_gained": 2,
-      "score": 1569.86
+      "score": 1563.08
     },
     {
       "video_id": "0aswKWX-aUA",
@@ -160,7 +160,7 @@
       "watch_minutes": 350.0,
       "avg_view_pct": 194.1,
       "subs_gained": 1,
-      "score": 1343.5
+      "score": 1338.9
     },
     {
       "video_id": "T0JoPcxEkds",
@@ -175,25 +175,40 @@
       "watch_minutes": 302.0,
       "avg_view_pct": 106.2,
       "subs_gained": 3,
-      "score": 1208.14
+      "score": 1193.73
     },
     {
-      "video_id": "8RusU2FwBZA",
-      "title": "99% of People Get This Space Question Wrong",
-      "topic": "Stephenson 2-18 Solar System Scale Quiz",
+      "video_id": "M_C5gx5KWmw",
+      "title": "3 Terrifying Space Facts You Wish Were Fake",
+      "topic": "HD 189733b Glass Rain Weather",
+      "mode": "short",
+      "sim_type": "",
+      "voice": "gemini:Alnilam",
+      "archetype": "",
+      "views": 956,
+      "likes": 10,
+      "watch_minutes": 306.0,
+      "avg_view_pct": 93.4,
+      "subs_gained": 2,
+      "score": 1140.33
+    }
+  ],
+  "bottom_shorts": [
+    {
+      "video_id": "2niYgSNSTeU",
+      "title": "James Webb Found a Star Powered by a Black Hole",
+      "topic": "JWST CW-LRD-z10 Black Hole Star Companion Short",
       "mode": "short",
       "sim_type": "",
       "voice": "gemini:Charon",
       "archetype": "",
-      "views": 1207,
-      "likes": 17,
-      "watch_minutes": 293.0,
-      "avg_view_pct": 96.6,
-      "subs_gained": 1,
-      "score": 1154.78
-    }
-  ],
-  "bottom_shorts": [
+      "views": 36,
+      "likes": 2,
+      "watch_minutes": 0.0,
+      "avg_view_pct": 0.0,
+      "subs_gained": 0,
+      "score": 14.53
+    },
     {
       "video_id": "RNYwrVTlsA0",
       "title": "NASA Opened Moon Rocks Sealed Since 1972",
@@ -202,12 +217,12 @@
       "sim_type": "",
       "voice": "gemini:Charon",
       "archetype": "",
-      "views": 88,
+      "views": 103,
       "likes": 2,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 58.73
+      "score": 29.75
     },
     {
       "video_id": "BnoJvI9gads",
@@ -217,51 +232,34 @@
       "sim_type": "survival_gauge",
       "voice": "gemini:Orus",
       "archetype": "",
-      "views": 302,
+      "views": 315,
       "likes": 2,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 79.39
-    },
-    {
-      "video_id": "qdA-KLDVkBE",
-      "title": "JWST Just Found Galaxies That Break Physics",
-      "topic": "JWST Impossible Early Galaxies",
-      "mode": "short",
-      "sim_type": "",
-      "voice": "am_michael",
-      "archetype": "",
-      "views": 58,
-      "likes": 0,
-      "watch_minutes": 8.0,
-      "avg_view_pct": 61.9,
-      "subs_gained": 0,
-      "score": 80.46
+      "score": 62.03
     }
   ],
   "double_down_topics": [
-    "Black Hole Interior Physics & Relativistic Time Dilation (sim_type: time_dilation)",
-    "Extreme Cosmic Scale & Density Paradoxes (Neutron Stars, Quasars vs Solar System)",
-    "Subsurface Ocean Moons & Extreme Habitability (Europa, Enceladus, Ice Giants)",
-    "Deep-Time Interstellar Trajectories & Heliopause Boundary Anomalies"
+    "Relativistic Black Hole Interiors",
+    "Deep-Time Interstellar Scale (Voyager-style)",
+    "Neutron Star & Quasar Density Physics",
+    "Extreme Habitability of Subsurface Ocean Moons"
   ],
   "avoid_patterns": [
-    "Passive black-screen sleep loops and unedited static audio dumps",
-    "Historical lunar geology rehashes with low procedural simulation potential (e.g., Apollo Moon Rocks)",
-    "Generic JWST 'breaks physics' clickbait lacking immediate high-retention visual hooks"
+    "Passive black-screen sleep loops and static slideshows",
+    "Historical lunar mission news without simulation data",
+    "Low-retention JWST news updates without physics deep-dives"
   ],
   "preferred_short_hooks": [
-    "What Happens Every Second Inside [Cosmic Object]?",
-    "99% of People Get This [Cosmic Physics / Scale] Question Wrong",
-    "This Star Is Denser Than Reality: [Simulation Type]"
+    "What Happens Every Second Inside [Cosmic Anomaly]",
+    "This [Object] Is Denser Than Reality"
   ],
   "preferred_long_hooks": [
-    "The Secret Oceans Hiding Inside Frozen Worlds",
     "Voyager 1: What NASA Detected Past the Edge of Space",
-    "Inside the Event Horizon: What Happens at the Singular Reality?"
+    "The Secret Oceans Hiding Inside These Frozen Worlds"
   ],
-  "preferred_voice": "gemini:Charon",
+  "preferred_voice": "gemini:Alnilam",
   "sequel_candidate": {
     "video_id": "GzYULUmPB-M",
     "title": "40 Minutes of Space Facts to Fall Asleep To — Boötes Void",
@@ -275,9 +273,9 @@
     "watch_minutes": 42.0,
     "avg_view_pct": 4.9,
     "subs_gained": 0,
-    "score": 135.87
+    "score": 135.7
   },
-  "weekly_diagnosis": "High-velocity Shorts featuring extreme relativistic physics and cosmic scale comparisons are delivering over 100% retention and driving subscriber acquisition. The core priority for next week is translating these viral Short themes into high-craft 12-15 minute animated documentaries to aggressively build qualified long-form watch hours.",
+  "weekly_diagnosis": "Extreme physics simulations (Black Holes/Neutron Stars) are generating 190%+ retention on Shorts, while news-based long-form is failing to gain traction. The priority is to convert high-retention Short topics into 12-minute procedural documentaries to bridge the watch-hour gap.",
   "pending_rescues": [],
   "completed_rescues": [
     {

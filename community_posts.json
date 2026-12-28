@@ -1,39 +1,39 @@
 {
-  "updated_at": "2026-12-27T22:53:12Z",
+  "updated_at": "2026-12-28T14:14:31Z",
   "featured_long_video": "https://youtu.be/XmZllOvCB-Q",
   "polls": [
     {
       "type": "quiz",
-      "question": "If you hovered just above a Black Hole's event horizon for 1 hour, how much time would pass back on Earth?",
+      "question": "How much would a single teaspoon of a neutron star weigh if brought to Earth?",
       "options": [
-        "Exactly 1 hour",
-        "Roughly 7 years",
-        "Thousands of years",
-        "The entire future of the universe"
+        "The weight of a cruise ship",
+        "The weight of Mount Everest",
+        "The weight of the Great Pyramid",
+        "The weight of the Amazon Rainforest"
       ],
-      "answer_comment": "Due to extreme time dilation, you would witness the end of time itself before seeing the 'Black Hole Star' that James Webb found breaking physics: https://youtu.be/XmZllOvCB-Q"
-    },
-    {
-      "type": "quiz",
-      "question": "Which of these cosmic objects is so dense that a single teaspoon of its material weighs 1 billion tons?",
-      "options": [
-        "A White Dwarf",
-        "A Neutron Star",
-        "A Quasar's accretion disk",
-        "The Sun's core"
-      ],
-      "answer_comment": "Neutron stars are the densest measurable objects, yet they are nothing compared to the impossible 'Black Hole Star' recently spotted by Webb: https://youtu.be/XmZllOvCB-Q"
+      "answer_comment": "A teaspoon of neutron star material weighs about 1 billion tons (Mount Everest), yet even this density is eclipsed by the 'Black Hole Star' featured in our documentary: https://youtu.be/XmZllOvCB-Q"
     },
     {
       "type": "poll",
-      "question": "If we discover complex life in a subsurface ocean moon, which world do you think is the most likely candidate?",
+      "question": "If you fell into a supermassive black hole, what would you see looking back at the universe?",
       "options": [
-        "Europa (Jupiter)",
-        "Enceladus (Saturn)",
-        "Ganymede (Jupiter)",
-        "Titan (Saturn)"
+        "Total darkness",
+        "The entire future history of time",
+        "The back of your own head",
+        "A frozen snapshot of the past"
       ],
-      "answer_comment": "While these moons hide liquid oceans, James Webb is looking even further at a 'Black Hole Star' that might redefine what we call habitable: https://youtu.be/XmZllOvCB-Q"
+      "answer_comment": "Relativistic time dilation means you'd see the entire future of the universe play out in seconds, a phenomenon we explore in our 'Black Hole Star' deep dive: https://youtu.be/XmZllOvCB-Q"
+    },
+    {
+      "type": "quiz",
+      "question": "How long will it take the Voyager 1 probe to reach the nearest star system at its current speed?",
+      "options": [
+        "Approximately 800 years",
+        "Approximately 12,500 years",
+        "Approximately 75,000 years",
+        "Approximately 1.2 million years"
+      ],
+      "answer_comment": "It would take 75,000 years to reach Proxima Centauri, highlighting the terrifying deep-time scales of the 'Black Hole Star' Webb just discovered: https://youtu.be/XmZllOvCB-Q"
     }
   ]
 }
