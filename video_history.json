@@ -465,5 +465,17 @@
     "localized": true,
     "book_reference": "A Brief History of Time by Stephen Hawking",
     "created_at": "2026-12-28T14:13:33Z"
+  },
+  {
+    "video_id": "KjewjPykprg",
+    "title": "1 Second After Touching Dark Matter Waves",
+    "topic": "Wave-like Dark Matter Discovery",
+    "mode": "short",
+    "niche": "space",
+    "voice": "gemini:Sadaltager",
+    "rescue_count": 0,
+    "playlist_added": true,
+    "localized": true,
+    "created_at": "2026-12-28T22:59:09Z"
   }
 ]
