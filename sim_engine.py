@@ -32,6 +32,7 @@ VALID_SIM_TYPES = (
     "orbital_nbody",
     "survival_gauge",
     "telemetry_diagram",
+    "spectrum_scanner",
 )
 
 # High-contrast modern telemetry palette
@@ -283,6 +284,7 @@ def _make_planet_sprite(style: str, diameter: int) -> Image.Image:
         "sun": ((255, 156, 28), (255, 236, 140), (255, 182, 52), True),
         "hypergiant": ((255, 86, 26), (255, 196, 72), (255, 108, 34), True),
         "neutron": ((110, 232, 255), (242, 252, 255), (0, 229, 255), True),
+        "pop3_star": ((95, 195, 255), (235, 248, 255), (60, 180, 255), True),
         "black_hole": ((4, 5, 10), (8, 10, 16), (255, 172, 46), True),
         "exoplanet": ((132, 74, 224), (224, 106, 188), (186, 98, 255), False),
     }
@@ -1447,6 +1449,236 @@ def _render_telemetry_diagram(
 
 
 # ==============================================================================
+# ENGINE 7 — JWST SPECTROSCOPIC CHEMICAL & REDSHIFT SCANNER
+# ==============================================================================
+
+def _draw_jwst_hex_mirror(dr: ImageDraw.ImageDraw, cx: float, cy: float, r_tile: float) -> None:
+    """Draws a crisp 7-tile golden hexagonal JWST primary mirror cluster."""
+    offsets = [(0.0, 0.0)]
+    for k in range(6):
+        ang = math.radians(k * 60 + 30)
+        offsets.append((math.cos(ang) * r_tile * 1.82, math.sin(ang) * r_tile * 1.82))
+    for ox, oy in offsets:
+        pts = [
+            (cx + ox + math.cos(math.radians(a * 60)) * (r_tile * 0.90),
+             cy + oy + math.sin(math.radians(a * 60)) * (r_tile * 0.90))
+            for a in range(6)
+        ]
+        fill_c = (242, 184, 34, 240) if (ox, oy) != (0.0, 0.0) else (12, 18, 32, 245)
+        out_c = (255, 234, 150, 255) if (ox, oy) != (0.0, 0.0) else (250, 204, 21, 220)
+        dr.polygon(pts, fill=fill_c, outline=out_c)
+
+
+def _render_spectrum_scanner(
+    spec: dict[str, Any],
+    duration: float,
+    output_mp4: Path,
+    width: int,
+    height: int,
+    fps: int,
+    preview_dir: Optional[Path] = None,
+) -> tuple[Path, list[dict[str, Any]]]:
+    """Renders an animated JWST NIRSpec 0.6-5.3 um emission/absorption scanner locking onto chemical peaks."""
+    is_vert = height > width
+    title = str(spec.get("title") or "JWST NIRSPEC CHEMICAL SCAN").upper()
+    subtitle = str(spec.get("subtitle") or "SPOT THE MISSING ELEMENT").upper()
+    target_name = str(spec.get("target_name") or "GN-Z11 HEBE (z = 10.6)").upper()
+    target_style = str(spec.get("target_style") or "pop3_star").lower()
+    peaks = list(spec.get("peaks") or [])
+    if len(peaks) < 3:
+        peaks = [
+            {"label": "HYDROGEN (H-ALPHA)", "pos": 0.22, "strength": 0.92, "status": "EXTREME PEAK", "color": "#00E5FF"},
+            {"label": "HELIUM-II (1640 A)", "pos": 0.46, "strength": 0.84, "status": "PRISTINE GAS", "color": "#FFB800"},
+            {"label": "OXYGEN [O III]", "pos": 0.70, "strength": 0.03, "status": "0.00% DETECTED", "color": "#FF3D6B"},
+            {"label": "HEAVY METALS", "pos": 0.88, "strength": 0.02, "status": "ZERO METALS", "color": "#FF3D6B"},
+        ]
+    peaks = peaks[:4]
+    parsed_peaks: list[dict[str, Any]] = []
+    for idx_p, pk in enumerate(peaks):
+        pos = max(0.08, min(0.92, _parse_float(pk.get("pos"), 0.18 + idx_p * 0.22)))
+        strength = max(0.01, min(1.0, _parse_float(pk.get("strength"), 0.5)))
+        col = _hex_to_rgb(str(pk.get("color") or ("#FF3D6B" if strength < 0.12 else "#00E5FF")), CYAN)
+        parsed_peaks.append(
+            {
+                "label": str(pk.get("label") or f"BAND {idx_p+1}").upper(),
+                "pos": pos,
+                "strength": strength,
+                "status": str(pk.get("status") or ("0.00%" if strength < 0.12 else "DETECTED")).upper(),
+                "color": col,
+            }
+        )
+    parsed_peaks.sort(key=lambda d: d["pos"])
+
+    scan_dur = max(0.8, duration * 0.82)
+    sound_events = [
+        {
+            "time": scan_dur * pk["pos"],
+            "type": "boom" if pk["strength"] < 0.12 else "tick",
+            "intensity": 0.85,
+        }
+        for pk in parsed_peaks
+    ]
+
+    backdrop = _build_cosmic_backdrop(width, height, accent_a=(12, 54, 128), accent_b=(68, 22, 108), seed=7307)
+    hud_bottom = _draw_hud_header(backdrop, title, subtitle, width, height, accent=CYAN)
+
+    # Paste target sprite on left of target bar
+    sprite_d = 108 if is_vert else 100
+    target_sp = _make_planet_sprite(target_style, sprite_d)
+    pad_x = 52 if is_vert else 100
+    bar_y0 = hud_bottom + (26 if is_vert else 22)
+    bar_h = 148 if is_vert else 132
+    bar_y1 = bar_y0 + bar_h
+    target_cx = pad_x + (92 if is_vert else 100)
+    target_cy = (bar_y0 + bar_y1) * 0.5
+    mirror_cx = width - pad_x - (86 if is_vert else 102)
+    mirror_cy = target_cy
+
+    # Precompute smooth spectral curve points across graph width
+    gx0 = pad_x + 28
+    gx1 = width - pad_x - 28
+    gy0 = bar_y1 + (46 if is_vert else 40)
+    graph_h = (390 if is_vert else 330)
+    gy1 = gy0 + graph_h
+    base_y = gy1 - 56
+    usable_peak_h = graph_h - 102
+    n_pts = 220
+    xs_norm = np.linspace(0.0, 1.0, n_pts)
+    ys_amp = 0.045 + 0.020 * np.sin(xs_norm * 47.0) + 0.012 * np.cos(xs_norm * 89.0 + 1.1)
+    for pk in parsed_peaks:
+        width_sig = 0.026 if pk["strength"] >= 0.12 else 0.032
+        ys_amp += pk["strength"] * 0.90 * np.exp(-0.5 * ((xs_norm - pk["pos"]) / width_sig) ** 2)
+    ys_amp = np.clip(ys_amp, 0.01, 1.0)
+    curve_pts = [
+        (float(gx0 + xn * (gx1 - gx0)), float(base_y - ya * usable_peak_h))
+        for xn, ya in zip(xs_norm, ys_amp)
+    ]
+
+    # Readout cards box beneath graph (stays safely <= y=1260 on vertical, <= 940 on landscape)
+    cards_y0 = gy1 + (28 if is_vert else 24)
+    cards_bottom_limit = 1260 if is_vert else 960
+    card_avail_h = max(160, cards_bottom_limit - cards_y0)
+    f_t = _load_font(28 if is_vert else 26, bold=True)
+    f_axis = _load_font(19 if is_vert else 18, bold=False)
+    f_clbl = _load_font(24 if is_vert else 23, bold=True)
+    f_cval = _load_font(24 if is_vert else 22, bold=True)
+    f_tag = _load_font(20 if is_vert else 18, bold=True)
+
+    total_frames = max(15, int(round(duration * fps)))
+
+    def _gen():
+        for fi in range(total_frames):
+            vt = fi / float(fps)
+            scan_p = min(1.0, vt / scan_dur)
+            pulse = 0.5 + 0.5 * math.sin(vt * 7.5)
+            frame = backdrop.copy()
+            ov = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+            dr = ImageDraw.Draw(ov)
+
+            # Target & JWST mirror telemetry header bar
+            dr.rounded_rectangle([pad_x, bar_y0, width - pad_x, bar_y1], radius=20, fill=GLASS_BG, outline=GLASS_BORDER, width=2)
+            # Pulsing scan beam connecting JWST golden mirror to target
+            beam_alpha = int(85 + 95 * pulse)
+            dr.line([(mirror_cx - 42, mirror_cy), (target_cx + 46, target_cy)], fill=(250, 204, 21, beam_alpha // 2), width=16)
+            dr.line([(mirror_cx - 42, mirror_cy), (target_cx + 46, target_cy)], fill=(0, 229, 255, beam_alpha), width=4)
+            _draw_jwst_hex_mirror(dr, mirror_cx, mirror_cy, 19 if is_vert else 18)
+
+            mid_tx = (target_cx + mirror_cx) * 0.5
+            tf, tclean = _fit_text(dr, target_name, int(mirror_cx - target_cx - 170), max_size=28 if is_vert else 27, min_size=18)
+            _draw_centered_text(dr, mid_tx, bar_y0 + (26 if is_vert else 20), tclean, tf, WHITE)
+            _draw_centered_text(
+                dr, mid_tx, bar_y0 + (76 if is_vert else 66),
+                f"SCAN {int(round(scan_p * 100)):3d}%  •  NIRSPEC",
+                f_tag, AMBER if scan_p < 1.0 else EMERALD,
+            )
+
+            # Main frosted-glass spectrum oscilloscope frame
+            dr.rounded_rectangle([pad_x, gy0 - 16, width - pad_x, gy1], radius=20, fill=GLASS_BG, outline=GLASS_BORDER, width=2)
+            for k in range(1, 5):
+                gy_line = gy0 + int((base_y - gy0) * (k / 5.0))
+                dr.line([(gx0, gy_line), (gx1, gy_line)], fill=(56, 120, 180, 38), width=1)
+            dr.line([(gx0, base_y), (gx1, base_y)], fill=(120, 180, 235, 110), width=2)
+            # Wavelength ticks (0.6 - 5.3 um)
+            for wl_i, wl_txt in enumerate(["0.6 um", "1.8 um", "3.0 um", "4.2 um", "5.3 um NIRSPEC"]):
+                wx = gx0 + (gx1 - gx0) * (wl_i / 4.0)
+                if wl_i == 4:
+                    wb = dr.textbbox((0, 0), wl_txt, font=f_axis)
+                    dr.text((gx1 - (wb[2] - wb[0]), base_y + 12), wl_txt, font=f_axis, fill=MUTED)
+                else:
+                    dr.text((wx, base_y + 12), wl_txt, font=f_axis, fill=MUTED)
+
+            # Dimmed preview trace + glowing scanned trace
+            dr.line(curve_pts, fill=(90, 130, 175, 70), width=2)
+            cutoff_idx = max(2, int(round(scan_p * (len(curve_pts) - 1))))
+            scanned_pts = curve_pts[: cutoff_idx + 1]
+            dr.line(scanned_pts, fill=(0, 229, 255, 100), width=9)
+            dr.line(scanned_pts, fill=(210, 248, 255, 255), width=3)
+
+            # Laser sweep bar
+            sweep_x = gx0 + scan_p * (gx1 - gx0)
+            if scan_p < 0.995:
+                dr.line([(sweep_x, gy0), (sweep_x, base_y)], fill=(0, 229, 255, 95), width=14)
+                dr.line([(sweep_x, gy0), (sweep_x, base_y)], fill=WHITE, width=3)
+
+            # Peak lock reticles + color highlights
+            for pk in parsed_peaks:
+                if scan_p >= pk["pos"]:
+                    p_idx = min(len(curve_pts) - 1, max(0, int(round(pk["pos"] * (len(curve_pts) - 1)))))
+                    px_pt, py_pt = curve_pts[p_idx]
+                    c = pk["color"]
+                    rr = 14 if pk["strength"] >= 0.12 else 17
+                    dr.ellipse([px_pt - rr - 6, py_pt - rr - 6, px_pt + rr + 6, py_pt + rr + 6], outline=(c[0], c[1], c[2], 125), width=2)
+                    dr.ellipse([px_pt - rr, py_pt - rr, px_pt + rr, py_pt + rr], outline=c, width=3)
+                    dr.ellipse([px_pt - 5, py_pt - 5, px_pt + 5, py_pt + 5], fill=WHITE)
+                    short_lbl = pk["label"].split()[0][:10]
+                    _draw_centered_text(dr, px_pt, max(gy0 + 4, py_pt - 40), short_lbl, f_axis, c)
+
+            # Chemical detection readout cards
+            n_pk = len(parsed_peaks)
+            if is_vert:
+                row_h = min(84, (card_avail_h - (n_pk - 1) * 12) // max(1, n_pk))
+                for i, pk in enumerate(parsed_peaks):
+                    cy0 = cards_y0 + i * (row_h + 12)
+                    cy1 = cy0 + row_h
+                    hit = scan_p >= pk["pos"]
+                    c = pk["color"]
+                    is_missing = pk["strength"] < 0.12
+                    bg_c = (c[0] // 5, c[1] // 6, c[2] // 5, 225) if (hit and is_missing) else GLASS_BG
+                    dr.rounded_rectangle([pad_x, cy0, width - pad_x, cy1], radius=16, fill=bg_c, outline=(c[0], c[1], c[2], 235 if hit else 55), width=3 if hit else 1)
+                    dr.text((pad_x + 26, cy0 + (row_h - 28) // 2), pk["label"], font=f_clbl, fill=WHITE if hit else MUTED)
+                    status_txt = pk["status"] if hit else "SCANNING..."
+                    sb = dr.textbbox((0, 0), status_txt, font=f_cval)
+                    dr.text((width - pad_x - 26 - (sb[2] - sb[0]), cy0 + (row_h - 28) // 2), status_txt, font=f_cval, fill=c if hit else MUTED)
+            else:
+                cols = 2
+                rows = (n_pk + 1) // 2
+                gap = 18
+                cw = (width - pad_x * 2 - gap) // 2
+                ch = min(92, (card_avail_h - (rows - 1) * gap) // max(1, rows))
+                for i, pk in enumerate(parsed_peaks):
+                    r_i, c_i = divmod(i, cols)
+                    cx0 = pad_x + c_i * (cw + gap)
+                    cy0 = cards_y0 + r_i * (ch + gap)
+                    hit = scan_p >= pk["pos"]
+                    c = pk["color"]
+                    is_missing = pk["strength"] < 0.12
+                    bg_c = (c[0] // 5, c[1] // 6, c[2] // 5, 225) if (hit and is_missing) else GLASS_BG
+                    dr.rounded_rectangle([cx0, cy0, cx0 + cw, cy0 + ch], radius=16, fill=bg_c, outline=(c[0], c[1], c[2], 235 if hit else 55), width=3 if hit else 1)
+                    lf, lc = _fit_text(dr, pk["label"], int(cw * 0.56), max_size=23, min_size=16)
+                    dr.text((cx0 + 24, cy0 + (ch - 26) // 2), lc, font=lf, fill=WHITE if hit else MUTED)
+                    status_txt = pk["status"] if hit else "SCANNING..."
+                    sb = dr.textbbox((0, 0), status_txt, font=f_cval)
+                    dr.text((cx0 + cw - 24 - (sb[2] - sb[0]), cy0 + (ch - 26) // 2), status_txt, font=f_cval, fill=c if hit else MUTED)
+
+            frame.alpha_composite(ov)
+            _paste_sprite(frame, target_sp, target_cx, target_cy)
+            yield frame
+
+    _pipe_frames_to_mp4(_gen(), width, height, fps, output_mp4, preview_dir=preview_dir, preview_prefix="spectrum_scanner", total_frames=total_frames)
+    return output_mp4, sound_events
+
+
+# ==============================================================================
 # PUBLIC DISPATCHER
 # ==============================================================================
 
@@ -1474,6 +1706,8 @@ def render_procedural_simulation(
         path_out, events = _render_orbital_nbody(sim_spec, duration, raw_mp4, width, height, fps, preview_dir=preview_dir)
     elif sim_type == "survival_gauge":
         path_out, events = _render_survival_gauge(sim_spec, duration, raw_mp4, width, height, fps, preview_dir=preview_dir)
+    elif sim_type == "spectrum_scanner":
+        path_out, events = _render_spectrum_scanner(sim_spec, duration, raw_mp4, width, height, fps, preview_dir=preview_dir)
     else:
         path_out, events = _render_telemetry_diagram(sim_spec, duration, raw_mp4, width, height, fps, preview_dir=preview_dir)
 

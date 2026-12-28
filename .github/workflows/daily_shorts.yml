@@ -7,13 +7,14 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Çalışma modu (short=V11 Hybrid Breaking/Sim, long=V11 Breaking 8.5-10m, flagship_long, flagship, sim_short, optimize, legacy_short, sleep, repackage, unlist)'
+        description: 'Çalışma modu (short=V13 Hybrid Breaking+Sim, long=9m Doc, anthology=20m Mega-Doc, flagship_long, flagship, sim_short, optimize, legacy_short, sleep, repackage, unlist)'
         required: true
         default: 'short'
         type: choice
         options:
           - short
           - long
+          - anthology
           - flagship_long
           - flagship
           - sim_short
@@ -35,6 +36,7 @@ on:
           - orbital_nbody
           - survival_gauge
           - telemetry_diagram
+          - spectrum_scanner
       video_ids:
         description: 'Liste dışı yapılacak video ID listesi (virgülle ayrılmış; sadece unlist modu için)'
         required: false

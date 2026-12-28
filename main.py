@@ -103,10 +103,10 @@ EDGE_VOICE_POOL = [
 EDGE_SLEEP_VOICE = "en-US-BrianNeural"
 
 SHORT_TITLE_STYLES = [
-    "Extreme Alien World (e.g. 'The Planet Where It Rains Molten Glass', 'This World Has 1,000 MPH Diamond Winds')",
-    "Scale-Shock Listicle (e.g. '3 Terrifying Space Facts You Wish Were Fake', '3 Objects Bigger Than Entire Galaxies')",
-    "Survival Physics (e.g. 'What Happens 1 Second After Falling Into Jupiter', 'How Long You Survive On Every Planet')",
-    "JWST / Black Hole Discovery (e.g. 'James Webb Found Something That Breaks Physics', 'The Black Hole Too Big To Exist')",
+    "Second-by-Second Cosmic Immersion (e.g. 'What Happens Every Second Inside a Black Hole Star', '1 Second After Falling Into a Neutron Star')",
+    "99%-Wrong Cosmic Paradox / Ego Test (e.g. '99% of People Get This Black Hole Question Wrong', 'Why Light From the First Stars Breaks the Rules')",
+    "Visceral Physics Limit / Breaking Discovery (e.g. 'Einstein's Gravity Just Hit an Impossible Wall', 'This Ancient Star Has Zero Oxygen Inside It')",
+    "Extreme Scale / Survival Shock (e.g. '3 Newly Discovered Objects Too Massive To Exist', 'The Star Powered by a 10-Million-Sun Black Hole')",
 ]
 
 LONG_TITLE_STYLES = [
@@ -827,6 +827,18 @@ Return STRICT JSON with this exact schema:
   "tags": ["space", "astronomy", "universe", "black hole", "cosmos", "shorts", "nasa", "science"],
   "script": "Full 78-96 word narration script with standalone Frame-0 hook, concrete numbers, mid-Short twist, and serialized Subscribe + full-doc CTA.",
   "highlight_words": ["word1", "word2", "word3"],
+  "sim_spec": {{
+    "sim_type": "spectrum_scanner",
+    "title": "JWST NIRSPEC SCAN",
+    "subtitle": "SPOT THE MISSING ELEMENT",
+    "target_name": "GN-Z11 HEBE",
+    "target_style": "pop3_star",
+    "peaks": [
+      {{"label": "HYDROGEN", "pos": 0.24, "strength": 0.90, "status": "EXTREME PEAK", "color": "#00E5FF"}},
+      {{"label": "HELIUM-II", "pos": 0.50, "strength": 0.80, "status": "PRISTINE GAS", "color": "#FFB800"}},
+      {{"label": "OXYGEN", "pos": 0.78, "strength": 0.03, "status": "0.00% DETECTED", "color": "#FF3D6B"}}
+    ]
+  }},
   "scenes": [
     {{
       "image_prompt": "Vertical 9:16 deep space visualization of a glowing golden accretion disk around a black hole",
@@ -886,6 +898,7 @@ def generate_long_content(
     archetype = random.choice(SPACE_ARCHETYPES)
     cs = dict(custom_spec or {})
 
+    is_anthology = mode == "anthology"
     if is_sleep:
         num_acts = 12
         scenes_per_act = 3
@@ -898,6 +911,18 @@ def generate_long_content(
             "SLEEP DOCUMENTARY TONE: Unhurried, deeply soothing, poetic, wonder-filled cosmic narration "
             "designed to help listeners unwind and fall asleep in a dark bedroom. ZERO alarming cliffhangers, "
             "ZERO sudden shocks, ZERO loud hype. Smooth gentle transitions between ideas."
+        )
+    elif is_anthology:
+        num_acts = 7
+        scenes_per_act = 4
+        words_range = "340 and 400"
+        min_act_words = 260
+        target_minutes = "18-22"
+        title_style = random.choice(LONG_TITLE_STYLES)
+        tone_block = (
+            "V13 MEGA-ANTHOLOGY DOCUMENTARY TONE (18-22 MIN): Deep, authoritative, cinematic science storytelling "
+            "(comparable to Astrum, Cool Worlds, and Anton Petrov) designed for massive watch-hours per click, "
+            "featuring 7 distinct chapters with escalating mysteries, real peer-reviewed discoveries, and 7 custom 24fps simulations."
         )
     else:
         num_acts = 4
@@ -938,7 +963,7 @@ def generate_long_content(
             "6. Bespoke Animated Simulation / Diagram Spec per Act ('sim_spec' — REQUIRED on every act so the documentary "
             "features custom-coded 24fps motion graphics instead of generic slides!):\n"
             "   Choose a DIFFERENT 'sim_type' across acts from: "
-            "'gravity_drop', 'time_dilation', 'scale_zoom', 'orbital_nbody', 'survival_gauge', 'telemetry_diagram'.\n"
+            "'gravity_drop', 'time_dilation', 'scale_zoom', 'orbital_nbody', 'survival_gauge', 'telemetry_diagram', 'spectrum_scanner'.\n"
             "   Match the exact schema for the chosen sim_type using REAL scientific numbers from that act:\n"
             "   - gravity_drop: {\"sim_type\":\"gravity_drop\",\"title\":\"...\",\"subtitle\":\"...\",\"drop_height_m\":100,\"worlds\":[{\"name\":\"MOON\",\"g\":1.62,\"style\":\"moon\",\"accent\":\"#B8C7E0\"}, ... (4 worlds)]}\n"
             "   - time_dilation: {\"sim_type\":\"time_dilation\",\"title\":\"...\",\"subtitle\":\"...\",\"object_name\":\"...\",\"left_label\":\"YOUR WATCH\",\"right_label\":\"EARTH CLOCK\",\"milestones\":[{\"earth_years\":1,\"label\":\"1 YEAR\",\"event\":\"...\"}, ... (4 milestones)]}\n"
@@ -946,6 +971,7 @@ def generate_long_content(
             "   - orbital_nbody: {\"sim_type\":\"orbital_nbody\",\"title\":\"...\",\"subtitle\":\"...\",\"scenario\":\"tidal_disruption\"|\"binary_merger\"|\"rogue_flyby\",\"primary_label\":\"...\",\"secondary_label\":\"...\"}\n"
             "   - survival_gauge: {\"sim_type\":\"survival_gauge\",\"title\":\"...\",\"subtitle\":\"...\",\"planet_style\":\"molten\"|\"glass\"|\"diamond\"|\"jupiter\"|\"neutron\"|\"europa\",\"survival_text\":\"0.002 SECONDS\",\"hazards\":[{\"label\":\"TEMP\",\"value\":\"4,350 F\",\"pct\":98,\"color\":\"#FF3D6B\"}, ... (3 hazards)]}\n"
             "   - telemetry_diagram: {\"sim_type\":\"telemetry_diagram\",\"title\":\"...\",\"subtitle\":\"...\",\"chart_type\":\"bar_race\"|\"depth_layers\",\"items\":[{\"label\":\"...\",\"value_num\":5400,\"value_str\":\"5,400 MPH\",\"color\":\"#00E5FF\",\"note\":\"...\"}, ... (4 items)]}\n"
+            "   - spectrum_scanner: {\"sim_type\":\"spectrum_scanner\",\"title\":\"JWST NIRSPEC SCAN\",\"subtitle\":\"SPOT THE MISSING ELEMENT\",\"target_name\":\"GN-Z11 HEBE\",\"target_style\":\"pop3_star\",\"peaks\":[{\"label\":\"HYDROGEN\",\"pos\":0.22,\"strength\":0.92,\"status\":\"EXTREME PEAK\",\"color\":\"#00E5FF\"},{\"label\":\"OXYGEN\",\"pos\":0.70,\"strength\":0.03,\"status\":\"0.00% DETECTED\",\"color\":\"#FF3D6B\"}, ... (3-4 peaks)]}\n"
             "   Also include 'omni_hook_prompt' at top-level: a 1-sentence photorealistic 16:9 cinema cold-open video prompt (no text/dialogue) depicting the documentary's central cosmic anomaly.\n"
         )
         sim_json_example = (
@@ -2923,6 +2949,20 @@ def create_fallback_cosmic_image(index: int, width: int, height: int) -> Path:
     return out_path
 
 
+def _topic_matched_fallbacks(query: str) -> list[str]:
+    """Returns topic-coherent NASA fallback search terms so black-hole videos never show Saturn/Mars."""
+    ql = str(query or "").lower()
+    if any(k in ql for k in ("black hole", "gravity", "einstein", "quasar", "event horizon", "lrd", "red dot", "singularity")):
+        return ["black hole", "quasar", "active galaxy", "gravitational lens", "cygnus x-1", "galaxy core"]
+    if any(k in ql for k in ("webb", "jwst", "first star", "pop", "population", "galaxy", "early universe", "big bang", "nebula", "hebe", "lap1")):
+        return ["webb deep field", "carina nebula", "tarantula nebula", "pillars creation", "stephan quintet", "hubble ultra deep"]
+    if any(k in ql for k in ("star", "supernova", "neutron", "pulsar", "magnetar")):
+        return ["supernova", "crab nebula", "cassiopeia a", "pulsar", "star cluster", "eta carinae"]
+    if any(k in ql for k in ("voyager", "heliopause", "solar", "sun")):
+        return ["solar flare", "heliosphere", "coronal mass", "milky way", "interstellar", "sun"]
+    return ["exoplanet", "carina nebula", "europa", "spiral galaxy", "supernova", "deep field"]
+
+
 def resolve_scene_media(
     nasa_query: str,
     broll_query: str,
@@ -2967,9 +3007,10 @@ def resolve_scene_media(
     if nasa_img:
         return nasa_img
 
-    # Rotate clean NASA fallback keywords before falling back to stock or procedural nebula
+    # Topic-clustered NASA fallback keywords (prevents Saturn/Mars appearing in black hole or JWST videos)
+    topic_fbs = _topic_matched_fallbacks(nasa_query)
     for fb_i in range(2):
-        fb_q = NASA_FALLBACK_QUERIES[(scene_idx + fb_i) % len(NASA_FALLBACK_QUERIES)]
+        fb_q = topic_fbs[(scene_idx + fb_i) % len(topic_fbs)]
         fb_img = download_nasa_space_image(fb_q, 2000 + scene_idx * 10 + fb_i, seen_ids)
         if fb_img:
             return fb_img
@@ -4001,6 +4042,8 @@ def run_short_pipeline(
     stage_badges: list[dict[str, Any]] = []
     segments: list[Path] = []
     cut_offsets: list[float] = []
+    short_sound_events: list[dict[str, Any]] = []
+    use_lower_captions = False
 
     if local_scenes:
         # Bespoke flagship mode: lock every cinema frame & HUD stage badge to exact spoken phrase
@@ -4052,53 +4095,83 @@ def run_short_pipeline(
     else:
         nasa_qs = list(content.get("nasa_queries") or content.get("art_queries") or [])
         broll_qs = list(content.get("broll_queries", []))
-        num_scenes = 16 if ordered_scenes else 22
-        scene_dur = total_duration / float(num_scenes)
         seen_ids: set[str] = set()
+        mid_sim_spec = content.get("sim_spec") if isinstance(content.get("sim_spec"), dict) else None
+        embed_mid_sim = bool(mid_sim_spec and total_duration >= 18.0)
 
-        for idx in range(num_scenes):
-            s_start = idx * scene_dur
-            if idx > 0 and idx % 2 == 1:
-                cut_offsets.append(s_start)
-
+        def _render_cinema_cut(cut_idx: int, seg_dur: float, start_t: float, is_frame0: bool = False) -> None:
+            if cut_idx > 0 and cut_idx % 2 == 1:
+                cut_offsets.append(start_t)
             if ordered_scenes:
-                ord_item = ordered_scenes[min(len(ordered_scenes) - 1, (idx * len(ordered_scenes)) // num_scenes)]
-                nq = str(ord_item.get("nasa_query") or (nasa_qs[idx % len(nasa_qs)] if nasa_qs else NASA_FALLBACK_QUERIES[idx % len(NASA_FALLBACK_QUERIES)]))
+                ord_item = ordered_scenes[min(len(ordered_scenes) - 1, cut_idx % len(ordered_scenes))]
+                nq = str(ord_item.get("nasa_query") or (nasa_qs[cut_idx % len(nasa_qs)] if nasa_qs else _topic_matched_fallbacks(content.get("topic", ""))[0]))
                 ai_p = str(ord_item.get("image_prompt", ""))
                 badge_txt = str(ord_item.get("stat_badge", "")).strip()
-                if badge_txt and idx > 0 and (idx * len(ordered_scenes)) // num_scenes != ((idx - 1) * len(ordered_scenes)) // num_scenes:
-                    stage_badges.append({"text": badge_txt, "start": s_start, "end": min(total_duration, s_start + 2.0)})
+                if badge_txt and cut_idx > 0 and (not embed_mid_sim or start_t >= 14.5):
+                    stage_badges.append({"text": badge_txt, "start": start_t, "end": min(total_duration, start_t + 1.9)})
                 preserve = True
             else:
-                nq = nasa_qs[idx % len(nasa_qs)] if nasa_qs else NASA_FALLBACK_QUERIES[idx % len(NASA_FALLBACK_QUERIES)]
+                nq = nasa_qs[cut_idx % len(nasa_qs)] if nasa_qs else _topic_matched_fallbacks(content.get("topic", ""))[cut_idx % 6]
                 ai_p = ""
                 preserve = False
-
-            bq = broll_qs[idx % len(broll_qs)] if broll_qs else FALLBACK_BROLL_QUERIES[idx % len(FALLBACK_BROLL_QUERIES)]
-            # Hero scenes (first ~4 beats = scroll-stop window) get Nano Banana priority; rest use NASA 4K + motion
+            bq = broll_qs[cut_idx % len(broll_qs)] if broll_qs else FALLBACK_BROLL_QUERIES[cut_idx % len(FALLBACK_BROLL_QUERIES)]
             raw = resolve_scene_media(
-                nq, bq, idx, vertical=True, seen_ids=seen_ids,
-                prefer_motion=(idx >= 4 and idx % 4 == 2),
-                allow_ai=(idx < 4),
+                nq, bq, cut_idx, vertical=True, seen_ids=seen_ids,
+                prefer_motion=(is_frame0 or cut_idx % 3 == 2),
+                allow_ai=(cut_idx < 3),
                 ai_prompt=ai_p,
                 preserve_rank=preserve,
-                prefer_bright_frame0=(idx == 0),
+                prefer_bright_frame0=is_frame0,
             )
-            cam_mode = (
-                "hook_zoom_in" if idx == 0 else ("zoom_out" if idx % 3 == 1 else ("zoom_in" if idx % 3 == 2 else "pan"))
-            )
-            seg = WORK_DIR / f"seg_{idx}.mp4"
-            seg_dur = scene_dur + (0.14 if idx == num_scenes - 1 else 0.0)
+            cam_mode = "hook_zoom_in" if is_frame0 else ("zoom_out" if cut_idx % 2 == 1 else "zoom_in")
+            seg = WORK_DIR / f"seg_{cut_idx}.mp4"
             render_scene_segment(
                 raw, seg_dur, seg, 1080, 1920,
-                contrast=(1.18 if idx == 0 else 1.13),
-                saturation=(1.24 if idx == 0 else 1.16),
-                scene_index=idx, fps=30, fade_duration=0.0,
-                brightness=(0.06 if idx == 0 else 0.01),
-                preset="veryfast", crf=21,
+                contrast=(1.18 if is_frame0 else 1.13),
+                saturation=(1.24 if is_frame0 else 1.16),
+                scene_index=cut_idx, fps=30, fade_duration=0.0,
+                brightness=(0.06 if is_frame0 else 0.01),
+                preset="veryfast", crf=20,
                 camera_mode=cam_mode,
             )
             segments.append(seg)
+
+        if embed_mid_sim and mid_sim_spec is not None:
+            # V13 Hybrid Breaking Short: 3 fast opening cinema cuts (0..6.6s) -> 8s LIVE 30fps Physics Sim (6.6..14.6s) -> 4 closing cuts
+            open_end = 6.6
+            sim_dur = 8.0
+            close_start = open_end + sim_dur
+            for i in range(3):
+                _render_cinema_cut(i, open_end / 3.0, i * (open_end / 3.0), is_frame0=(i == 0))
+            sim_seg = WORK_DIR / "seg_mid_sim.mp4"
+            try:
+                _, evs = sim_engine.render_procedural_simulation(
+                    mid_sim_spec, duration=sim_dur, output_mp4=sim_seg,
+                    width=1080, height=1920, fps=30, fade_duration=0.0, crf=20,
+                )
+                for ev in evs:
+                    short_sound_events.append({
+                        "time": open_end + float(ev.get("time", 0.0)),
+                        "type": ev.get("type", "tick"),
+                        "intensity": float(ev.get("intensity", 0.72)),
+                    })
+                segments.append(sim_seg)
+                use_lower_captions = True
+                print(f"[SHORT][HYBRID] 8.0s 30fps {mid_sim_spec.get('sim_type')} canlı simülasyon gömüldü @ {open_end:.1f}s!")
+            except Exception as sim_err:
+                print(f"[SHORT][HYBRID] Simülasyon uyarısı (sinema kesmelerine dönülüyor): {sim_err}")
+                for j in range(2):
+                    _render_cinema_cut(10 + j, sim_dur / 2.0, open_end + j * (sim_dur / 2.0))
+            close_rem = max(2.0, (total_duration + 0.14) - close_start)
+            close_each = close_rem / 4.0
+            for k in range(4):
+                _render_cinema_cut(3 + k, close_each, close_start + k * close_each)
+        else:
+            num_scenes = 16 if ordered_scenes else 22
+            scene_dur = total_duration / float(num_scenes)
+            for idx in range(num_scenes):
+                seg_dur = scene_dur + (0.14 if idx == num_scenes - 1 else 0.0)
+                _render_cinema_cut(idx, seg_dur, idx * scene_dur, is_frame0=(idx == 0))
 
     ass_path = WORK_DIR / "captions.ass"
     srt_path = WORK_DIR / "captions.srt"
@@ -4109,6 +4182,7 @@ def run_short_pipeline(
         hook_banner=str(banner_text),
         total_duration=total_duration,
         stage_badges=stage_badges,
+        caption_position=("lower" if use_lower_captions else "center"),
     )
 
     merged_video = WORK_DIR / "merged_short.mp4"
@@ -4118,6 +4192,7 @@ def run_short_pipeline(
     compose_cosmic_ambient_wav(
         total_duration + 0.25, score_wav, fade_out_duration=0.18,
         hook_impact=True, cut_offsets=cut_offsets, sleep_mode=False,
+        sound_events=(short_sound_events or None),
     )
 
     master_wav = WORK_DIR / "master_short_48k.wav"
@@ -4184,7 +4259,7 @@ def run_short_pipeline(
     return content.get("topic", title)
 
 
-SHORT_SIM_TYPES = ("gravity_drop", "time_dilation", "scale_zoom", "orbital_nbody")
+SHORT_SIM_TYPES = ("gravity_drop", "time_dilation", "scale_zoom", "orbital_nbody", "spectrum_scanner")
 
 
 def _pick_next_sim_type(history: list[dict[str, Any]]) -> str:
@@ -4276,6 +4351,16 @@ def generate_sim_short_content(
             '{"label":"JUPITER RED SPOT","value_num":400,"value_str":"400 MPH","color":"#FFB800","note":"300-Year Storm"},'
             '{"label":"NEPTUNE JET","value_num":1300,"value_str":"1,300 MPH","color":"#A676FF","note":"Supersonic Ice"},'
             '{"label":"HD 189733B","value_num":5400,"value_str":"5,400 MPH","color":"#FF3D6B","note":"Sideways Molten Glass"}]}'
+        ),
+        "spectrum_scanner": (
+            'SIMULATION TYPE: "spectrum_scanner" — Live 30fps JWST NIRSpec spectroscopic emission/absorption scanner locking onto chemical peaks & missing elements.\n'
+            'Exact sim_spec schema:\n'
+            '{"sim_type":"spectrum_scanner","title":"JWST NIRSPEC CHEMICAL SCAN","subtitle":"SPOT THE MISSING ELEMENT",'
+            '"target_name":"GN-Z11 HEBE (z = 10.6)","target_style":"pop3_star",'
+            '"peaks":[{"label":"HYDROGEN (H-ALPHA)","pos":0.22,"strength":0.92,"status":"EXTREME PEAK","color":"#00E5FF"},'
+            '{"label":"HELIUM-II (1640 A)","pos":0.46,"strength":0.84,"status":"PRISTINE GAS","color":"#FFB800"},'
+            '{"label":"OXYGEN [O III]","pos":0.70,"strength":0.03,"status":"0.00% DETECTED","color":"#FF3D6B"},'
+            '{"label":"HEAVY METALS","pos":0.88,"strength":0.02,"status":"ZERO METALS","color":"#FF3D6B"}]}'
         ),
     }
 
@@ -4783,8 +4868,8 @@ def run_long_pipeline(
                 "video_id": video_id,
                 "title": title,
                 "topic": content.get("topic", title),
-                "mode": mode,
-                "engine_version": "v11_breaking_doc" if not is_sleep else "v9_sleep",
+                "mode": ("sleep" if is_sleep else "long"),
+                "engine_version": "v9_sleep" if is_sleep else ("v13_anthology_doc" if mode == "anthology" else "v13_breaking_doc"),
                 "niche": "space",
                 "voice": used_long_voice,
                 "archetype": content.get("archetype", ""),
@@ -4883,7 +4968,7 @@ def main() -> None:
             new_topic = run_short_pipeline(used_topics, history)
         elif MODE == "sim_short":
             new_topic = run_sim_short_pipeline(used_topics, history, forced_sim_type=forced_sim)
-        elif MODE in {"long", "sleep"}:
+        elif MODE in {"long", "anthology", "sleep"}:
             new_topic = run_long_pipeline(used_topics, history, mode=MODE)
         else:
             # V11 Hybrid Shorts Rotation: 2/3 Breaking Cinema Shorts (live RSS + NASA SVS CGI),

@@ -1,12 +1,19 @@
-name: Cosmic Paradox V11.2 — Long Documentaries (4x/Week)
+name: Cosmic Paradox V13 — Long Docs (3x/wk) & Sunday Anthology (20m)
 
 on:
   schedule:
-    # Dedicated Long Documentary Schedule (Sun, Tue, Thu, Sat 16:19 UTC / 19:19 TR)
-    # Isolated from daily_shorts.yml so GitHub Actions scheduler delays can NEVER drop a Long run!
+    # Sun (0)=20m 7-chapter Mega-Anthology | Tue/Thu/Sat (2,4,6)=9m Breaking Explainer
     - cron: '19 16 * * 0,2,4,6'
   workflow_dispatch:
     inputs:
+      mode:
+        description: 'Belgesel modu (long=9 dk, anthology=18-22 dk 7 bölüm)'
+        required: false
+        default: 'long'
+        type: choice
+        options:
+          - long
+          - anthology
       dry_run:
         description: 'Test modu (true = YouTube yükleme yapmadan doğrulama + önizleme kareleri)'
         required: false
@@ -64,6 +71,16 @@ jobs:
       - name: Bağımlılıkları Yükle
         run: pip install -r requirements.txt
 
+      - name: Belgesel Modunu Seç (Pazar=Anthology 20m, Diğer Günler=Long 9m)
+        run: |
+          if [ "${{ github.event_name }}" == "workflow_dispatch" ] && [ -n "${{ github.event.inputs.mode }}" ]; then
+            echo "MODE=${{ github.event.inputs.mode }}" >> $GITHUB_ENV
+          elif [ "$(date -u +%u)" == "7" ]; then
+            echo "MODE=anthology" >> $GITHUB_ENV
+          else
+            echo "MODE=long" >> $GITHUB_ENV
+          fi
+
       - name: Uzun Belgesel Üret ve YouTube'a Yükle
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -74,7 +91,6 @@ jobs:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-          MODE: "long"
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
           PYTHONUNBUFFERED: "1"
         run: python -u main.py
