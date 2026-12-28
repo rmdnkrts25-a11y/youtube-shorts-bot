@@ -1,39 +1,39 @@
 {
-  "updated_at": "2026-12-28T14:14:31Z",
-  "featured_long_video": "https://youtu.be/XmZllOvCB-Q",
+  "updated_at": "2026-12-28T18:59:36Z",
+  "featured_long_video": "https://youtu.be/eekTsXNLN3k",
   "polls": [
     {
       "type": "quiz",
-      "question": "How much would a single teaspoon of a neutron star weigh if brought to Earth?",
+      "question": "If you could bring just one teaspoon of a Neutron Star back to Earth, how much would it actually weigh?",
       "options": [
-        "The weight of a cruise ship",
-        "The weight of Mount Everest",
-        "The weight of the Great Pyramid",
-        "The weight of the Amazon Rainforest"
+        "100 Tons",
+        "500,000 Tons",
+        "1 Billion Tons",
+        "10 Billion Tons"
       ],
-      "answer_comment": "A teaspoon of neutron star material weighs about 1 billion tons (Mount Everest), yet even this density is eclipsed by the 'Black Hole Star' featured in our documentary: https://youtu.be/XmZllOvCB-Q"
+      "answer_comment": "That tiny spoonful weighs 1 billion tons, a density nearly as extreme as the environment surrounding the universe's first stars: https://youtu.be/eekTsXNLN3k"
     },
     {
       "type": "poll",
-      "question": "If you fell into a supermassive black hole, what would you see looking back at the universe?",
+      "question": "If you fell into a Black Hole, what is the very last thing you would see before reaching the singularity?",
       "options": [
-        "Total darkness",
-        "The entire future history of time",
+        "Total pitch blackness",
+        "A bright flash of light",
         "The back of your own head",
-        "A frozen snapshot of the past"
+        "The birth of the universe"
       ],
-      "answer_comment": "Relativistic time dilation means you'd see the entire future of the universe play out in seconds, a phenomenon we explore in our 'Black Hole Star' deep dive: https://youtu.be/XmZllOvCB-Q"
+      "answer_comment": "Light orbits so tightly that you would see your own back, a phenomenon as mind-bending as the first stars Webb just found: https://youtu.be/eekTsXNLN3k"
     },
     {
       "type": "quiz",
-      "question": "How long will it take the Voyager 1 probe to reach the nearest star system at its current speed?",
+      "question": "Which of these moons is most likely to hide a massive liquid saltwater ocean beneath its frozen crust?",
       "options": [
-        "Approximately 800 years",
-        "Approximately 12,500 years",
-        "Approximately 75,000 years",
-        "Approximately 1.2 million years"
+        "The Moon",
+        "Europa (Jupiter)",
+        "Phobos (Mars)",
+        "Io (Jupiter)"
       ],
-      "answer_comment": "It would take 75,000 years to reach Proxima Centauri, highlighting the terrifying deep-time scales of the 'Black Hole Star' Webb just discovered: https://youtu.be/XmZllOvCB-Q"
+      "answer_comment": "Europa likely holds twice as much water as Earth, showing how life-supporting chemistry evolved shortly after the first stars: https://youtu.be/eekTsXNLN3k"
     }
   ]
 }

@@ -422,18 +422,22 @@
   },
   {
     "video_id": "XmZllOvCB-Q",
-    "title": "James Webb Found a \"Black Hole Star\" That Breaks Physics",
+    "title": "Webb Just Found an Impossible 'Black Hole Star'",
     "topic": "JWST CW-LRD-z10 Little Red Dots Black Hole Star & S301 Gravity Test",
     "mode": "long",
     "engine_version": "v11_breaking_doc",
     "niche": "space",
     "voice": "gemini:Orus",
     "archetype": "Hostile Exoplanets & Hidden Ocean Moons",
-    "rescue_count": 0,
+    "rescue_count": 1,
     "playlist_added": true,
     "localized": true,
     "book_reference": "Black Holes and Time Warps by Kip Thorne",
-    "created_at": "2026-12-27T22:37:36Z"
+    "created_at": "2026-12-27T22:37:36Z",
+    "previous_titles": [
+      "James Webb Found a \"Black Hole Star\" That Breaks Physics"
+    ],
+    "last_rescued_at": "2026-12-28T18:58:38Z"
   },
   {
     "video_id": "2niYgSNSTeU",
@@ -458,7 +462,7 @@
     "archetype": "Hostile Exoplanets & Hidden Ocean Moons",
     "rescue_count": 0,
     "playlist_added": true,
-    "localized": false,
+    "localized": true,
     "book_reference": "A Brief History of Time by Stephen Hawking",
     "created_at": "2026-12-28T14:13:33Z"
   }

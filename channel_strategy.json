@@ -1,10 +1,10 @@
 {
-  "updated_at": "2026-12-28T14:14:11Z",
+  "updated_at": "2026-12-28T18:58:57Z",
   "api_level": "level_3_full",
   "monetization_progress": {
     "subscribers": 51,
     "target_subs": 1000,
-    "watch_hours_90d": 94.3,
+    "watch_hours_90d": 94.25,
     "target_watch_hours": 4000,
     "avg_view_duration_sec": 30.0,
     "avg_view_pct": 37.9,
@@ -51,7 +51,7 @@
       "watch_minutes": 42.0,
       "avg_view_pct": 4.9,
       "subs_gained": 0,
-      "score": 135.7
+      "score": 135.65
     },
     {
       "video_id": "eqhd8oAETAQ",
@@ -66,7 +66,7 @@
       "watch_minutes": 30.0,
       "avg_view_pct": 24.6,
       "subs_gained": 1,
-      "score": 129.9
+      "score": 129.88
     },
     {
       "video_id": "alpFFk4A7Pg",
@@ -81,13 +81,13 @@
       "watch_minutes": 9.0,
       "avg_view_pct": 98.8,
       "subs_gained": 0,
-      "score": 106.59
+      "score": 106.58
     }
   ],
   "bottom_longs": [
     {
       "video_id": "XmZllOvCB-Q",
-      "title": "James Webb Found a \"Black Hole Star\" That Breaks Physics",
+      "title": "Webb Just Found an Impossible 'Black Hole Star'",
       "topic": "JWST CW-LRD-z10 Little Red Dots Black Hole Star & S301 Gravity Test",
       "mode": "long",
       "sim_type": "",
@@ -98,7 +98,7 @@
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 1.2
+      "score": 0.98
     },
     {
       "video_id": "ZGGpkIVryPY",
@@ -113,22 +113,22 @@
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 1.44
+      "score": 1.27
     },
     {
-      "video_id": "0tulipxKgF8",
-      "title": "The Terrifying Scale of the M87* Supermassive Black Hole",
-      "topic": "The Scale of M87* Black Hole",
+      "video_id": "eekTsXNLN3k",
+      "title": "James Webb Just Found the Universe's Very First Stars",
+      "topic": "JWST GN-z11 Hebe Population III First Stars & LAP1-B Pristine Galaxy Discovery",
       "mode": "long",
       "sim_type": "",
-      "voice": "gemini:Sadaltager",
-      "archetype": "Black Hole & Relativistic Physics Deep Dive",
-      "views": 38,
-      "likes": 1,
-      "watch_minutes": 14.0,
-      "avg_view_pct": 7.6,
+      "voice": "gemini:Orus",
+      "archetype": "Hostile Exoplanets & Hidden Ocean Moons",
+      "views": 4,
+      "likes": 0,
+      "watch_minutes": 0.0,
+      "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 53.79
+      "score": 4.44
     }
   ],
   "top_shorts": [
@@ -145,7 +145,7 @@
       "watch_minutes": 416.0,
       "avg_view_pct": 190.3,
       "subs_gained": 2,
-      "score": 1563.08
+      "score": 1561.26
     },
     {
       "video_id": "0aswKWX-aUA",
@@ -160,7 +160,7 @@
       "watch_minutes": 350.0,
       "avg_view_pct": 194.1,
       "subs_gained": 1,
-      "score": 1338.9
+      "score": 1337.68
     },
     {
       "video_id": "T0JoPcxEkds",
@@ -175,7 +175,7 @@
       "watch_minutes": 302.0,
       "avg_view_pct": 106.2,
       "subs_gained": 3,
-      "score": 1193.73
+      "score": 1190.31
     },
     {
       "video_id": "M_C5gx5KWmw",
@@ -190,7 +190,7 @@
       "watch_minutes": 306.0,
       "avg_view_pct": 93.4,
       "subs_gained": 2,
-      "score": 1140.33
+      "score": 1139.15
     }
   ],
   "bottom_shorts": [
@@ -202,12 +202,12 @@
       "sim_type": "",
       "voice": "gemini:Charon",
       "archetype": "",
-      "views": 36,
+      "views": 45,
       "likes": 2,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 14.53
+      "score": 14.74
     },
     {
       "video_id": "RNYwrVTlsA0",
@@ -217,12 +217,12 @@
       "sim_type": "",
       "voice": "gemini:Charon",
       "archetype": "",
-      "views": 103,
+      "views": 107,
       "likes": 2,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 29.75
+      "score": 27.21
     },
     {
       "video_id": "BnoJvI9gads",
@@ -237,27 +237,30 @@
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 62.03
+      "score": 58.35
     }
   ],
   "double_down_topics": [
-    "Relativistic Black Hole Interiors",
-    "Deep-Time Interstellar Scale (Voyager-style)",
-    "Neutron Star & Quasar Density Physics",
-    "Extreme Habitability of Subsurface Ocean Moons"
+    "Extreme Density & Neutron Star Physics",
+    "Internal Black Hole Horizon Simulations",
+    "Subsurface Ocean Moon Habitability",
+    "Deep-Time Interstellar Perspectives (Voyager/Scale)"
   ],
   "avoid_patterns": [
-    "Passive black-screen sleep loops and static slideshows",
-    "Historical lunar mission news without simulation data",
-    "Low-retention JWST news updates without physics deep-dives"
+    "Passive black-screen sleep dumps or static fact-loops",
+    "Apollo-era historical archives and Moon rock analysis",
+    "Low-retention speculative 'Little Red Dot' JWST updates",
+    "Static slideshow-style narration without procedural simulation"
   ],
   "preferred_short_hooks": [
-    "What Happens Every Second Inside [Cosmic Anomaly]",
-    "This [Object] Is Denser Than Reality"
+    "What happens every second inside [Object]?",
+    "This [Entity] is officially denser than reality.",
+    "Simulation: Can you survive 10 seconds on [Extreme World]?"
   ],
   "preferred_long_hooks": [
-    "Voyager 1: What NASA Detected Past the Edge of Space",
-    "The Secret Oceans Hiding Inside These Frozen Worlds"
+    "The Secret Oceans Hiding Inside [World]",
+    "What NASA Detected Past the Edge of [Location]",
+    "Investigating the [Anomaly] at the Universe's Edge"
   ],
   "preferred_voice": "gemini:Alnilam",
   "sequel_candidate": {
@@ -273,9 +276,9 @@
     "watch_minutes": 42.0,
     "avg_view_pct": 4.9,
     "subs_gained": 0,
-    "score": 135.7
+    "score": 135.65
   },
-  "weekly_diagnosis": "Extreme physics simulations (Black Holes/Neutron Stars) are generating 190%+ retention on Shorts, while news-based long-form is failing to gain traction. The priority is to convert high-retention Short topics into 12-minute procedural documentaries to bridge the watch-hour gap.",
+  "weekly_diagnosis": "High-velocity Shorts regarding extreme physics are achieving >190% retention, but long-form content is failing to convert due to a disconnect in topical hook strength. The #1 priority is syncing long-form production with high-retention Short topics like Black Hole interiors and extreme scale simulations.",
   "pending_rescues": [],
   "completed_rescues": [
     {
@@ -287,6 +290,16 @@
       "views_at_check": 20,
       "checked_at": "2026-12-27T22:47:38Z",
       "applied_at": "2026-12-27T22:48:19Z"
+    },
+    {
+      "video_id": "XmZllOvCB-Q",
+      "old_title": "James Webb Found a \"Black Hole Star\" That Breaks Physics",
+      "suggested_title": "Webb Just Found an Impossible 'Black Hole Star'",
+      "thumbnail_text": "IMPOSSIBLE",
+      "thumbnail_query": "webb galaxy",
+      "views_at_check": 3,
+      "checked_at": "2026-12-28T18:57:55Z",
+      "applied_at": "2026-12-28T18:58:38Z"
     }
   ],
   "playlists": {
