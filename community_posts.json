@@ -1,39 +1,39 @@
 {
-  "updated_at": "2026-12-28T18:59:36Z",
+  "updated_at": "2026-12-29T16:34:08Z",
   "featured_long_video": "https://youtu.be/eekTsXNLN3k",
   "polls": [
     {
       "type": "quiz",
-      "question": "If you could bring just one teaspoon of a Neutron Star back to Earth, how much would it actually weigh?",
+      "question": "If you compressed the entire human race into a single sugar cube, how much would it weigh?",
       "options": [
-        "100 Tons",
-        "500,000 Tons",
-        "1 Billion Tons",
-        "10 Billion Tons"
+        "100 Pounds",
+        "10,000 Tons",
+        "5 Billion Tons",
+        "1 Trillion Tons"
       ],
-      "answer_comment": "That tiny spoonful weighs 1 billion tons, a density nearly as extreme as the environment surrounding the universe's first stars: https://youtu.be/eekTsXNLN3k"
-    },
-    {
-      "type": "poll",
-      "question": "If you fell into a Black Hole, what is the very last thing you would see before reaching the singularity?",
-      "options": [
-        "Total pitch blackness",
-        "A bright flash of light",
-        "The back of your own head",
-        "The birth of the universe"
-      ],
-      "answer_comment": "Light orbits so tightly that you would see your own back, a phenomenon as mind-bending as the first stars Webb just found: https://youtu.be/eekTsXNLN3k"
+      "answer_comment": "It would weigh 5 billion tons, matching the density of a neutron star—discover how the Webb telescope finds even denser primordial structures here: https://youtu.be/eekTsXNLN3k"
     },
     {
       "type": "quiz",
-      "question": "Which of these moons is most likely to hide a massive liquid saltwater ocean beneath its frozen crust?",
+      "question": "How long would it take a modern commercial jet to fly as far as Voyager 1 has traveled from Earth?",
       "options": [
-        "The Moon",
-        "Europa (Jupiter)",
-        "Phobos (Mars)",
-        "Io (Jupiter)"
+        "450 years",
+        "1,200 years",
+        "2,800 years",
+        "5,500 years"
       ],
-      "answer_comment": "Europa likely holds twice as much water as Earth, showing how life-supporting chemistry evolved shortly after the first stars: https://youtu.be/eekTsXNLN3k"
+      "answer_comment": "It would take over 2,800 years of non-stop flying; see how we’re now peering past our neighborhood to the universe's first stars: https://youtu.be/eekTsXNLN3k"
+    },
+    {
+      "type": "quiz",
+      "question": "Inside a black hole, which of these physical properties is mathematically predicted to swap places?",
+      "options": [
+        "Mass and Gravity",
+        "Space and Time",
+        "Light and Dark",
+        "Matter and Energy"
+      ],
+      "answer_comment": "Space and time swap roles as you fall toward the singularity, a cosmic mystery explored in our new documentary on the first stars: https://youtu.be/eekTsXNLN3k"
     }
   ]
 }

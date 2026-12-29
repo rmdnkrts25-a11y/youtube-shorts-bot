@@ -1,19 +1,19 @@
 {
-  "updated_at": "2026-12-28T18:58:57Z",
+  "updated_at": "2026-12-29T16:33:32Z",
   "api_level": "level_3_full",
   "monetization_progress": {
-    "subscribers": 51,
+    "subscribers": 52,
     "target_subs": 1000,
-    "watch_hours_90d": 94.25,
+    "watch_hours_90d": 95.62,
     "target_watch_hours": 4000,
-    "avg_view_duration_sec": 30.0,
-    "avg_view_pct": 37.9,
+    "avg_view_duration_sec": 29.0,
+    "avg_view_pct": 38.4,
     "us_watch_share_pct": 86.7,
     "top_countries": [
       {
         "country": "US",
         "watch_share_pct": 86.7,
-        "views": 14378
+        "views": 14559
       },
       {
         "country": "GB",
@@ -27,8 +27,8 @@
       },
       {
         "country": "IN",
-        "watch_share_pct": 2.6,
-        "views": 618
+        "watch_share_pct": 2.7,
+        "views": 640
       },
       {
         "country": "AU",
@@ -51,7 +51,7 @@
       "watch_minutes": 42.0,
       "avg_view_pct": 4.9,
       "subs_gained": 0,
-      "score": 135.65
+      "score": 135.47
     },
     {
       "video_id": "eqhd8oAETAQ",
@@ -66,11 +66,11 @@
       "watch_minutes": 30.0,
       "avg_view_pct": 24.6,
       "subs_gained": 1,
-      "score": 129.88
+      "score": 129.81
     },
     {
       "video_id": "alpFFk4A7Pg",
-      "title": "Voyager 1: What NASA Detected Past the Edge of Space",
+      "title": "Voyager 1 Just Found Something Impossible in Interstellar Space",
       "topic": "Voyager 1 Interstellar Discovery",
       "mode": "long",
       "sim_type": "",
@@ -78,10 +78,10 @@
       "archetype": "Deep-Time Cosmic Journey & Scale Perspective",
       "views": 4,
       "likes": 0,
-      "watch_minutes": 9.0,
-      "avg_view_pct": 98.8,
+      "watch_minutes": 19.0,
+      "avg_view_pct": 65.7,
       "subs_gained": 0,
-      "score": 106.58
+      "score": 110.06
     }
   ],
   "bottom_longs": [
@@ -98,22 +98,22 @@
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 0.98
+      "score": 0.6
     },
     {
       "video_id": "ZGGpkIVryPY",
-      "title": "NASA Opened Moon Rocks Sealed Since 1972 — Look What Was Inside",
+      "title": "NASA Finally Unsealed 1972 Moon Rocks—What They Found is Huge",
       "topic": "Apollo 17 1972 Sealed Moon Rocks Sulfur Discovery",
       "mode": "long",
       "sim_type": "",
       "voice": "gemini:Orus",
       "archetype": "James Webb & Cosmic Anomalies Investigation",
-      "views": 5,
+      "views": 6,
       "likes": 0,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 1.27
+      "score": 1.08
     },
     {
       "video_id": "eekTsXNLN3k",
@@ -123,12 +123,12 @@
       "sim_type": "",
       "voice": "gemini:Orus",
       "archetype": "Hostile Exoplanets & Hidden Ocean Moons",
-      "views": 4,
+      "views": 27,
       "likes": 0,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 4.44
+      "score": 7.27
     }
   ],
   "top_shorts": [
@@ -142,10 +142,10 @@
       "archetype": "",
       "views": 1020,
       "likes": 12,
-      "watch_minutes": 416.0,
-      "avg_view_pct": 190.3,
+      "watch_minutes": 418.0,
+      "avg_view_pct": 190.8,
       "subs_gained": 2,
-      "score": 1561.26
+      "score": 1560.92
     },
     {
       "video_id": "0aswKWX-aUA",
@@ -160,7 +160,7 @@
       "watch_minutes": 350.0,
       "avg_view_pct": 194.1,
       "subs_gained": 1,
-      "score": 1337.68
+      "score": 1333.05
     },
     {
       "video_id": "T0JoPcxEkds",
@@ -170,12 +170,12 @@
       "sim_type": "",
       "voice": "gemini:Orus",
       "archetype": "",
-      "views": 1064,
+      "views": 1065,
       "likes": 14,
-      "watch_minutes": 302.0,
-      "avg_view_pct": 106.2,
+      "watch_minutes": 303.0,
+      "avg_view_pct": 106.5,
       "subs_gained": 3,
-      "score": 1190.31
+      "score": 1181.85
     },
     {
       "video_id": "M_C5gx5KWmw",
@@ -185,12 +185,12 @@
       "sim_type": "",
       "voice": "gemini:Alnilam",
       "archetype": "",
-      "views": 956,
+      "views": 959,
       "likes": 10,
       "watch_minutes": 306.0,
       "avg_view_pct": 93.4,
       "subs_gained": 2,
-      "score": 1139.15
+      "score": 1134.97
     }
   ],
   "bottom_shorts": [
@@ -202,12 +202,12 @@
       "sim_type": "",
       "voice": "gemini:Charon",
       "archetype": "",
-      "views": 45,
+      "views": 58,
       "likes": 2,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 14.74
+      "score": 11.58
     },
     {
       "video_id": "RNYwrVTlsA0",
@@ -217,50 +217,50 @@
       "sim_type": "",
       "voice": "gemini:Charon",
       "archetype": "",
-      "views": 107,
-      "likes": 2,
+      "views": 121,
+      "likes": 3,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 27.21
+      "score": 21.72
     },
     {
-      "video_id": "BnoJvI9gads",
-      "title": "Surviving a World Where it Rains Rocks",
-      "topic": "K2-141b Lava World Survival Simulation",
+      "video_id": "KjewjPykprg",
+      "title": "1 Second After Touching Dark Matter Waves",
+      "topic": "Wave-like Dark Matter Discovery",
       "mode": "short",
-      "sim_type": "survival_gauge",
-      "voice": "gemini:Orus",
+      "sim_type": "",
+      "voice": "gemini:Sadaltager",
       "archetype": "",
-      "views": 315,
-      "likes": 2,
+      "views": 206,
+      "likes": 1,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 58.35
+      "score": 75.1
     }
   ],
   "double_down_topics": [
-    "Extreme Density & Neutron Star Physics",
-    "Internal Black Hole Horizon Simulations",
-    "Subsurface Ocean Moon Habitability",
-    "Deep-Time Interstellar Perspectives (Voyager/Scale)"
+    "Internal Black Hole Physics and Singularity Simulations",
+    "Neutron Star Density and Extreme Matter Physics",
+    "Voyager 1 Interstellar Scale and Deep-Space Perspective",
+    "Terrifying Quasar and Pulsar Reality Comparisons"
   ],
   "avoid_patterns": [
-    "Passive black-screen sleep dumps or static fact-loops",
-    "Apollo-era historical archives and Moon rock analysis",
-    "Low-retention speculative 'Little Red Dot' JWST updates",
-    "Static slideshow-style narration without procedural simulation"
+    "Passive black-screen sleep dumps and static slideshows",
+    "Historical space news without procedural astrophysics simulations",
+    "Technical star data dumps lacking narrative mystery hooks",
+    "Zero-retention news reports on moon rock unsealing"
   ],
   "preferred_short_hooks": [
-    "What happens every second inside [Object]?",
-    "This [Entity] is officially denser than reality.",
-    "Simulation: Can you survive 10 seconds on [Extreme World]?"
+    "POV: You are falling into a [sim_type: gravity_drop] simulation",
+    "This [Object] is officially denser than reality",
+    "What happens every second inside a [sim_type: orbital_nbody]"
   ],
   "preferred_long_hooks": [
-    "The Secret Oceans Hiding Inside [World]",
-    "What NASA Detected Past the Edge of [Location]",
-    "Investigating the [Anomaly] at the Universe's Edge"
+    "The [Object] Just Found Something Impossible",
+    "Inside the Universe's Most Hostile [Environment]",
+    "Why [Probe/Object] is Still Sending This Signal"
   ],
   "preferred_voice": "gemini:Alnilam",
   "sequel_candidate": {
@@ -276,9 +276,9 @@
     "watch_minutes": 42.0,
     "avg_view_pct": 4.9,
     "subs_gained": 0,
-    "score": 135.65
+    "score": 135.47
   },
-  "weekly_diagnosis": "High-velocity Shorts regarding extreme physics are achieving >190% retention, but long-form content is failing to convert due to a disconnect in topical hook strength. The #1 priority is syncing long-form production with high-retention Short topics like Black Hole interiors and extreme scale simulations.",
+  "weekly_diagnosis": "High-velocity procedural simulations of extreme physics are driving 190%+ retention on Shorts, but long-form content is failing to convert due to weak initial hooks. The primary focus must be applying the high-retention 'Voyager mystery' narrative structure to all 12-15 minute animated documentaries to bridge the watch-hour gap.",
   "pending_rescues": [],
   "completed_rescues": [
     {
@@ -300,6 +300,26 @@
       "views_at_check": 3,
       "checked_at": "2026-12-28T18:57:55Z",
       "applied_at": "2026-12-28T18:58:38Z"
+    },
+    {
+      "video_id": "alpFFk4A7Pg",
+      "old_title": "Voyager 1: What NASA Detected Past the Edge of Space",
+      "suggested_title": "Voyager 1 Just Found Something Impossible in Interstellar Space",
+      "thumbnail_text": "THE SIGNAL",
+      "thumbnail_query": "Voyager 1",
+      "views_at_check": 4,
+      "checked_at": "2026-12-29T16:30:31Z",
+      "applied_at": "2026-12-29T16:31:10Z"
+    },
+    {
+      "video_id": "ZGGpkIVryPY",
+      "old_title": "NASA Opened Moon Rocks Sealed Since 1972 — Look What Was Inside",
+      "suggested_title": "NASA Finally Unsealed 1972 Moon Rocks—What They Found is Huge",
+      "thumbnail_text": "UNSEALED",
+      "thumbnail_query": "moon surface",
+      "views_at_check": 6,
+      "checked_at": "2026-12-29T16:32:44Z",
+      "applied_at": "2026-12-29T16:32:50Z"
     }
   ],
   "playlists": {

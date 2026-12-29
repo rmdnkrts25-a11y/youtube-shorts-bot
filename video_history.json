@@ -288,21 +288,22 @@
   },
   {
     "video_id": "alpFFk4A7Pg",
-    "title": "Voyager 1: What NASA Detected Past the Edge of Space",
+    "title": "Voyager 1 Just Found Something Impossible in Interstellar Space",
     "topic": "Voyager 1 Interstellar Discovery",
     "mode": "long",
     "niche": "space",
     "voice": "gemini:Charon",
     "archetype": "Deep-Time Cosmic Journey & Scale Perspective",
-    "rescue_count": 1,
+    "rescue_count": 2,
     "playlist_added": true,
     "localized": true,
     "book_reference": "Pale Blue Dot by Carl Sagan",
     "created_at": "2026-12-25T01:07:53Z",
     "previous_titles": [
-      "Voyager 1: The Terrifying Discovery at the Edge of the Solar System"
+      "Voyager 1: The Terrifying Discovery at the Edge of the Solar System",
+      "Voyager 1: What NASA Detected Past the Edge of Space"
     ],
-    "last_rescued_at": "2026-12-27T22:26:53Z"
+    "last_rescued_at": "2026-12-29T16:31:10Z"
   },
   {
     "video_id": "T0JoPcxEkds",
@@ -379,22 +380,23 @@
   },
   {
     "video_id": "ZGGpkIVryPY",
-    "title": "NASA Opened Moon Rocks Sealed Since 1972 — Look What Was Inside",
+    "title": "NASA Finally Unsealed 1972 Moon Rocks—What They Found is Huge",
     "topic": "Apollo 17 1972 Sealed Moon Rocks Sulfur Discovery",
     "mode": "long",
     "engine_version": "v11_breaking_doc",
     "niche": "space",
     "voice": "gemini:Orus",
     "archetype": "James Webb & Cosmic Anomalies Investigation",
-    "rescue_count": 1,
+    "rescue_count": 2,
     "playlist_added": true,
     "localized": true,
     "book_reference": "Cosmos by Carl Sagan",
     "created_at": "2026-12-27T14:11:12Z",
     "previous_titles": [
+      "NASA Opened Moon Rocks Sealed Since 1972 — Look What Was Inside",
       "NASA Opened Moon Rocks Sealed Since 1972 — Look What Was Inside"
     ],
-    "last_rescued_at": "2026-12-27T22:26:54Z"
+    "last_rescued_at": "2026-12-29T16:32:50Z"
   },
   {
     "video_id": "RNYwrVTlsA0",
