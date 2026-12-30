@@ -224,12 +224,12 @@ def configure_render_and_compositor(spec: dict[str, Any]) -> None:
         except Exception as e:
             print(f"[BLENDER] Metal init fallback to CPU: {e}")
 
-    default_samples = (48 if is_still else 28) if use_metal else (28 if is_still else 10)
+    default_samples = (48 if is_still else 28) if use_metal else (20 if is_still else 6)
     samples = int(spec.get("samples", default_samples))
 
     scene.cycles.samples = samples
     scene.cycles.use_adaptive_sampling = True
-    scene.cycles.adaptive_threshold = 0.035 if use_metal else 0.065
+    scene.cycles.adaptive_threshold = 0.035 if use_metal else 0.08
     scene.cycles.use_denoising = True
     try:
         scene.cycles.denoiser = "OPENIMAGEDENOISE"
@@ -237,11 +237,11 @@ def configure_render_and_compositor(spec: dict[str, Any]) -> None:
     except Exception:
         pass
 
-    scene.cycles.max_bounces = 4 if use_metal else 3
-    scene.cycles.diffuse_bounces = 2
-    scene.cycles.glossy_bounces = 3 if use_metal else 2
+    scene.cycles.max_bounces = 4 if use_metal else 2
+    scene.cycles.diffuse_bounces = 2 if use_metal else 1
+    scene.cycles.glossy_bounces = 3 if use_metal else 1
     scene.cycles.transmission_bounces = 3 if use_metal else 2
-    scene.cycles.transparent_max_bounces = 10 if use_metal else 8
+    scene.cycles.transparent_max_bounces = 10 if use_metal else 6
     scene.cycles.volume_bounces = 0
     scene.cycles.sample_clamp_indirect = 5.0
     scene.cycles.sample_clamp_direct = 14.0

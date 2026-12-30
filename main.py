@@ -6,6 +6,7 @@ import inspect
 import json
 import math
 import os
+import platform
 import random
 import re
 import shutil
@@ -4965,50 +4966,73 @@ def run_long_pipeline(
                     used_custom_segment = True
                     used_ai_visual = True
 
-            # V15 AAA 3D Blender Hero Cold-Open (0:00-0:07) + Rotating 3D Establishing Clip per Act!
+            # V15 AAA 3D Blender Hero Cold-Open (0:00-0:07) + Rotating 3D Establishing Clips/Stills per Act!
             if not used_custom_segment and not is_sleep and blender_engine.is_blender_available() and (
                 (act_idx == 0 and s_i == 0) or (act_idx >= 1 and s_i == 0)
             ):
                 try:
                     bl_scene = blender_engine.VALID_BLENDER_SCENES[act_idx % len(blender_engine.VALID_BLENDER_SCENES)]
-                    bl_dur = min(7.5, max(4.5, seg_dur))
-                    bl_spec = {
-                        "scene_type": bl_scene,
-                        "badge": f"CHAPTER {act_idx + 1}",
-                        "title": chapter_title[:30].upper() if act_idx >= 1 else "",
-                        "subtitle": "",
-                    }
-                    bl_raw = WORK_DIR / f"bl_act_{act_idx}_{bl_scene}.mp4"
-                    _, bl_evs = blender_engine.render_blender_video(
-                        bl_spec,
-                        duration=bl_dur,
-                        output_mp4=bl_raw,
-                        width=1920,
-                        height=1080,
-                        fps=24,
-                        preview_dir=(PREVIEW_FRAMES_DIR if (DRY_RUN and act_idx < 2) else None),
-                        fade_duration=fade_d,
-                        crf=seg_crf,
-                    )
-                    if seg_dur > bl_dur + 0.5:
+                    is_mac_host = platform.system() == "Darwin"
+                    use_full_3d_anim = is_mac_host or (act_idx in (0, 2))
+                    if use_full_3d_anim:
+                        bl_dur = min((7.5 if is_mac_host else 5.5), max(4.5, seg_dur))
+                        bl_spec = {
+                            "scene_type": bl_scene,
+                            "badge": f"CHAPTER {act_idx + 1}",
+                            "title": chapter_title[:30].upper() if act_idx >= 1 else "",
+                            "subtitle": "",
+                        }
+                        bl_raw = WORK_DIR / f"bl_act_{act_idx}_{bl_scene}.mp4"
+                        _, bl_evs = blender_engine.render_blender_video(
+                            bl_spec,
+                            duration=bl_dur,
+                            output_mp4=bl_raw,
+                            width=1920,
+                            height=1080,
+                            fps=24,
+                            preview_dir=(PREVIEW_FRAMES_DIR if (DRY_RUN and act_idx < 2) else None),
+                            fade_duration=fade_d,
+                            crf=seg_crf,
+                        )
+                        if seg_dur > bl_dur + 0.5:
+                            render_scene_segment(
+                                bl_raw, seg_dur, seg, 1920, 1080,
+                                contrast=1.06, saturation=1.08, scene_index=clip_counter,
+                                fps=24, fade_duration=fade_d, brightness=0.0,
+                                preset=seg_preset, crf=seg_crf, camera_mode="pan",
+                            )
+                        else:
+                            shutil.copy2(bl_raw, seg)
+                        for ev in bl_evs:
+                            long_sound_events.append(
+                                {
+                                    "time": seg_global_start + float(ev.get("time", 0.0)),
+                                    "type": ev.get("type", "whoosh"),
+                                    "intensity": float(ev.get("intensity", 0.65)) * 0.8,
+                                }
+                            )
+                        used_custom_segment = True
+                        print(f"[LONG][BLENDER_3D] Act {act_idx+1} Scene {s_i+1}: 3D anim {bl_scene} render edildi ({bl_dur:.1f}s).")
+                    else:
+                        # Fast Linux CPU budget: 1 high-res 1920x1080 Cycles establishing still with smooth cinema pan/zoom
+                        bl_still_jpg = WORK_DIR / f"bl_act_{act_idx}_{bl_scene}_still.jpg"
+                        blender_engine.render_blender_thumbnail(
+                            {"scene_type": bl_scene, "still_frame": 75},
+                            bl_still_jpg,
+                            width=1920,
+                            height=1080,
+                            thumb_angle=("close_dramatic" if act_idx % 2 == 1 else "scale_contrast"),
+                            samples_override=12,
+                        )
                         render_scene_segment(
-                            bl_raw, seg_dur, seg, 1920, 1080,
+                            bl_still_jpg, seg_dur, seg, 1920, 1080,
                             contrast=1.06, saturation=1.08, scene_index=clip_counter,
                             fps=24, fade_duration=fade_d, brightness=0.0,
-                            preset=seg_preset, crf=seg_crf, camera_mode="pan",
+                            preset=seg_preset, crf=seg_crf,
+                            camera_mode=("zoom_in" if act_idx % 2 == 1 else "zoom_out"),
                         )
-                    else:
-                        shutil.copy2(bl_raw, seg)
-                    for ev in bl_evs:
-                        long_sound_events.append(
-                            {
-                                "time": seg_global_start + float(ev.get("time", 0.0)),
-                                "type": ev.get("type", "whoosh"),
-                                "intensity": float(ev.get("intensity", 0.65)) * 0.8,
-                            }
-                        )
-                    used_custom_segment = True
-                    print(f"[LONG][BLENDER_3D] Act {act_idx+1} Scene {s_i+1}: 3D {bl_scene} render edildi ({bl_dur:.1f}s).")
+                        used_custom_segment = True
+                        print(f"[LONG][BLENDER_3D] Act {act_idx+1} Scene {s_i+1}: 1080p 3D Cycles still ({bl_scene}) render edildi.")
                 except Exception as bl_err:
                     print(f"[LONG][BLENDER_3D] 3D sahne uyarısı (yedek hatta geçiliyor): {bl_err}")
 

@@ -182,12 +182,12 @@ def render_blender_video(
     if render_scale_override is not None:
         rscale = float(render_scale_override)
     else:
-        rscale = 1.0 if is_mac else 0.5
+        rscale = 1.0 if is_mac else 0.45
 
     rw = max(320, int(round(width * rscale / 2.0)) * 2)
     rh = max(240, int(round(height * rscale / 2.0)) * 2)
     frame_step = int(spec.get("frame_step", 1 if is_mac else 2))
-    samples = int(samples_override or spec.get("samples", 28 if is_mac else 10))
+    samples = int(samples_override or spec.get("samples", 28 if is_mac else 6))
     render_fps = max(12, int(fps))
 
     with tempfile.TemporaryDirectory(prefix="blender_frames_") as tmp:
