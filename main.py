@@ -3832,7 +3832,7 @@ def upload_to_youtube(
     # Non-fatal V6 SEO Autoplay Playlist + 4-Language Tier-1 Localization
     playlist_added = False
     try:
-        pl_key = "sleep" if mode in {"sleep", "deep"} else ("long" if mode == "long" else "short")
+        pl_key = "sleep" if mode in {"sleep", "deep"} else ("long" if mode in {"long", "anthology"} else "short")
         playlists = analytics_brain.ensure_seo_playlists(youtube)
         if playlists.get(pl_key):
             playlist_added = analytics_brain.add_video_to_playlist(youtube, playlists[pl_key], video_id)
