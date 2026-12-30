@@ -144,11 +144,29 @@ def _run_blender_spec(spec: dict[str, Any], timeout_sec: int = 2400) -> subproce
             "--python", str(SCRIPT_PATH),
             "--", str(spec_file),
         ]
-        res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_sec)
-        if res.returncode != 0:
-            tail = (res.stdout[-2500:] if res.stdout else "") + "\n" + (res.stderr[-2500:] if res.stderr else "")
-            raise RuntimeError(f"Blender render failed (exit {res.returncode}):\n{tail}")
-        return res
+        # Stream live frame progress lines so cloud logs show real render speed (no silent black box!)
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+        tail_lines: list[str] = []
+        saved_count = 0
+        try:
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                tail_lines.append(line.rstrip("\n"))
+                if len(tail_lines) > 120:
+                    tail_lines.pop(0)
+                if "[BLENDER]" in line or "Error" in line or "Traceback" in line:
+                    print(line.rstrip("\n"), flush=True)
+                elif line.startswith("Saved:"):
+                    saved_count += 1
+                    if saved_count == 1 or saved_count % 20 == 0:
+                        print(f"[BLENDER_PROGRESS] #{saved_count} {line.strip()}", flush=True)
+            rc = proc.wait(timeout=timeout_sec)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            raise RuntimeError(f"Blender render timed out after {timeout_sec}s (saved {saved_count} frames)")
+        if rc != 0:
+            raise RuntimeError(f"Blender render failed (exit {rc}):\n" + "\n".join(tail_lines[-50:]))
+        return subprocess.CompletedProcess(cmd, rc, "\n".join(tail_lines), "")
     finally:
         spec_file.unlink(missing_ok=True)
 
