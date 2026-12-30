@@ -435,16 +435,17 @@
     "niche": "space",
     "voice": "gemini:Orus",
     "archetype": "Hostile Exoplanets & Hidden Ocean Moons",
-    "rescue_count": 2,
+    "rescue_count": 3,
     "playlist_added": true,
     "localized": true,
     "book_reference": "Black Holes and Time Warps by Kip Thorne",
     "created_at": "2026-12-27T22:37:36Z",
     "previous_titles": [
       "James Webb Found a \"Black Hole Star\" That Breaks Physics",
-      "Webb Just Found an Impossible 'Black Hole Star'"
+      "Webb Just Found an Impossible 'Black Hole Star'",
+      "Webb Just Found a 'Little Red Dot' That Shouldn't Exist"
     ],
-    "last_rescued_at": "2026-12-30T13:08:19Z",
+    "last_rescued_at": "2026-12-30T13:26:12Z",
     "preserve_thumbnail": true
   },
   {
