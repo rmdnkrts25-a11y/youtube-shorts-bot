@@ -710,8 +710,10 @@ Return STRICT JSON:
             continue
 
         try:
+            preserve_thumb = bool(target_item.get("preserve_thumbnail"))
             thumb_path = engine.WORK_DIR / f"rescue_{vid}.jpg"
-            engine.create_high_ctr_thumbnail(thumb_query, thumb_text, thumb_path, is_sleep=is_sleep)
+            if not preserve_thumb:
+                engine.create_high_ctr_thumbnail(thumb_query, thumb_text, thumb_path, is_sleep=is_sleep)
 
             creds = get_oauth_credentials()
             youtube = build("youtube", "v3", credentials=creds)
@@ -727,10 +729,11 @@ Return STRICT JSON:
             snippet["defaultLanguage"] = "en"
             snippet["defaultAudioLanguage"] = "en"
             youtube.videos().update(part="snippet", body={"id": vid, "snippet": snippet}).execute()
-            youtube.thumbnails().set(
-                videoId=vid,
-                media_body=MediaFileUpload(str(thumb_path), mimetype="image/jpeg"),
-            ).execute()
+            if not preserve_thumb:
+                youtube.thumbnails().set(
+                    videoId=vid,
+                    media_body=MediaFileUpload(str(thumb_path), mimetype="image/jpeg"),
+                ).execute()
 
             now_str = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
             for h_item in history:
@@ -747,7 +750,7 @@ Return STRICT JSON:
                 localize_video_metadata(youtube, vid, new_title, str(snippet.get("description", "")))
             except Exception as loc_err:
                 print(f"[RESCUE] Lokalizasyon güncelleme uyarısı: {loc_err}")
-            print(f"[RESCUE] BAŞARILI! '{old_title}' -> '{new_title}' (kapak + lokalizasyon güncellendi).")
+            print(f"[RESCUE] BAŞARILI! '{old_title}' -> '{new_title}' (preserve_thumb={preserve_thumb}, lokalizasyon güncellendi).")
             completed_all.append({**pending_entry, "applied_at": now_str})
         except Exception as err:
             if _check_http_error_scope(err):
@@ -851,6 +854,8 @@ def repackage_videos_from_manifest(
                 h_item["title"] = applied_title
                 if not keep_thumbnail or applied_title != old_title:
                     h_item["rescue_count"] = int(h_item.get("rescue_count", 0)) + 1
+                if bool(entry.get("preserve_thumbnail")) or (not keep_thumbnail and bg_file.exists()):
+                    h_item["preserve_thumbnail"] = True
                 h_item["last_rescued_at"] = now_str
                 dirty = True
                 break
@@ -1131,28 +1136,45 @@ def ensure_channel_branding_and_storefront(
         branding = dict(items[0].get("brandingSettings") or {})
         ch_cfg = dict(branding.get("channel") or {})
 
-        # 1) Programmatic Subscribe Watermark (150x150 PNG)
+        # 1) Programmatic Subscribe Watermark (150x150 PNG via direct REST multipart upload)
         wm_path = Path("brand/subscribe_watermark.png")
         if wm_path.exists() and not result["watermark_installed"]:
             if dry_run:
-                print(f"[BRANDING][DRY_RUN] watermarks.set simüle edildi: {ch_id}")
+                print(f"[BRANDING][DRY_RUN] watermarks.set REST upload simüle edildi: {ch_id}")
             else:
                 try:
-                    wm_bytes = wm_path.read_bytes()
-                    media = MediaFileUpload(str(wm_path), mimetype="image/png", chunksize=max(1024, len(wm_bytes) + 1), resumable=False)
-                    youtube.watermarks().set(
-                        channelId=ch_id,
-                        body={
+                    wm_creds = get_oauth_credentials()
+                    access_token = wm_creds.token
+                    boundary = "cosmic_paradox_wm_boundary_2026"
+                    meta_json = json.dumps(
+                        {
                             "timing": {"type": "offsetFromStart", "offsetMs": 0},
                             "position": {"type": "corner", "cornerPosition": "bottomRight"},
+                        }
+                    ).encode("utf-8")
+                    wm_bytes = wm_path.read_bytes()
+                    mp_body = (
+                        f"--{boundary}\r\n"
+                        "Content-Type: application/json; charset=UTF-8\r\n\r\n"
+                    ).encode("utf-8") + meta_json + (
+                        f"\r\n--{boundary}\r\n"
+                        "Content-Type: image/png\r\n\r\n"
+                    ).encode("utf-8") + wm_bytes + f"\r\n--{boundary}--\r\n".encode("utf-8")
+                    wm_resp = requests.post(
+                        f"https://www.googleapis.com/upload/youtube/v3/watermarks/set?channelId={ch_id}&uploadType=multipart",
+                        headers={
+                            "Authorization": f"Bearer {access_token}",
+                            "Content-Type": f"multipart/related; boundary={boundary}",
                         },
-                        media_body=media,
-                    ).execute()
+                        data=mp_body,
+                        timeout=30,
+                    )
+                    wm_resp.raise_for_status()
                     result["watermark_installed"] = True
                     strategy["watermark_installed"] = True
-                    print(f"[BRANDING] Subscribe video filigranı API ile yüklendi (Tüm video): {ch_id}")
+                    print(f"[BRANDING] Subscribe video filigranı REST API ile yüklendi (HTTP {wm_resp.status_code}, Tüm video): {ch_id}")
                 except Exception as wm_err:
-                    print(f"[BRANDING] Filigran uyarısı (non-fatal): {wm_err}")
+                    print(f"[BRANDING] Filigran REST uyarısı (non-fatal): {wm_err}")
 
         # 2) Programmatic unsubscribedTrailer + channel description (never touch country!)
         changed = False

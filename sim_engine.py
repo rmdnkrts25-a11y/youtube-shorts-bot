@@ -33,6 +33,7 @@ VALID_SIM_TYPES = (
     "survival_gauge",
     "telemetry_diagram",
     "spectrum_scanner",
+    "vs_showdown",
 )
 
 # High-contrast modern telemetry palette
@@ -1679,6 +1680,203 @@ def _render_spectrum_scanner(
 
 
 # ==============================================================================
+# ENGINE 8 — HEAD-TO-HEAD COSMIC STAT BATTLE (VS SHOWDOWN)
+# ==============================================================================
+
+def _render_vs_showdown(
+    spec: dict[str, Any],
+    duration: float,
+    output_mp4: Path,
+    width: int,
+    height: int,
+    fps: int,
+    preview_dir: Optional[Path] = None,
+) -> tuple[Path, list[dict[str, Any]]]:
+    """Renders an animated head-to-head cosmic stat battle with live score counters & winner flash."""
+    is_vert = height > width
+    title = str(spec.get("title") or "SUN VS STEPHENSON 2-18").upper()
+    subtitle = str(spec.get("subtitle") or "WHO WINS ROUND 4?").upper()
+    left_name = str(spec.get("left_name") or "THE SUN").upper()
+    left_style = str(spec.get("left_style") or "sun").lower()
+    right_name = str(spec.get("right_name") or "STEPHENSON 2-18").upper()
+    right_style = str(spec.get("right_style") or "hypergiant").lower()
+    rounds = list(spec.get("rounds") or [])
+    if len(rounds) < 3:
+        rounds = [
+            {"stat": "DIAMETER", "left_val": "1.39M KM", "right_val": "3.0 BILLION KM", "winner": "right"},
+            {"stat": "SURFACE TEMP", "left_val": "5,500 C", "right_val": "3,200 C", "winner": "left"},
+            {"stat": "LUMINOSITY", "left_val": "1x SUN", "right_val": "440,000x SUN", "winner": "right"},
+            {"stat": "VOLUME", "left_val": "1.3M EARTHS", "right_val": "10 BILLION SUNS", "winner": "right"},
+        ]
+    rounds = rounds[:4]
+    norm_rounds: list[dict[str, str]] = []
+    for i_r, rd in enumerate(rounds):
+        w_raw = str(rd.get("winner") or "right").strip().lower()
+        winner = "left" if w_raw.startswith("l") else ("right" if w_raw.startswith("r") else "tie")
+        norm_rounds.append(
+            {
+                "stat": str(rd.get("stat") or f"ROUND {i_r + 1}").upper(),
+                "left_val": str(rd.get("left_val") or "—").upper(),
+                "right_val": str(rd.get("right_val") or "—").upper(),
+                "winner": winner,
+            }
+        )
+
+    n_rounds = len(norm_rounds)
+    reveal_window = max(1.0, duration * 0.78)
+    round_times = [
+        reveal_window * ((i + 0.55) / float(n_rounds))
+        for i in range(n_rounds)
+    ]
+    winner_reveal_t = duration * 0.85
+
+    final_left = sum(1 for r in norm_rounds if r["winner"] == "left")
+    final_right = sum(1 for r in norm_rounds if r["winner"] == "right")
+    overall_name = left_name if final_left > final_right else (right_name if final_right > final_left else "DRAW")
+    overall_color = CYAN if final_left > final_right else (AMBER if final_right > final_left else WHITE)
+
+    sound_events = [
+        {"time": rt, "type": "boom" if i == n_rounds - 1 else "impact", "intensity": 0.90 if i == n_rounds - 1 else 0.70}
+        for i, rt in enumerate(round_times)
+    ]
+    sound_events.append({"time": winner_reveal_t, "type": "boom", "intensity": 0.95})
+
+    backdrop = _build_cosmic_backdrop(width, height, accent_a=(18, 52, 118), accent_b=(116, 30, 56), seed=8208)
+    hud_bottom = _draw_hud_header(backdrop, title, subtitle, width, height, accent=AMBER)
+
+    pad_x = 46 if is_vert else 96
+    arena_y0 = hud_bottom + (28 if is_vert else 22)
+    arena_h = 250 if is_vert else 210
+    arena_y1 = arena_y0 + arena_h
+    center_x = width * 0.5
+    left_cx = pad_x + (width - pad_x * 2) * 0.22
+    right_cx = pad_x + (width - pad_x * 2) * 0.78
+    sprite_d = 128 if is_vert else 118
+    sprite_cy = arena_y0 + (92 if is_vert else 80)
+
+    left_sp = _make_planet_sprite(left_style, sprite_d)
+    right_sp = _make_planet_sprite(right_style, sprite_d)
+
+    rows_y0 = arena_y1 + (30 if is_vert else 24)
+    banner_h = 84 if is_vert else 74
+    safe_bottom = 1260 if is_vert else 955
+    avail_rows_h = max(240, (safe_bottom - banner_h - 18) - rows_y0)
+    row_gap = 14 if is_vert else 12
+    row_h = min(132 if is_vert else 110, (avail_rows_h - (n_rounds - 1) * row_gap) // max(1, n_rounds))
+    banner_y0 = rows_y0 + n_rounds * (row_h + row_gap) + 6
+
+    f_vs = _load_font(42 if is_vert else 38, bold=True)
+    f_score = _load_font(48 if is_vert else 42, bold=True)
+    f_stat = _load_font(20 if is_vert else 19, bold=True)
+    f_banner = _load_font(34 if is_vert else 30, bold=True)
+
+    total_frames = max(15, int(round(duration * fps)))
+
+    def _gen():
+        for fi in range(total_frames):
+            vt = fi / float(fps)
+            pulse = 0.5 + 0.5 * math.sin(vt * 8.0)
+            frame = backdrop.copy()
+            ov = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+            dr = ImageDraw.Draw(ov)
+
+            l_score = sum(1 for i, r in enumerate(norm_rounds) if vt >= round_times[i] and r["winner"] == "left")
+            r_score = sum(1 for i, r in enumerate(norm_rounds) if vt >= round_times[i] and r["winner"] == "right")
+
+            # Top VS Arena Card
+            dr.rounded_rectangle([pad_x, arena_y0, width - pad_x, arena_y1], radius=24, fill=GLASS_BG, outline=(250, 204, 21, 145), width=2)
+            # Clash energy beam
+            ring_r = int((44 if is_vert else 40) + 7 * pulse)
+            dr.ellipse([center_x - ring_r - 12, sprite_cy - ring_r - 12, center_x + ring_r + 12, sprite_cy + ring_r + 12], outline=(255, 61, 107, int(90 + 70 * pulse)), width=3)
+            dr.ellipse([center_x - ring_r, sprite_cy - ring_r, center_x + ring_r, sprite_cy + ring_r], fill=(28, 12, 24, 235), outline=AMBER, width=4)
+            _draw_centered_text(dr, center_x, sprite_cy - (25 if is_vert else 23), "VS", f_vs, AMBER)
+            # Live score badges under VS ring
+            score_y = arena_y1 - (68 if is_vert else 58)
+            _draw_centered_text(dr, center_x - (74 if is_vert else 88), score_y, str(l_score), f_score, CYAN)
+            _draw_centered_text(dr, center_x, score_y + 10, "—", _load_font(34, bold=True), MUTED)
+            _draw_centered_text(dr, center_x + (74 if is_vert else 88), score_y, str(r_score), f_score, AMBER)
+
+            # Side names beneath sprites
+            max_name_w = int((width - pad_x * 2) * 0.34)
+            lf_n, lc_n = _fit_text(dr, left_name, max_name_w, max_size=26 if is_vert else 24, min_size=16)
+            rf_n, rc_n = _fit_text(dr, right_name, max_name_w, max_size=26 if is_vert else 24, min_size=16)
+            _draw_centered_text(dr, left_cx, arena_y1 - (46 if is_vert else 42), lc_n, lf_n, WHITE)
+            _draw_centered_text(dr, right_cx, arena_y1 - (46 if is_vert else 42), rc_n, rf_n, WHITE)
+
+            # Round-by-round battle rows
+            card_w = width - pad_x * 2
+            stat_pill_w = int(card_w * (0.28 if is_vert else 0.24))
+            val_w = (card_w - stat_pill_w - 28) // 2
+            for i, rd in enumerate(norm_rounds):
+                ry0 = rows_y0 + i * (row_h + row_gap)
+                ry1 = ry0 + row_h
+                active = vt >= round_times[i]
+                flash = _ease_out_cubic(min(1.0, max(0.0, (vt - round_times[i]) / 0.28))) if active else 0.0
+                l_win = active and rd["winner"] == "left"
+                r_win = active and rd["winner"] == "right"
+
+                # Left value panel
+                lx0, lx1 = pad_x, pad_x + val_w
+                l_bg = (16, 86, 62, int(190 + 40 * flash)) if l_win else GLASS_BG
+                l_out = (EMERALD[0], EMERALD[1], EMERALD[2], 245) if l_win else (56, 120, 180, 95)
+                dr.rounded_rectangle([lx0, ry0, lx1, ry1], radius=16, fill=l_bg, outline=l_out, width=3 if l_win else 2)
+
+                # Right value panel
+                rx0, rx1 = width - pad_x - val_w, width - pad_x
+                r_bg = (88, 66, 14, int(190 + 40 * flash)) if r_win else GLASS_BG
+                r_out = (AMBER[0], AMBER[1], AMBER[2], 245) if r_win else (56, 120, 180, 95)
+                dr.rounded_rectangle([rx0, ry0, rx1, ry1], radius=16, fill=r_bg, outline=r_out, width=3 if r_win else 2)
+
+                # Centered stat badge
+                sx0 = center_x - stat_pill_w * 0.5
+                sx1 = center_x + stat_pill_w * 0.5
+                sy0 = ry0 + (row_h - 44) * 0.5
+                dr.rounded_rectangle([sx0, sy0, sx1, sy0 + 44], radius=14, fill=(14, 24, 48, 240), outline=(140, 180, 235, 160), width=2)
+                sf, sc = _fit_text(dr, rd["stat"], stat_pill_w - 16, max_size=20 if is_vert else 19, min_size=13)
+                _draw_centered_text(dr, center_x, sy0 + 11, sc, sf, WHITE)
+
+                # Left / right text values
+                l_txt = rd["left_val"] if active else "???"
+                r_txt = rd["right_val"] if active else "???"
+                lvf, lvc = _fit_text(dr, l_txt, val_w - 22, max_size=28 if is_vert else 26, min_size=15)
+                rvf, rvc = _fit_text(dr, r_txt, val_w - 22, max_size=28 if is_vert else 26, min_size=15)
+                _draw_centered_text(dr, (lx0 + lx1) * 0.5, ry0 + (row_h - 32) * 0.5, lvc, lvf, EMERALD if l_win else (WHITE if active else MUTED))
+                _draw_centered_text(dr, (rx0 + rx1) * 0.5, ry0 + (row_h - 32) * 0.5, rvc, rvf, AMBER if r_win else (WHITE if active else MUTED))
+
+            # Overall Winner Banner
+            if vt >= winner_reveal_t:
+                wp = _ease_out_cubic(min(1.0, (vt - winner_reveal_t) / 0.35))
+                b_txt = f"WINNER: {overall_name}" if overall_name != "DRAW" else "RESULT: COSMIC TIE"
+                b_col = overall_color
+                dr.rounded_rectangle(
+                    [pad_x, banner_y0, width - pad_x, banner_y0 + banner_h],
+                    radius=20,
+                    fill=(b_col[0] // 5, b_col[1] // 5, b_col[2] // 4, int(225 * wp)),
+                    outline=(b_col[0], b_col[1], b_col[2], 255),
+                    width=4,
+                )
+                bf, bc = _fit_text(dr, b_txt, card_w - 40, max_size=34 if is_vert else 30, min_size=18)
+                _draw_centered_text(dr, center_x, banner_y0 + (banner_h - 38) * 0.5, bc, bf, b_col)
+            else:
+                dr.rounded_rectangle(
+                    [pad_x, banner_y0, width - pad_x, banner_y0 + banner_h],
+                    radius=20,
+                    fill=(10, 16, 32, 180),
+                    outline=(70, 120, 180, 90),
+                    width=2,
+                )
+                _draw_centered_text(dr, center_x, banner_y0 + (banner_h - 28) * 0.5, "CALCULATING FINAL WINNER...", f_stat, MUTED)
+
+            frame.alpha_composite(ov)
+            _paste_sprite(frame, left_sp, left_cx, sprite_cy)
+            _paste_sprite(frame, right_sp, right_cx, sprite_cy)
+            yield frame
+
+    _pipe_frames_to_mp4(_gen(), width, height, fps, output_mp4, preview_dir=preview_dir, preview_prefix="vs_showdown", total_frames=total_frames)
+    return output_mp4, sound_events
+
+
+# ==============================================================================
 # PUBLIC DISPATCHER
 # ==============================================================================
 
@@ -1708,6 +1906,8 @@ def render_procedural_simulation(
         path_out, events = _render_survival_gauge(sim_spec, duration, raw_mp4, width, height, fps, preview_dir=preview_dir)
     elif sim_type == "spectrum_scanner":
         path_out, events = _render_spectrum_scanner(sim_spec, duration, raw_mp4, width, height, fps, preview_dir=preview_dir)
+    elif sim_type == "vs_showdown":
+        path_out, events = _render_vs_showdown(sim_spec, duration, raw_mp4, width, height, fps, preview_dir=preview_dir)
     else:
         path_out, events = _render_telemetry_diagram(sim_spec, duration, raw_mp4, width, height, fps, preview_dir=preview_dir)
 

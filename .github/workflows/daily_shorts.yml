@@ -1,9 +1,10 @@
-name: Cosmic Paradox V11.2 — Daily Shorts & Manual Dispatch
+name: Cosmic Paradox V14 — 2x/Day Sim-First Shorts & Manual Dispatch
 
 on:
   schedule:
-    # V11.2 Daily Hybrid Breaking/Sim Short (Off-peak 12:37 UTC / 15:37 TR — avoids GitHub scheduler pile-up!)
-    - cron: '37 12 * * *'
+    # V14 2x/Day Sim-First Shorts (spaced 8h apart: 10:37 & 18:37 UTC / 13:37 & 21:37 TR — zero collision!)
+    - cron: '37 10 * * *'
+    - cron: '37 18 * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -16,6 +17,7 @@ on:
           - long
           - anthology
           - flagship_long
+          - flagship_anthology
           - flagship
           - sim_short
           - optimize
@@ -37,6 +39,7 @@ on:
           - survival_gauge
           - telemetry_diagram
           - spectrum_scanner
+          - vs_showdown
       video_ids:
         description: 'Liste dışı yapılacak video ID listesi (virgülle ayrılmış; sadece unlist modu için)'
         required: false

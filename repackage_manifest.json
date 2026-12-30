@@ -1,0 +1,35 @@
+[
+  {
+    "video_id": "XmZllOvCB-Q",
+    "new_title": "Webb Just Found an Impossible 'Black Hole Star'",
+    "thumbnail_text": "NOT A STAR?",
+    "badge_text": "JWST  •  DEC 2026",
+    "bg_file": "flagship_assets/black_hole_star_bg.jpg",
+    "is_sleep": false,
+    "preserve_thumbnail": true
+  },
+  {
+    "video_id": "ZGGpkIVryPY",
+    "new_title": "NASA Opened 1972 Sealed Moon Rocks — Look What Was Inside",
+    "thumbnail_text": "SEALED 54 YRS",
+    "badge_text": "NASA  •  APOLLO 17",
+    "bg_file": "flagship_assets/apollo_1972_bg.jpg",
+    "is_sleep": false,
+    "preserve_thumbnail": true
+  },
+  {
+    "video_id": "alpFFk4A7Pg",
+    "new_title": "Voyager 1: What NASA Detected Past the Edge of Space",
+    "thumbnail_text": "PAST THE EDGE",
+    "badge_text": "NASA  •  VOYAGER 1",
+    "bg_file": "flagship_assets/voyager1_bg.jpg",
+    "is_sleep": false,
+    "preserve_thumbnail": true
+  },
+  {
+    "video_id": "eekTsXNLN3k",
+    "new_title": "James Webb Just Found the Universe's Very First Stars",
+    "keep_thumbnail": true,
+    "preserve_thumbnail": true
+  }
+]

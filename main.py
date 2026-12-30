@@ -494,14 +494,20 @@ def fetch_breaking_space_news(used_topics: list[str], limit: int = 8) -> list[di
     used_tokens_list: list[set[str]] = []
     stop_w = {
         "the", "and", "for", "with", "from", "that", "this", "what", "into",
-        "new", "nasa", "space", "star", "stars", "moon", "earth", "black", "hole",
-        "james", "webb", "found", "just", "over", "more", "than", "could", "like",
-        "revealed", "discovery", "scientists", "astronomers", "about", "after",
+        "new", "nasa", "space", "black", "hole", "james", "webb", "found",
+        "just", "over", "more", "than", "could", "like", "revealed",
+        "discovery", "scientists", "astronomers", "about", "after",
     }
     for t in used_topics[-60:]:
         toks = {w for w in re.findall(r"[a-z0-9]{4,}", str(t).lower()) if w not in stop_w}
         if toks:
             used_tokens_list.append(toks)
+    # Also guard against overlapping recent Long documentary titles in video_history.json
+    for hist_item in load_video_history()[-12:]:
+        if hist_item.get("mode") in {"long", "anthology"} and hist_item.get("title"):
+            htoks = {w for w in re.findall(r"[a-z0-9]{4,}", str(hist_item["title"]).lower()) if w not in stop_w}
+            if htoks:
+                used_tokens_list.append(htoks)
 
     items_out: list[dict[str, str]] = []
     seen_titles: set[str] = set()
@@ -972,6 +978,7 @@ def generate_long_content(
             "   - survival_gauge: {\"sim_type\":\"survival_gauge\",\"title\":\"...\",\"subtitle\":\"...\",\"planet_style\":\"molten\"|\"glass\"|\"diamond\"|\"jupiter\"|\"neutron\"|\"europa\",\"survival_text\":\"0.002 SECONDS\",\"hazards\":[{\"label\":\"TEMP\",\"value\":\"4,350 F\",\"pct\":98,\"color\":\"#FF3D6B\"}, ... (3 hazards)]}\n"
             "   - telemetry_diagram: {\"sim_type\":\"telemetry_diagram\",\"title\":\"...\",\"subtitle\":\"...\",\"chart_type\":\"bar_race\"|\"depth_layers\",\"items\":[{\"label\":\"...\",\"value_num\":5400,\"value_str\":\"5,400 MPH\",\"color\":\"#00E5FF\",\"note\":\"...\"}, ... (4 items)]}\n"
             "   - spectrum_scanner: {\"sim_type\":\"spectrum_scanner\",\"title\":\"JWST NIRSPEC SCAN\",\"subtitle\":\"SPOT THE MISSING ELEMENT\",\"target_name\":\"GN-Z11 HEBE\",\"target_style\":\"pop3_star\",\"peaks\":[{\"label\":\"HYDROGEN\",\"pos\":0.22,\"strength\":0.92,\"status\":\"EXTREME PEAK\",\"color\":\"#00E5FF\"},{\"label\":\"OXYGEN\",\"pos\":0.70,\"strength\":0.03,\"status\":\"0.00% DETECTED\",\"color\":\"#FF3D6B\"}, ... (3-4 peaks)]}\n"
+            "   - vs_showdown: {\"sim_type\":\"vs_showdown\",\"title\":\"HUBBLE VS WEBB\",\"subtitle\":\"WHO WINS ROUND 4?\",\"left_name\":\"HUBBLE\",\"left_style\":\"exoplanet\",\"right_name\":\"JAMES WEBB\",\"right_style\":\"pop3_star\",\"rounds\":[{\"stat\":\"MIRROR\",\"left_val\":\"2.4 M\",\"right_val\":\"6.5 M\",\"winner\":\"right\"}, ... (3-4 rounds)]}\n"
             "   Also include 'omni_hook_prompt' at top-level: a 1-sentence photorealistic 16:9 cinema cold-open video prompt (no text/dialogue) depicting the documentary's central cosmic anomaly.\n"
         )
         sim_json_example = (
@@ -4259,7 +4266,7 @@ def run_short_pipeline(
     return content.get("topic", title)
 
 
-SHORT_SIM_TYPES = ("gravity_drop", "time_dilation", "scale_zoom", "orbital_nbody", "spectrum_scanner")
+SHORT_SIM_TYPES = ("gravity_drop", "vs_showdown", "time_dilation", "scale_zoom", "orbital_nbody", "spectrum_scanner")
 
 
 def _pick_next_sim_type(history: list[dict[str, Any]]) -> str:
@@ -4361,6 +4368,16 @@ def generate_sim_short_content(
             '{"label":"HELIUM-II (1640 A)","pos":0.46,"strength":0.84,"status":"PRISTINE GAS","color":"#FFB800"},'
             '{"label":"OXYGEN [O III]","pos":0.70,"strength":0.03,"status":"0.00% DETECTED","color":"#FF3D6B"},'
             '{"label":"HEAVY METALS","pos":0.88,"strength":0.02,"status":"ZERO METALS","color":"#FF3D6B"}]}'
+        ),
+        "vs_showdown": (
+            'SIMULATION TYPE: "vs_showdown" — Live 30fps head-to-head cosmic stat battle with animated round reveals, score counters & winner flash.\n'
+            'Exact sim_spec schema:\n'
+            '{"sim_type":"vs_showdown","title":"SUN VS STEPHENSON 2-18","subtitle":"WHO WINS ROUND 4?",'
+            '"left_name":"THE SUN","left_style":"sun","right_name":"STEPHENSON 2-18","right_style":"hypergiant",'
+            '"rounds":[{"stat":"DIAMETER","left_val":"1.39M KM","right_val":"3.0 BILLION KM","winner":"right"},'
+            '{"stat":"SURFACE TEMP","left_val":"5,500 C","right_val":"3,200 C","winner":"left"},'
+            '{"stat":"LUMINOSITY","left_val":"1x SUN","right_val":"440,000x SUN","winner":"right"},'
+            '{"stat":"VOLUME","left_val":"1.3M EARTHS","right_val":"10 BILLION SUNS","winner":"right"}]}'
         ),
     }
 
@@ -4869,7 +4886,8 @@ def run_long_pipeline(
                 "title": title,
                 "topic": content.get("topic", title),
                 "mode": ("sleep" if is_sleep else "long"),
-                "engine_version": "v9_sleep" if is_sleep else ("v13_anthology_doc" if mode == "anthology" else "v13_breaking_doc"),
+                "engine_version": "v9_sleep" if is_sleep else ("v14_anthology_doc" if mode == "anthology" else "v14_breaking_doc"),
+                "preserve_thumbnail": bool(bg_override_path is not None),
                 "niche": "space",
                 "voice": used_long_voice,
                 "archetype": content.get("archetype", ""),
@@ -4964,6 +4982,12 @@ def main() -> None:
                 raise FileNotFoundError("flagship_long.json not found for MODE=flagship_long.")
             custom_spec = json.loads(spec_path.read_text(encoding="utf-8"))
             new_topic = run_long_pipeline(used_topics, history, mode="long", custom_spec=custom_spec)
+        elif MODE == "flagship_anthology":
+            spec_path = Path("flagship_long.json")
+            if not spec_path.exists():
+                raise FileNotFoundError("flagship_long.json not found for MODE=flagship_anthology.")
+            custom_spec = json.loads(spec_path.read_text(encoding="utf-8"))
+            new_topic = run_long_pipeline(used_topics, history, mode="anthology", custom_spec=custom_spec)
         elif MODE == "legacy_short":
             new_topic = run_short_pipeline(used_topics, history)
         elif MODE == "sim_short":
@@ -4971,12 +4995,12 @@ def main() -> None:
         elif MODE in {"long", "anthology", "sleep"}:
             new_topic = run_long_pipeline(used_topics, history, mode=MODE)
         else:
-            # V11 Hybrid Shorts Rotation: 2/3 Breaking Cinema Shorts (live RSS + NASA SVS CGI),
-            # 1/3 Top-Performing Procedural Sims (gravity_drop / time_dilation)
+            # V14 Sim-First Shorts Rotation: 2/3 High-Velocity 30fps Live Sims (4x-15x views!),
+            # 1/3 V13 Hybrid Breaking-News + 8s Mid-Sim Shorts
             if forced_sim:
                 new_topic = run_sim_short_pipeline(used_topics, history, forced_sim_type=forced_sim)
-            elif len(history) % 3 == 0:
-                top_sim = random.choice(["gravity_drop", "time_dilation"])
+            elif len(history) % 3 != 2:
+                top_sim = random.choice(["gravity_drop", "vs_showdown", "time_dilation", "scale_zoom"])
                 new_topic = run_sim_short_pipeline(used_topics, history, forced_sim_type=top_sim)
             else:
                 new_topic = run_short_pipeline(used_topics, history)
