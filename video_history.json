@@ -520,5 +520,21 @@
     "localized": true,
     "book_reference": "The First Three Minutes by Steven Weinberg",
     "created_at": "2026-12-29T22:31:39Z"
+  },
+  {
+    "video_id": "ymBjPj9Zv8o",
+    "title": "Every Impossible Discovery James Webb Made (Full Documentary)",
+    "topic": "Every Impossible Discovery James Webb Made 2022-2026 Complete Anthology",
+    "mode": "long",
+    "engine_version": "v14_anthology_doc",
+    "preserve_thumbnail": true,
+    "niche": "space",
+    "voice": "en-US-BrianNeural",
+    "archetype": "Hostile Exoplanets & Hidden Ocean Moons",
+    "rescue_count": 0,
+    "playlist_added": true,
+    "localized": false,
+    "book_reference": "A Brief History of Time by Stephen Hawking",
+    "created_at": "2026-12-30T14:05:20Z"
   }
 ]
