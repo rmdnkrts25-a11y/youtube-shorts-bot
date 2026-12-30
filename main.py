@@ -248,6 +248,7 @@ BROLL_SPACE_REQUIRED_TAGS = {
 ROMAN_NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV"]
 
 import analytics_brain
+import blender_engine
 import sim_engine
 
 USED_TOPICS_FILE = Path("used_topics.txt")
@@ -4585,6 +4586,280 @@ def run_sim_short_pipeline(
     return content.get("topic", title)
 
 
+def _pick_next_blender_scene(history: list[dict[str, Any]]) -> str:
+    """Rotates cleanly across the 5 procedural 3D Blender CGI scenes without repeating."""
+    recent = [
+        str(item.get("blender_scene", "")).strip().lower()
+        for item in history[-5:]
+        if item.get("blender_scene")
+    ]
+    candidates = [s for s in blender_engine.VALID_BLENDER_SCENES if s not in recent[:2]]
+    if not candidates:
+        candidates = [s for s in blender_engine.VALID_BLENDER_SCENES if not recent or s != recent[-1]]
+    return random.choice(candidates or list(blender_engine.VALID_BLENDER_SCENES))
+
+
+def generate_blender_short_content(
+    used_topics: list[str],
+    history: list[dict[str, Any]],
+    companion_long: Optional[dict[str, Any]] = None,
+    forced_scene_type: Optional[str] = None,
+) -> dict[str, Any]:
+    """Generates a V15 AAA 3D Blender Cycles CGI Short script + scene spec."""
+    scene_type = (
+        forced_scene_type
+        if forced_scene_type in blender_engine.VALID_BLENDER_SCENES
+        else _pick_next_blender_scene(history)
+    )
+    recent_ban = ", ".join(used_topics[-65:]) if used_topics else "None yet"
+    strategy_block = format_strategy_prompt_block(load_channel_strategy(), mode="short")
+    companion_hint = ""
+    if companion_long and companion_long.get("topic"):
+        companion_hint = (
+            f"\nOPTIONAL COMPANION SYNERGY: Latest full documentary is '{companion_long.get('title', '')}'. "
+            "Make the 3D scene tease or complement it without repeating used topics."
+        )
+
+    scene_guides = {
+        "scale_showdown": (
+            '3D BLENDER SCENE: "scale_showdown" — MetaBallStudios-style photoreal 3D lineup on a dark obsidian mirror grid floor.\n'
+            'Exact blender_spec schema (4 escalating celestial bodies from small to colossal):\n'
+            '{"scene_type":"scale_showdown","badge":"3D SCALE SIMULATION","title":"TRUE COSMIC SCALE","subtitle":"WAIT FOR THE FINAL GIANT",'
+            '"bodies":[{"name":"EARTH","style":"earth","radius":0.72},{"name":"SATURN","style":"saturn","radius":1.65},'
+            '{"name":"THE SUN","style":"sun","radius":3.45},{"name":"GARGANTUA","style":"black_hole","radius":4.95}]}\n'
+            'Allowed styles: earth, jupiter, saturn, neptune, crimson, emerald, lava, ice, sun, hypergiant, blue_star, neutron, black_hole, quasar.'
+        ),
+        "blackhole_dive": (
+            '3D BLENDER SCENE: "blackhole_dive" — Interstellar Gargantua 3D black hole with blazing accretion disk & doomed blue star diving past the photon ring.\n'
+            'Exact blender_spec schema:\n'
+            '{"scene_type":"blackhole_dive","badge":"3D EVENT HORIZON","title":"INSIDE A BLACK HOLE","subtitle":"WATCH THE BLUE STAR VANISH","color_mode":"gargantua"}\n'
+            'Allowed color_mode: gargantua (molten gold/orange) or cyan_quasar (electric blue/violet).'
+        ),
+        "gravity_crush": (
+            '3D BLENDER SCENE: "gravity_crush" — 3D titanium spacecraft probe dropped onto a glowing impact pedestal, pancaking into molten shockwave debris!\n'
+            'Exact blender_spec schema:\n'
+            '{"scene_type":"gravity_crush","badge":"3D CRUSH TEST","title":"NEUTRON STAR GRAVITY","subtitle":"WATCH TITANIUM DISINTEGRATE"}'
+        ),
+        "exoplanet_flyby": (
+            '3D BLENDER SCENE: "exoplanet_flyby" — Dramatic 3D orbital flyby past a crescent alien exoplanet with asteroids & blazing host star peeking over the limb.\n'
+            'Exact blender_spec schema:\n'
+            '{"scene_type":"exoplanet_flyby","badge":"3D ORBITAL FLYBY","title":"HELL WORLD DETECTED","subtitle":"NOTHING SURVIVES THIS SURFACE","planet_style":"lava"}\n'
+            'Allowed planet_style: lava, ice, crimson, emerald, neptune, jupiter, saturn.'
+        ),
+        "cosmic_collision": (
+            '3D BLENDER SCENE: "cosmic_collision" — Two 3D cosmic giants slam together across the Roche limit, unleashing a fiery plasma shockwave ring & ejecta.\n'
+            'Exact blender_spec schema:\n'
+            '{"scene_type":"cosmic_collision","badge":"3D IMPACT MODEL","title":"EARTH VS NEUTRON STAR","subtitle":"WAIT FOR THE SHOCKWAVE","left_style":"earth","right_style":"neutron"}\n'
+            'Allowed styles: earth, jupiter, saturn, lava, ice, sun, hypergiant, neutron, black_hole.'
+        ),
+    }
+
+    prompt = f"""
+You are the lead 3D VFX director & viral Shorts writer for "COSMIC PARADOX", an English deep-space YouTube channel.
+We are rendering a REAL 3D BLENDER CYCLES CGI SHORT (photoreal planets, black holes, mirror reflections, particle shockwaves — ZERO static images, ZERO 2D charts!).
+{companion_hint}
+{strategy_block}
+
+{scene_guides[scene_type]}
+
+CRITICAL VIRAL SHORTS RULES (TARGET >75% STAYED-TO-WATCH):
+1. Length: STRICTLY 58 to 78 words total (~20 to 26 seconds — tight, hypnotic, loopable!).
+2. Frame-0 Hook (First 5 words): Hit the viewer with visceral stakes + concrete curiosity immediately (e.g. "Our Sun vanishes beside this." / "Watch titanium turn to pancakes." / "One second here destroys Earth."). Zero intros!
+3. Synced Reveal: Match the spoken escalating facts directly to the 3D scene unfolding on screen.
+4. Comment + Like Ending: Close with ONE short punchy challenge that sparks debates or guesses (zero robotic begging).
+5. Plain Spoken English ONLY in "script": Spell out units naturally. Zero emojis, zero markdown, zero asterisks.
+6. STRICT TITLE ACCURACY: "title" (under 55 chars, NO #shorts) MUST match the exact 3D scene shown on screen.
+7. Never repeat previously used topics: [{recent_ban}]
+
+Return STRICT JSON:
+{{
+  "topic": "Short unique internal topic name",
+  "title": "Punchy accurate title under 55 chars",
+  "description": "2 crisp intriguing sentences about the 3D simulation.",
+  "engagement_question": "Short debate question for pinned comment.",
+  "tags": ["space", "3d animation", "blender", "astrophysics", "universe", "cosmos", "shorts"],
+  "script": "58-78 word narration synced to the 3D Blender scene.",
+  "highlight_words": ["word1", "word2", "word3", "word4"],
+  "blender_spec": {{ ... exact schema for {scene_type} ... }}
+}}
+"""
+    res: dict[str, Any] = {}
+    for attempt in range(1, 3):
+        res = call_gemini_json(prompt, max_tokens=6144)
+        cleaned = clean_spoken_script(str(res.get("script", ""))).replace("\n", " ")
+        words = cleaned.split()
+        if len(words) > 88:
+            sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", cleaned) if s.strip()]
+            kept: list[str] = []
+            wc = 0
+            for s in sents:
+                sw = len(s.split())
+                if kept and wc + sw > 82:
+                    break
+                kept.append(s)
+                wc += sw
+            cleaned = " ".join(kept) if kept else " ".join(words[:78])
+            words = cleaned.split()
+        res["script"] = cleaned
+        if len(words) >= 48 or attempt == 2:
+            break
+
+    bspec = res.get("blender_spec") if isinstance(res.get("blender_spec"), dict) else {}
+    bspec["scene_type"] = scene_type
+    res["blender_spec"] = bspec
+    raw_title = str(res.get("title") or "3D Space Scale Comparison")
+    res["title"] = re.sub(r"\s*#shorts\b", "", raw_title, flags=re.IGNORECASE).strip() or "3D Space Scale Comparison"
+    return res
+
+
+def run_blender_short_pipeline(
+    used_topics: list[str],
+    history: list[dict[str, Any]],
+    forced_scene_type: Optional[str] = None,
+) -> str:
+    """V15 Real 3D Blender Cycles CGI Short pipeline (falls back to sim_engine only if Blender missing)."""
+    if not blender_engine.is_blender_available():
+        print("[BLENDER_SHORT] Blender binary bulunamadı — V14 sim_engine yedeğine geçiliyor.")
+        return run_sim_short_pipeline(used_topics, history)
+
+    companion_long = get_featured_watch_hour_video(history)
+    content = generate_blender_short_content(
+        used_topics, history, companion_long=companion_long, forced_scene_type=forced_scene_type
+    )
+    bspec = dict(content.get("blender_spec") or {})
+    scene_type = str(bspec.get("scene_type") or "scale_showdown")
+
+    k_voice = random.choice(KOKORO_VOICES)
+    e_voice = random.choice(EDGE_VOICE_POOL)
+    g_voice = random.choice(GEMINI_TTS_VOICES)
+    print(
+        f"[BLENDER_SHORT] Sahne: {scene_type} | Konu: {content.get('topic')} | "
+        f"Başlık: {content.get('title')} | Ses: gemini:{g_voice}"
+    )
+
+    voice_wav = WORK_DIR / "voice_blender_short.wav"
+    boundaries, total_duration = synthesize_narration(
+        content["script"], k_voice, e_voice, mode="short", output_wav=voice_wav,
+        gemini_voice=g_voice, allow_gemini=True,
+    )
+    used_voice = _LAST_TTS_VOICE or e_voice
+
+    raw_3d_mp4 = WORK_DIR / f"blender_{scene_type}.mp4"
+    preview_dir = PREVIEW_FRAMES_DIR if DRY_RUN else None
+    _, sound_events = blender_engine.render_blender_video(
+        bspec,
+        duration=total_duration + 0.16,
+        output_mp4=raw_3d_mp4,
+        width=1080,
+        height=1920,
+        fps=24,
+        preview_dir=preview_dir,
+        fade_duration=0.0,
+        crf=19,
+    )
+
+    ass_path = WORK_DIR / "blender_captions.ass"
+    srt_path = WORK_DIR / "blender_captions.srt"
+    build_srt_from_boundaries(boundaries, srt_path, words_per_cue=7)
+    build_shorts_kinetic_ass(
+        boundaries,
+        content.get("highlight_words", []),
+        ass_path,
+        1080,
+        1920,
+        hook_banner="",
+        total_duration=total_duration,
+        stage_badges=[],
+        caption_position="lower",
+    )
+
+    score_wav = WORK_DIR / "score_blender_short.wav"
+    compose_cosmic_ambient_wav(
+        total_duration + 0.25,
+        score_wav,
+        fade_out_duration=0.18,
+        hook_impact=True,
+        cut_offsets=[],
+        sleep_mode=False,
+        sound_events=sound_events,
+    )
+
+    master_wav = WORK_DIR / "master_blender_short_48k.wav"
+    mix_master_audio_48k_wav(voice_wav, score_wav, master_wav, music_gain=0.17)
+
+    final_video = WORK_DIR / "final_blender_short.mov"
+    ass_escaped = str(ass_path.resolve()).replace("\\", "/").replace(":", "\\:")
+    cmd = [
+        "ffmpeg", "-y",
+        "-i", str(raw_3d_mp4),
+        "-i", str(master_wav),
+        "-vf", f"ass='{ass_escaped}'",
+        "-map", "0:v:0", "-map", "1:a:0",
+        "-c:v", "libx264", "-preset", "medium", "-crf", "19",
+        "-pix_fmt", "yuv420p", "-fps_mode", "cfr", "-r", "24",
+        "-c:a", "pcm_s16le", "-ar", "48000", "-ac", "2",
+        "-movflags", "+faststart",
+        "-shortest",
+        str(final_video),
+    ]
+    run_ffmpeg(cmd, "final_blender_short_render")
+    audit_final_mp4_audio(final_video, mode="short")
+
+    if DRY_RUN:
+        PREVIEW_FRAMES_DIR.mkdir(parents=True, exist_ok=True)
+        for idx, ts in enumerate([0.3, total_duration * 0.40, total_duration * 0.72, max(0.5, total_duration - 0.8)]):
+            out_png = PREVIEW_FRAMES_DIR / f"burned_blender_short_{idx}.png"
+            subprocess.run(
+                ["ffmpeg", "-y", "-ss", f"{ts:.2f}", "-i", str(final_video), "-vframes", "1", str(out_png)],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
+            )
+
+    full_description = build_short_description(content, companion_long)
+    title = content.get("title", "3D Space Scale Comparison")
+    short_q = str(
+        content.get("engagement_question")
+        or "Which cosmic object should we render in 3D next?"
+    ).strip()
+    if companion_long and companion_long.get("video_id"):
+        auto_comment = (
+            f"{short_q}\n\n"
+            f"Watch our full 3D Space Documentary -> https://youtu.be/{companion_long['video_id']}"
+        )
+    else:
+        auto_comment = short_q
+
+    if DRY_RUN:
+        print(f"[DRY_RUN] V15 3D Blender Short tamamlandı ({scene_type}, {total_duration:.1f}s), YouTube yüklemesi atlandı.")
+    else:
+        video_id, playlist_added, localized = upload_to_youtube(
+            video_path=final_video,
+            title=title,
+            description=full_description,
+            tags=content.get("tags", ["space", "3d animation", "blender", "astronomy", "shorts"]),
+            comment_text=auto_comment,
+            mode="short",
+            srt_path=srt_path,
+            contains_synthetic_media=False,
+        )
+        save_video_history_entry(
+            {
+                "video_id": video_id,
+                "title": title,
+                "topic": content.get("topic", title),
+                "mode": "short",
+                "blender_scene": scene_type,
+                "engine_version": "v15_blender_3d",
+                "niche": "space",
+                "voice": used_voice,
+                "rescue_count": 0,
+                "playlist_added": playlist_added,
+                "localized": localized,
+                "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            }
+        )
+    return content.get("topic", title)
+
+
 def run_long_pipeline(
     used_topics: list[str],
     history: list[dict[str, Any]],
@@ -4689,6 +4964,53 @@ def run_long_pipeline(
                     )
                     used_custom_segment = True
                     used_ai_visual = True
+
+            # V15 AAA 3D Blender Hero Cold-Open (0:00-0:07) + Rotating 3D Establishing Clip per Act!
+            if not used_custom_segment and not is_sleep and blender_engine.is_blender_available() and (
+                (act_idx == 0 and s_i == 0) or (act_idx >= 1 and s_i == 0)
+            ):
+                try:
+                    bl_scene = blender_engine.VALID_BLENDER_SCENES[act_idx % len(blender_engine.VALID_BLENDER_SCENES)]
+                    bl_dur = min(7.5, max(4.5, seg_dur))
+                    bl_spec = {
+                        "scene_type": bl_scene,
+                        "badge": f"CHAPTER {act_idx + 1}",
+                        "title": chapter_title[:30].upper() if act_idx >= 1 else "",
+                        "subtitle": "",
+                    }
+                    bl_raw = WORK_DIR / f"bl_act_{act_idx}_{bl_scene}.mp4"
+                    _, bl_evs = blender_engine.render_blender_video(
+                        bl_spec,
+                        duration=bl_dur,
+                        output_mp4=bl_raw,
+                        width=1920,
+                        height=1080,
+                        fps=24,
+                        preview_dir=(PREVIEW_FRAMES_DIR if (DRY_RUN and act_idx < 2) else None),
+                        fade_duration=fade_d,
+                        crf=seg_crf,
+                    )
+                    if seg_dur > bl_dur + 0.5:
+                        render_scene_segment(
+                            bl_raw, seg_dur, seg, 1920, 1080,
+                            contrast=1.06, saturation=1.08, scene_index=clip_counter,
+                            fps=24, fade_duration=fade_d, brightness=0.0,
+                            preset=seg_preset, crf=seg_crf, camera_mode="pan",
+                        )
+                    else:
+                        shutil.copy2(bl_raw, seg)
+                    for ev in bl_evs:
+                        long_sound_events.append(
+                            {
+                                "time": seg_global_start + float(ev.get("time", 0.0)),
+                                "type": ev.get("type", "whoosh"),
+                                "intensity": float(ev.get("intensity", 0.65)) * 0.8,
+                            }
+                        )
+                    used_custom_segment = True
+                    print(f"[LONG][BLENDER_3D] Act {act_idx+1} Scene {s_i+1}: 3D {bl_scene} render edildi ({bl_dur:.1f}s).")
+                except Exception as bl_err:
+                    print(f"[LONG][BLENDER_3D] 3D sahne uyarısı (yedek hatta geçiliyor): {bl_err}")
 
             if not used_custom_segment and not is_sleep and act_sim_spec and s_i == sim_slot:
                 try:
@@ -4839,6 +5161,23 @@ def run_long_pipeline(
         cand_bg = Path(str(content["thumbnail_bg_file"]))
         if cand_bg.exists() and is_valid_image(cand_bg):
             bg_override_path = cand_bg
+    if bg_override_path is None and not is_sleep and blender_engine.is_blender_available():
+        try:
+            q_low = str(content.get("thumbnail_query", "") + " " + content.get("title", "")).lower()
+            th_scene = "blackhole_dive" if ("hole" in q_low or "void" in q_low or "horizon" in q_low) else "scale_showdown"
+            bl_thumb_jpg = WORK_DIR / "blender_thumb_bg.jpg"
+            blender_engine.render_blender_thumbnail(
+                {"scene_type": th_scene},
+                bl_thumb_jpg,
+                width=1280,
+                height=720,
+                thumb_angle=("close_dramatic" if th_scene == "blackhole_dive" else "scale_contrast"),
+            )
+            if bl_thumb_jpg.exists() and is_valid_image(bl_thumb_jpg):
+                bg_override_path = bl_thumb_jpg
+                print(f"[LONG][BLENDER_3D] Bespoke 3D Cycles thumbnail hazırlandı ({th_scene}).")
+        except Exception as bt_err:
+            print(f"[LONG][BLENDER_3D] Thumbnail uyarısı (NASA/AI yedeğine geçiliyor): {bt_err}")
 
     thumb_jpg = create_high_ctr_thumbnail(
         content.get("thumbnail_query", "carina nebula"),
@@ -4970,6 +5309,7 @@ def main() -> None:
         used_topics = load_used_topics()
         history = load_video_history()
         forced_sim = os.environ.get("SIM_TYPE", "").strip().lower() or None
+        forced_blender = os.environ.get("BLENDER_SCENE", "").strip().lower() or None
         if MODE == "flagship":
             spec_path = Path("flagship_short.json")
             if not spec_path.exists():
@@ -4988,6 +5328,10 @@ def main() -> None:
                 raise FileNotFoundError("flagship_long.json not found for MODE=flagship_anthology.")
             custom_spec = json.loads(spec_path.read_text(encoding="utf-8"))
             new_topic = run_long_pipeline(used_topics, history, mode="anthology", custom_spec=custom_spec)
+        elif MODE == "blender_short":
+            new_topic = run_blender_short_pipeline(used_topics, history, forced_scene_type=forced_blender)
+        elif MODE == "blender_long":
+            new_topic = run_long_pipeline(used_topics, history, mode="long")
         elif MODE == "legacy_short":
             new_topic = run_short_pipeline(used_topics, history)
         elif MODE == "sim_short":
@@ -4995,9 +5339,10 @@ def main() -> None:
         elif MODE in {"long", "anthology", "sleep"}:
             new_topic = run_long_pipeline(used_topics, history, mode=MODE)
         else:
-            # V14 Sim-First Shorts Rotation: 2/3 High-Velocity 30fps Live Sims (4x-15x views!),
-            # 1/3 V13 Hybrid Breaking-News + 8s Mid-Sim Shorts
-            if forced_sim:
+            # V15 Quality-First Default: Real 3D Blender CGI whenever Blender is installed!
+            if blender_engine.is_blender_available():
+                new_topic = run_blender_short_pipeline(used_topics, history, forced_scene_type=forced_blender)
+            elif forced_sim:
                 new_topic = run_sim_short_pipeline(used_topics, history, forced_sim_type=forced_sim)
             elif len(history) % 3 != 2:
                 top_sim = random.choice(["gravity_drop", "vs_showdown", "time_dilation", "scale_zoom"])

@@ -14,7 +14,7 @@ on:
         type: boolean
 
 concurrency:
-  group: cosmic-paradox-pipeline
+  group: cosmic-paradox-optimize
   cancel-in-progress: false
 
 permissions:

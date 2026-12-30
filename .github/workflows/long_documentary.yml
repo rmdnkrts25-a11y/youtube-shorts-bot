@@ -1,17 +1,18 @@
-name: Cosmic Paradox V13 — Long Docs (3x/wk) & Sunday Anthology (20m)
+name: Cosmic Paradox V15 — 2x/Week 3D Blender Documentaries
 
 on:
   schedule:
-    # Sun (0)=20m 7-chapter Mega-Anthology | Tue/Thu/Sat (2,4,6)=9m Breaking Explainer
-    - cron: '19 16 * * 0,2,4,6'
+    # V15 Quality-First: Thu=9m 3D Blender Doc | Sun=20m 7-chapter 3D Anthology (16:19 UTC / 19:19 TR)
+    - cron: '19 16 * * 0,4'
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Belgesel modu (long=9 dk, anthology=18-22 dk 7 bölüm)'
+        description: 'Belgesel modu (blender_long=9 dk 3D, anthology=18-22 dk 3D 7 bölüm)'
         required: false
-        default: 'long'
+        default: 'blender_long'
         type: choice
         options:
+          - blender_long
           - long
           - anthology
       dry_run:
@@ -40,10 +41,31 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: FFmpeg, Font ve Ses Kütüphanelerini Kur
+      - name: FFmpeg, Font, Blender Bağımlılıkları ve Ses Kütüphanelerini Kur
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu espeak-ng libsndfile1
+          sudo apt-get install -y ffmpeg fonts-dejavu espeak-ng libsndfile1 \
+            libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1
+
+      - name: Blender 4.5.18 LTS Önbelleği
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/blender
+          key: blender-4.5.18-linux-x64
+
+      - name: Blender 4.5.18 LTS Doğrula / İndir
+        run: |
+          BL_DIR="$HOME/.cache/blender/blender-4.5.18-linux-x64"
+          if [ ! -x "$BL_DIR/blender" ]; then
+            echo "Blender 4.5.18 LTS indiriliyor..."
+            mkdir -p "$HOME/.cache/blender"
+            curl -fSL --retry 3 --retry-delay 5 -o /tmp/blender.tar.xz \
+              https://download.blender.org/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz
+            tar -xf /tmp/blender.tar.xz -C "$HOME/.cache/blender"
+            rm -f /tmp/blender.tar.xz
+          fi
+          "$BL_DIR/blender" --version | head -n 2
+          echo "BLENDER_BIN=$BL_DIR/blender" >> $GITHUB_ENV
 
       - name: Kokoro-ONNX Model Önbelleği
         id: kokoro-cache
@@ -78,7 +100,7 @@ jobs:
           elif [ "$(date -u +%u)" == "7" ]; then
             echo "MODE=anthology" >> $GITHUB_ENV
           else
-            echo "MODE=long" >> $GITHUB_ENV
+            echo "MODE=blender_long" >> $GITHUB_ENV
           fi
 
       - name: Uzun Belgesel Üret ve YouTube'a Yükle
