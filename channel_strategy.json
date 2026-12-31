@@ -1,43 +1,73 @@
 {
-  "updated_at": "2026-12-29T16:33:32Z",
+  "updated_at": "2026-12-31T16:32:29Z",
   "api_level": "level_3_full",
   "monetization_progress": {
     "subscribers": 52,
     "target_subs": 1000,
-    "watch_hours_90d": 95.62,
+    "watch_hours_90d": 100.03,
     "target_watch_hours": 4000,
     "avg_view_duration_sec": 29.0,
-    "avg_view_pct": 38.4,
-    "us_watch_share_pct": 86.7,
+    "avg_view_pct": 39.2,
+    "us_watch_share_pct": 86.9,
     "top_countries": [
       {
         "country": "US",
-        "watch_share_pct": 86.7,
-        "views": 14559
+        "watch_share_pct": 86.9,
+        "views": 14953
       },
       {
         "country": "GB",
         "watch_share_pct": 4.8,
-        "views": 632
+        "views": 655
       },
       {
         "country": "CA",
-        "watch_share_pct": 3.7,
+        "watch_share_pct": 3.6,
         "views": 599
       },
       {
         "country": "IN",
-        "watch_share_pct": 2.7,
+        "watch_share_pct": 2.6,
         "views": 640
       },
       {
         "country": "AU",
-        "watch_share_pct": 2.1,
+        "watch_share_pct": 2.0,
         "views": 219
       }
     ]
   },
   "top_longs": [
+    {
+      "video_id": "eekTsXNLN3k",
+      "title": "James Webb Just Found the Universe's Very First Stars",
+      "topic": "JWST GN-z11 Hebe Population III First Stars & LAP1-B Pristine Galaxy Discovery",
+      "mode": "long",
+      "sim_type": "",
+      "voice": "gemini:Orus",
+      "archetype": "Hostile Exoplanets & Hidden Ocean Moons",
+      "views": 107,
+      "likes": 0,
+      "watch_minutes": 31.0,
+      "avg_view_pct": 44.4,
+      "subs_gained": 0,
+      "score": 144.27
+    },
+    {
+      "video_id": "alpFFk4A7Pg",
+      "title": "Voyager 1: What NASA Detected Past the Edge of Space",
+      "topic": "Voyager 1 Interstellar Discovery",
+      "mode": "long",
+      "sim_type": "",
+      "voice": "gemini:Charon",
+      "archetype": "Deep-Time Cosmic Journey & Scale Perspective",
+      "views": 4,
+      "likes": 0,
+      "watch_minutes": 28.0,
+      "avg_view_pct": 74.2,
+      "subs_gained": 0,
+      "score": 143.81
+    },
     {
       "video_id": "GzYULUmPB-M",
       "title": "40 Minutes of Space Facts to Fall Asleep To — Boötes Void",
@@ -51,40 +81,40 @@
       "watch_minutes": 42.0,
       "avg_view_pct": 4.9,
       "subs_gained": 0,
-      "score": 135.47
-    },
-    {
-      "video_id": "eqhd8oAETAQ",
-      "title": "The Secret Oceans Hiding Inside These Frozen Worlds",
-      "topic": "Extreme Habitability and Ocean Moons",
-      "mode": "long",
-      "sim_type": "",
-      "voice": "",
-      "archetype": "",
-      "views": 20,
-      "likes": 3,
-      "watch_minutes": 30.0,
-      "avg_view_pct": 24.6,
-      "subs_gained": 1,
-      "score": 129.81
-    },
-    {
-      "video_id": "alpFFk4A7Pg",
-      "title": "Voyager 1 Just Found Something Impossible in Interstellar Space",
-      "topic": "Voyager 1 Interstellar Discovery",
-      "mode": "long",
-      "sim_type": "",
-      "voice": "gemini:Charon",
-      "archetype": "Deep-Time Cosmic Journey & Scale Perspective",
-      "views": 4,
-      "likes": 0,
-      "watch_minutes": 19.0,
-      "avg_view_pct": 65.7,
-      "subs_gained": 0,
-      "score": 110.06
+      "score": 135.19
     }
   ],
   "bottom_longs": [
+    {
+      "video_id": "ymBjPj9Zv8o",
+      "title": "Every Impossible Discovery James Webb Made (Full Documentary)",
+      "topic": "Every Impossible Discovery James Webb Made 2022-2026 Complete Anthology",
+      "mode": "long",
+      "sim_type": "",
+      "voice": "en-US-BrianNeural",
+      "archetype": "Hostile Exoplanets & Hidden Ocean Moons",
+      "views": 41,
+      "likes": 1,
+      "watch_minutes": 0.0,
+      "avg_view_pct": 0.0,
+      "subs_gained": 0,
+      "score": 10.98
+    },
+    {
+      "video_id": "WaB_b8k_NqM",
+      "title": "Webb Just Found the Universe’s First Stars and Hidden Oceans",
+      "topic": "First Stars and Hidden Ocean Moons",
+      "mode": "long",
+      "sim_type": "",
+      "voice": "gemini:Charon",
+      "archetype": "Hostile Exoplanets & Hidden Ocean Moons",
+      "views": 179,
+      "likes": 1,
+      "watch_minutes": 0.0,
+      "avg_view_pct": 0.0,
+      "subs_gained": 0,
+      "score": 35.58
+    },
     {
       "video_id": "XmZllOvCB-Q",
       "title": "Webb Just Found an Impossible 'Black Hole Star'",
@@ -93,42 +123,12 @@
       "sim_type": "",
       "voice": "gemini:Orus",
       "archetype": "Hostile Exoplanets & Hidden Ocean Moons",
-      "views": 3,
+      "views": 4,
       "likes": 1,
-      "watch_minutes": 0.0,
-      "avg_view_pct": 0.0,
+      "watch_minutes": 10.0,
+      "avg_view_pct": 39.6,
       "subs_gained": 0,
-      "score": 0.6
-    },
-    {
-      "video_id": "ZGGpkIVryPY",
-      "title": "NASA Finally Unsealed 1972 Moon Rocks—What They Found is Huge",
-      "topic": "Apollo 17 1972 Sealed Moon Rocks Sulfur Discovery",
-      "mode": "long",
-      "sim_type": "",
-      "voice": "gemini:Orus",
-      "archetype": "James Webb & Cosmic Anomalies Investigation",
-      "views": 6,
-      "likes": 0,
-      "watch_minutes": 0.0,
-      "avg_view_pct": 0.0,
-      "subs_gained": 0,
-      "score": 1.08
-    },
-    {
-      "video_id": "eekTsXNLN3k",
-      "title": "James Webb Just Found the Universe's Very First Stars",
-      "topic": "JWST GN-z11 Hebe Population III First Stars & LAP1-B Pristine Galaxy Discovery",
-      "mode": "long",
-      "sim_type": "",
-      "voice": "gemini:Orus",
-      "archetype": "Hostile Exoplanets & Hidden Ocean Moons",
-      "views": 27,
-      "likes": 0,
-      "watch_minutes": 0.0,
-      "avg_view_pct": 0.0,
-      "subs_gained": 0,
-      "score": 7.27
+      "score": 62.22
     }
   ],
   "top_shorts": [
@@ -145,7 +145,7 @@
       "watch_minutes": 418.0,
       "avg_view_pct": 190.8,
       "subs_gained": 2,
-      "score": 1560.92
+      "score": 1551.51
     },
     {
       "video_id": "0aswKWX-aUA",
@@ -160,7 +160,7 @@
       "watch_minutes": 350.0,
       "avg_view_pct": 194.1,
       "subs_gained": 1,
-      "score": 1333.05
+      "score": 1326.13
     },
     {
       "video_id": "T0JoPcxEkds",
@@ -175,7 +175,7 @@
       "watch_minutes": 303.0,
       "avg_view_pct": 106.5,
       "subs_gained": 3,
-      "score": 1181.85
+      "score": 1167.13
     },
     {
       "video_id": "M_C5gx5KWmw",
@@ -187,27 +187,27 @@
       "archetype": "",
       "views": 959,
       "likes": 10,
-      "watch_minutes": 306.0,
-      "avg_view_pct": 93.4,
+      "watch_minutes": 307.0,
+      "avg_view_pct": 93.3,
       "subs_gained": 2,
-      "score": 1134.97
+      "score": 1131.16
     }
   ],
   "bottom_shorts": [
     {
-      "video_id": "2niYgSNSTeU",
-      "title": "James Webb Found a Star Powered by a Black Hole",
-      "topic": "JWST CW-LRD-z10 Black Hole Star Companion Short",
+      "video_id": "qdA-KLDVkBE",
+      "title": "JWST Just Found Galaxies That Break Physics",
+      "topic": "JWST Impossible Early Galaxies",
       "mode": "short",
       "sim_type": "",
-      "voice": "gemini:Charon",
+      "voice": "am_michael",
       "archetype": "",
       "views": 58,
-      "likes": 2,
-      "watch_minutes": 0.0,
-      "avg_view_pct": 0.0,
+      "likes": 0,
+      "watch_minutes": 8.0,
+      "avg_view_pct": 61.9,
       "subs_gained": 0,
-      "score": 11.58
+      "score": 79.5
     },
     {
       "video_id": "RNYwrVTlsA0",
@@ -217,68 +217,67 @@
       "sim_type": "",
       "voice": "gemini:Charon",
       "archetype": "",
-      "views": 121,
+      "views": 131,
       "likes": 3,
-      "watch_minutes": 0.0,
-      "avg_view_pct": 0.0,
+      "watch_minutes": 20.0,
+      "avg_view_pct": 81.3,
       "subs_gained": 0,
-      "score": 21.72
+      "score": 142.19
     },
     {
-      "video_id": "KjewjPykprg",
-      "title": "1 Second After Touching Dark Matter Waves",
-      "topic": "Wave-like Dark Matter Discovery",
+      "video_id": "2niYgSNSTeU",
+      "title": "James Webb Found a Star Powered by a Black Hole",
+      "topic": "JWST CW-LRD-z10 Black Hole Star Companion Short",
       "mode": "short",
       "sim_type": "",
-      "voice": "gemini:Sadaltager",
+      "voice": "gemini:Charon",
       "archetype": "",
-      "views": 206,
-      "likes": 1,
-      "watch_minutes": 0.0,
-      "avg_view_pct": 0.0,
+      "views": 63,
+      "likes": 3,
+      "watch_minutes": 13.0,
+      "avg_view_pct": 122.2,
       "subs_gained": 0,
-      "score": 75.1
+      "score": 145.31
     }
   ],
   "double_down_topics": [
-    "Internal Black Hole Physics and Singularity Simulations",
-    "Neutron Star Density and Extreme Matter Physics",
-    "Voyager 1 Interstellar Scale and Deep-Space Perspective",
-    "Terrifying Quasar and Pulsar Reality Comparisons"
+    "Internal Black Hole Physics & Event Horizon Mechanics",
+    "Extreme Stellar Density and Neutron Star Physics",
+    "Voyager 1 Interstellar Boundary & Deep-Space Scale Perspective",
+    "JWST Population III 'First Stars' and Pristine Galaxy Discoveries"
   ],
   "avoid_patterns": [
-    "Passive black-screen sleep dumps and static slideshows",
-    "Historical space news without procedural astrophysics simulations",
-    "Technical star data dumps lacking narrative mystery hooks",
-    "Zero-retention news reports on moon rock unsealing"
+    "Passive black-screen sleep loops and low-retention 'Sleep To' fact dumps",
+    "Generic 'JWST Found Something Impossible' clickbait lacking specific discovery identifiers",
+    "Historical NASA archive news that lacks procedural simulation or paradox-driven hooks"
   ],
   "preferred_short_hooks": [
-    "POV: You are falling into a [sim_type: gravity_drop] simulation",
-    "This [Object] is officially denser than reality",
-    "What happens every second inside a [sim_type: orbital_nbody]"
+    "What happens every second inside a [Object]?",
+    "This [Object] is [Extreme Adjective] than [Reality/Physics] itself.",
+    "3 [Topic] Facts You Wish Were Fake"
   ],
   "preferred_long_hooks": [
-    "The [Object] Just Found Something Impossible",
-    "Inside the Universe's Most Hostile [Environment]",
-    "Why [Probe/Object] is Still Sending This Signal"
+    "Voyager 1: What NASA Detected Past the Edge of Space",
+    "James Webb Just Found the Universe's First Stars",
+    "The [Object] That Is Denser Than Reality"
   ],
-  "preferred_voice": "gemini:Alnilam",
+  "preferred_voice": "gemini:Charon",
   "sequel_candidate": {
-    "video_id": "GzYULUmPB-M",
-    "title": "40 Minutes of Space Facts to Fall Asleep To — Boötes Void",
-    "topic": "Boötes Void and JWST Paradoxes",
-    "mode": "sleep",
+    "video_id": "eekTsXNLN3k",
+    "title": "James Webb Just Found the Universe's Very First Stars",
+    "topic": "JWST GN-z11 Hebe Population III First Stars & LAP1-B Pristine Galaxy Discovery",
+    "mode": "long",
     "sim_type": "",
-    "voice": "bm_george",
-    "archetype": "James Webb & Cosmic Anomalies Investigation",
-    "views": 52,
-    "likes": 1,
-    "watch_minutes": 42.0,
-    "avg_view_pct": 4.9,
+    "voice": "gemini:Orus",
+    "archetype": "Hostile Exoplanets & Hidden Ocean Moons",
+    "views": 107,
+    "likes": 0,
+    "watch_minutes": 31.0,
+    "avg_view_pct": 44.4,
     "subs_gained": 0,
-    "score": 135.47
+    "score": 144.27
   },
-  "weekly_diagnosis": "High-velocity procedural simulations of extreme physics are driving 190%+ retention on Shorts, but long-form content is failing to convert due to weak initial hooks. The primary focus must be applying the high-retention 'Voyager mystery' narrative structure to all 12-15 minute animated documentaries to bridge the watch-hour gap.",
+  "weekly_diagnosis": "Shorts featuring extreme density and internal physics are achieving >190% retention, but long-form watch time is being throttled by low-quality 'sleep' content experiments. The #1 priority is converting high-retention Short viewers into Long-form 'Scale Perspective' viewers to hit the 4,000-hour target.",
   "pending_rescues": [],
   "completed_rescues": [
     {
@@ -320,6 +319,16 @@
       "views_at_check": 6,
       "checked_at": "2026-12-29T16:32:44Z",
       "applied_at": "2026-12-29T16:32:50Z"
+    },
+    {
+      "video_id": "0tulipxKgF8",
+      "old_title": "The Terrifying Scale of the M87* Supermassive Black Hole",
+      "suggested_title": "The Monster That Swallows Solar Systems: M87*",
+      "thumbnail_text": "IMPOSSIBLE",
+      "thumbnail_query": "black hole",
+      "views_at_check": 42,
+      "checked_at": "2026-12-31T16:31:27Z",
+      "applied_at": "2026-12-31T16:32:05Z"
     }
   ],
   "playlists": {
@@ -327,6 +336,7 @@
     "long": "PLYs5_YeTGvuI",
     "short": "PLUFsF4euJW0w"
   },
+  "watermark_installed": true,
   "replied_comment_ids": [
     "UgxTR1a_tfDAcJ-_Itx4AaABAg",
     "UgzDKrWeNsenb88cwjx4AaABAg",

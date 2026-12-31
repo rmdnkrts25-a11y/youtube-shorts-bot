@@ -1,39 +1,39 @@
 {
-  "updated_at": "2026-12-29T16:34:08Z",
-  "featured_long_video": "https://youtu.be/eekTsXNLN3k",
+  "updated_at": "2026-12-31T16:33:07Z",
+  "featured_long_video": "https://youtu.be/ymBjPj9Zv8o",
   "polls": [
     {
       "type": "quiz",
-      "question": "If you compressed the entire human race into a single sugar cube, how much would it weigh?",
+      "question": "If you brought a single teaspoon of a Neutron Star back to Earth, how much would it actually weigh?",
       "options": [
-        "100 Pounds",
-        "10,000 Tons",
-        "5 Billion Tons",
-        "1 Trillion Tons"
+        "The weight of a blue whale",
+        "The weight of Mount Everest",
+        "The weight of the Great Pyramid",
+        "The weight of a cruise ship"
       ],
-      "answer_comment": "It would weigh 5 billion tons, matching the density of a neutron star—discover how the Webb telescope finds even denser primordial structures here: https://youtu.be/eekTsXNLN3k"
+      "answer_comment": "A teaspoon of neutron star material weighs about 1 billion tons—roughly the mass of Mount Everest—one of the many cosmic anomalies explored in our 'Every Impossible Discovery James Webb Made' documentary: https://youtu.be/ymBjPj9Zv8o"
+    },
+    {
+      "type": "poll",
+      "question": "What would a distant observer see if they watched you fall toward the Event Horizon of a Black Hole?",
+      "options": [
+        "You instantly vanish",
+        "You turn into a flash of light",
+        "You appear to freeze in time forever",
+        "You appear to speed up"
+      ],
+      "answer_comment": "Relativity dictates that you would appear to slow down and freeze forever at the horizon, a paradox we break down in 'Every Impossible Discovery James Webb Made': https://youtu.be/ymBjPj9Zv8o"
     },
     {
       "type": "quiz",
-      "question": "How long would it take a modern commercial jet to fly as far as Voyager 1 has traveled from Earth?",
+      "question": "Which 'impossible' discovery has the James Webb Telescope recently made in the earliest parts of our universe?",
       "options": [
-        "450 years",
-        "1,200 years",
-        "2,800 years",
-        "5,500 years"
+        "Stars made of liquid diamond",
+        "Massive galaxies that shouldn't exist",
+        "Evidence of a second Big Bang",
+        "A galaxy shaped like a perfect cube"
       ],
-      "answer_comment": "It would take over 2,800 years of non-stop flying; see how we’re now peering past our neighborhood to the universe's first stars: https://youtu.be/eekTsXNLN3k"
-    },
-    {
-      "type": "quiz",
-      "question": "Inside a black hole, which of these physical properties is mathematically predicted to swap places?",
-      "options": [
-        "Mass and Gravity",
-        "Space and Time",
-        "Light and Dark",
-        "Matter and Energy"
-      ],
-      "answer_comment": "Space and time swap roles as you fall toward the singularity, a cosmic mystery explored in our new documentary on the first stars: https://youtu.be/eekTsXNLN3k"
+      "answer_comment": "JWST discovered massive, mature galaxies in the 'dawn of time' that defy our current laws of physics, as seen in our full documentary: https://youtu.be/ymBjPj9Zv8o"
     }
   ]
 }
