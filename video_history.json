@@ -571,5 +571,19 @@
       "NASA Found Where Life is Hiding on Mars"
     ],
     "last_rescued_at": "2027-01-01T16:48:44Z"
+  },
+  {
+    "video_id": "tfqJInwWi5g",
+    "title": "Titanium vs Neutron Star Gravity",
+    "topic": "Neutron Star Material Stress Test",
+    "mode": "short",
+    "blender_scene": "gravity_crush",
+    "engine_version": "v15_blender_3d",
+    "niche": "space",
+    "voice": "gemini:Orus",
+    "rescue_count": 0,
+    "playlist_added": true,
+    "localized": true,
+    "created_at": "2027-01-01T23:00:09Z"
   }
 ]
