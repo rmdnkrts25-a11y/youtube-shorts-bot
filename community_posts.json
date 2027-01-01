@@ -1,39 +1,39 @@
 {
-  "updated_at": "2026-12-31T16:33:07Z",
-  "featured_long_video": "https://youtu.be/ymBjPj9Zv8o",
+  "updated_at": "2027-01-01T16:49:27Z",
+  "featured_long_video": "https://youtu.be/thfLifdMHdw",
   "polls": [
     {
       "type": "quiz",
-      "question": "If you brought a single teaspoon of a Neutron Star back to Earth, how much would it actually weigh?",
+      "question": "If you dropped a single teaspoon of a Neutron Star onto Earth, what would it weigh?",
       "options": [
         "The weight of a blue whale",
-        "The weight of Mount Everest",
-        "The weight of the Great Pyramid",
-        "The weight of a cruise ship"
+        "100,000 tons",
+        "4 billion tons",
+        "It would weigh nothing"
       ],
-      "answer_comment": "A teaspoon of neutron star material weighs about 1 billion tons—roughly the mass of Mount Everest—one of the many cosmic anomalies explored in our 'Every Impossible Discovery James Webb Made' documentary: https://youtu.be/ymBjPj9Zv8o"
+      "answer_comment": "A teaspoon of neutron star weighs as much as Mt. Everest, a density nearly as shocking as what NASA just found beneath Mars: https://youtu.be/thfLifdMHdw"
     },
     {
       "type": "poll",
-      "question": "What would a distant observer see if they watched you fall toward the Event Horizon of a Black Hole?",
+      "question": "What would you actually see if you looked behind you while crossing a black hole's event horizon?",
       "options": [
-        "You instantly vanish",
-        "You turn into a flash of light",
-        "You appear to freeze in time forever",
-        "You appear to speed up"
+        "Total and absolute darkness",
+        "The entire history of the universe",
+        "Your own back",
+        "A bright ring of frozen light"
       ],
-      "answer_comment": "Relativity dictates that you would appear to slow down and freeze forever at the horizon, a paradox we break down in 'Every Impossible Discovery James Webb Made': https://youtu.be/ymBjPj9Zv8o"
+      "answer_comment": "Relativity suggests you'd see the universe's entire history in a flash, a phenomenon as reality-bending as our latest Mars report: https://youtu.be/thfLifdMHdw"
     },
     {
       "type": "quiz",
-      "question": "Which 'impossible' discovery has the James Webb Telescope recently made in the earliest parts of our universe?",
+      "question": "Voyager 1 is 15 billion miles away; how long does it take its telemetry signal to reach Earth?",
       "options": [
-        "Stars made of liquid diamond",
-        "Massive galaxies that shouldn't exist",
-        "Evidence of a second Big Bang",
-        "A galaxy shaped like a perfect cube"
+        "8 minutes",
+        "2 hours",
+        "22.5 hours",
+        "6 days"
       ],
-      "answer_comment": "JWST discovered massive, mature galaxies in the 'dawn of time' that defy our current laws of physics, as seen in our full documentary: https://youtu.be/ymBjPj9Zv8o"
+      "answer_comment": "It takes 22.5 hours for light to travel that distance, yet the most vital signal in space was just detected deep under Mars: https://youtu.be/thfLifdMHdw"
     }
   ]
 }

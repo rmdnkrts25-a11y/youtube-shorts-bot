@@ -554,7 +554,7 @@
   },
   {
     "video_id": "thfLifdMHdw",
-    "title": "NASA Found Where Life is Hiding on Mars",
+    "title": "NASA Just Found Life Hiding Deep Beneath Mars",
     "topic": "Martian Sub-surface Life Discovery",
     "mode": "long",
     "engine_version": "v14_breaking_doc",
@@ -562,10 +562,14 @@
     "niche": "space",
     "voice": "gemini:Orus",
     "archetype": "Hostile Exoplanets & Hidden Ocean Moons",
-    "rescue_count": 0,
+    "rescue_count": 1,
     "playlist_added": true,
     "localized": true,
     "book_reference": "The Case for Mars by Robert Zubrin",
-    "created_at": "2026-12-31T22:16:59Z"
+    "created_at": "2026-12-31T22:16:59Z",
+    "previous_titles": [
+      "NASA Found Where Life is Hiding on Mars"
+    ],
+    "last_rescued_at": "2027-01-01T16:48:44Z"
   }
 ]
