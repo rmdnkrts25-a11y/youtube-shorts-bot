@@ -1,43 +1,58 @@
 {
-  "updated_at": "2027-01-01T16:49:08Z",
+  "updated_at": "2027-01-02T15:27:31Z",
   "api_level": "level_3_full",
   "monetization_progress": {
     "subscribers": 52,
     "target_subs": 1000,
-    "watch_hours_90d": 104.03,
+    "watch_hours_90d": 110.08,
     "target_watch_hours": 4000,
-    "avg_view_duration_sec": 29.0,
-    "avg_view_pct": 39.7,
-    "us_watch_share_pct": 87.2,
+    "avg_view_duration_sec": 30.0,
+    "avg_view_pct": 40.2,
+    "us_watch_share_pct": 87.0,
     "top_countries": [
       {
         "country": "US",
-        "watch_share_pct": 87.2,
-        "views": 15643
+        "watch_share_pct": 87.0,
+        "views": 16040
       },
       {
         "country": "GB",
-        "watch_share_pct": 4.8,
-        "views": 693
+        "watch_share_pct": 4.7,
+        "views": 717
       },
       {
         "country": "CA",
         "watch_share_pct": 3.4,
-        "views": 599
+        "views": 629
       },
       {
         "country": "IN",
         "watch_share_pct": 2.6,
-        "views": 658
+        "views": 686
       },
       {
-        "country": "AU",
-        "watch_share_pct": 1.9,
-        "views": 219
+        "country": "PL",
+        "watch_share_pct": 2.2,
+        "views": 97
       }
     ]
   },
   "top_longs": [
+    {
+      "video_id": "WaB_b8k_NqM",
+      "title": "Webb Just Found the Universe’s First Stars and Hidden Oceans",
+      "topic": "First Stars and Hidden Ocean Moons",
+      "mode": "long",
+      "sim_type": "",
+      "voice": "gemini:Charon",
+      "archetype": "Hostile Exoplanets & Hidden Ocean Moons",
+      "views": 222,
+      "likes": 1,
+      "watch_minutes": 126.0,
+      "avg_view_pct": 25.7,
+      "subs_gained": 0,
+      "score": 428.79
+    },
     {
       "video_id": "eekTsXNLN3k",
       "title": "James Webb Just Found the Universe's Very First Stars",
@@ -48,40 +63,25 @@
       "archetype": "Hostile Exoplanets & Hidden Ocean Moons",
       "views": 141,
       "likes": 0,
-      "watch_minutes": 49.0,
-      "avg_view_pct": 34.4,
+      "watch_minutes": 66.0,
+      "avg_view_pct": 36.0,
       "subs_gained": 0,
-      "score": 192.94
+      "score": 243.89
     },
     {
-      "video_id": "WaB_b8k_NqM",
-      "title": "Webb Just Found the Universe’s First Stars and Hidden Oceans",
-      "topic": "First Stars and Hidden Ocean Moons",
+      "video_id": "ymBjPj9Zv8o",
+      "title": "Every Impossible Discovery James Webb Made (Full Documentary)",
+      "topic": "Every Impossible Discovery James Webb Made 2022-2026 Complete Anthology",
       "mode": "long",
       "sim_type": "",
-      "voice": "gemini:Charon",
+      "voice": "en-US-BrianNeural",
       "archetype": "Hostile Exoplanets & Hidden Ocean Moons",
-      "views": 201,
+      "views": 167,
       "likes": 1,
-      "watch_minutes": 43.0,
-      "avg_view_pct": 35.3,
+      "watch_minutes": 57.0,
+      "avg_view_pct": 32.7,
       "subs_gained": 0,
-      "score": 188.46
-    },
-    {
-      "video_id": "alpFFk4A7Pg",
-      "title": "Voyager 1: What NASA Detected Past the Edge of Space",
-      "topic": "Voyager 1 Interstellar Discovery",
-      "mode": "long",
-      "sim_type": "",
-      "voice": "gemini:Charon",
-      "archetype": "Deep-Time Cosmic Journey & Scale Perspective",
-      "views": 4,
-      "likes": 0,
-      "watch_minutes": 28.0,
-      "avg_view_pct": 74.2,
-      "subs_gained": 0,
-      "score": 143.79
+      "score": 221.87
     }
   ],
   "bottom_longs": [
@@ -93,27 +93,12 @@
       "sim_type": "",
       "voice": "gemini:Orus",
       "archetype": "Hostile Exoplanets & Hidden Ocean Moons",
-      "views": 5,
+      "views": 10,
       "likes": 0,
       "watch_minutes": 0.0,
       "avg_view_pct": 0.0,
       "subs_gained": 0,
-      "score": 1.75
-    },
-    {
-      "video_id": "ymBjPj9Zv8o",
-      "title": "Every Impossible Discovery James Webb Made (Full Documentary)",
-      "topic": "Every Impossible Discovery James Webb Made 2022-2026 Complete Anthology",
-      "mode": "long",
-      "sim_type": "",
-      "voice": "en-US-BrianNeural",
-      "archetype": "Hostile Exoplanets & Hidden Ocean Moons",
-      "views": 141,
-      "likes": 1,
-      "watch_minutes": 0.0,
-      "avg_view_pct": 0.0,
-      "subs_gained": 0,
-      "score": 25.13
+      "score": 2.01
     },
     {
       "video_id": "XmZllOvCB-Q",
@@ -128,7 +113,22 @@
       "watch_minutes": 15.0,
       "avg_view_pct": 43.8,
       "subs_gained": 0,
-      "score": 80.66
+      "score": 80.62
+    },
+    {
+      "video_id": "ZGGpkIVryPY",
+      "title": "NASA Opened 1972 Sealed Moon Rocks — Look What Was Inside",
+      "topic": "Apollo 17 1972 Sealed Moon Rocks Sulfur Discovery",
+      "mode": "long",
+      "sim_type": "",
+      "voice": "gemini:Orus",
+      "archetype": "James Webb & Cosmic Anomalies Investigation",
+      "views": 6,
+      "likes": 0,
+      "watch_minutes": 19.0,
+      "avg_view_pct": 42.5,
+      "subs_gained": 0,
+      "score": 91.69
     }
   ],
   "top_shorts": [
@@ -145,7 +145,7 @@
       "watch_minutes": 418.0,
       "avg_view_pct": 190.8,
       "subs_gained": 2,
-      "score": 1548.38
+      "score": 1546.04
     },
     {
       "video_id": "0aswKWX-aUA",
@@ -160,7 +160,7 @@
       "watch_minutes": 350.0,
       "avg_view_pct": 194.1,
       "subs_gained": 1,
-      "score": 1323.71
+      "score": 1321.86
     },
     {
       "video_id": "T0JoPcxEkds",
@@ -175,7 +175,7 @@
       "watch_minutes": 303.0,
       "avg_view_pct": 106.5,
       "subs_gained": 3,
-      "score": 1162.63
+      "score": 1159.4
     },
     {
       "video_id": "M_C5gx5KWmw",
@@ -190,7 +190,7 @@
       "watch_minutes": 307.0,
       "avg_view_pct": 93.3,
       "subs_gained": 2,
-      "score": 1128.8
+      "score": 1127.0
     }
   ],
   "bottom_shorts": [
@@ -207,7 +207,7 @@
       "watch_minutes": 8.0,
       "avg_view_pct": 61.9,
       "subs_gained": 0,
-      "score": 79.37
+      "score": 79.26
     },
     {
       "video_id": "2niYgSNSTeU",
@@ -222,62 +222,62 @@
       "watch_minutes": 14.0,
       "avg_view_pct": 120.3,
       "subs_gained": 0,
-      "score": 146.04
+      "score": 145.58
     },
     {
-      "video_id": "RNYwrVTlsA0",
-      "title": "NASA Opened Moon Rocks Sealed Since 1972",
-      "topic": "Apollo 17 Sealed Moon Rocks Short",
+      "video_id": "tfqJInwWi5g",
+      "title": "Titanium vs Neutron Star Gravity",
+      "topic": "Neutron Star Material Stress Test",
       "mode": "short",
       "sim_type": "",
-      "voice": "gemini:Charon",
+      "voice": "gemini:Orus",
       "archetype": "",
-      "views": 131,
-      "likes": 3,
-      "watch_minutes": 21.0,
-      "avg_view_pct": 82.9,
-      "subs_gained": 1,
-      "score": 163.15
+      "views": 388,
+      "likes": 1,
+      "watch_minutes": 0.0,
+      "avg_view_pct": 0.0,
+      "subs_gained": 0,
+      "score": 148.93
     }
   ],
   "double_down_topics": [
-    "High-density physics mechanics (Neutron stars, Quasar scale shocks)",
-    "Black hole internal event-horizon simulations (telemetry_diagram style)",
-    "JWST Population III 'First Stars' and pristine galaxy detection",
-    "Interstellar frontier discoveries (Voyager 1 & deep-space telemetry)"
+    "Black Hole Interior Physics & Event Horizon Simulations",
+    "Neutron Star Density & Exotic Material Stress Tests",
+    "JWST Population III (First Stars) & Pristine Galaxy Discoveries",
+    "Hidden Ocean Moons & Extreme Exoplanet Habitability"
   ],
   "avoid_patterns": [
     "Passive black-screen sleep loops and static image slideshows",
-    "Generic 'Life on Mars' clickbait with zero retention data",
-    "Low-authority robotic voices like en-US-BrianNeural"
+    "Low-stakes historical NASA archives like Moon rock analysis",
+    "News-heavy Shorts lacking procedural simulation telemetry"
   ],
   "preferred_short_hooks": [
-    "This star is denser than reality (using gravity_drop sim)",
-    "What happens every second inside [Object] (using telemetry_diagram)",
-    "3 Terrifying Facts about [Specific Quasar] (using scale_zoom)"
+    "What happens every second inside [Object]?",
+    "This [Object] is denser than reality: [Simulation Result]",
+    "3 Terrifying Facts about [Object] You Wish Were Fake"
   ],
   "preferred_long_hooks": [
-    "Webb Just Found the Universe's First Stars",
-    "What NASA Detected Past the Edge of Space",
-    "The Impossible [Object] That Breaks Physics"
+    "Webb Just Found [Discovery]: The Universe is Broken",
+    "The Universe's First [Object] Just Changed Everything",
+    "Every Impossible Discovery James Webb Made (Full Documentary)"
   ],
   "preferred_voice": "gemini:Alnilam",
   "sequel_candidate": {
-    "video_id": "eekTsXNLN3k",
-    "title": "James Webb Just Found the Universe's Very First Stars",
-    "topic": "JWST GN-z11 Hebe Population III First Stars & LAP1-B Pristine Galaxy Discovery",
+    "video_id": "WaB_b8k_NqM",
+    "title": "Webb Just Found the Universe’s First Stars and Hidden Oceans",
+    "topic": "First Stars and Hidden Ocean Moons",
     "mode": "long",
     "sim_type": "",
-    "voice": "gemini:Orus",
+    "voice": "gemini:Charon",
     "archetype": "Hostile Exoplanets & Hidden Ocean Moons",
-    "views": 141,
-    "likes": 0,
-    "watch_minutes": 49.0,
-    "avg_view_pct": 34.4,
+    "views": 222,
+    "likes": 1,
+    "watch_minutes": 126.0,
+    "avg_view_pct": 25.7,
     "subs_gained": 0,
-    "score": 192.94
+    "score": 428.79
   },
-  "weekly_diagnosis": "High-retention Shorts (>190% view percentage) are proving that viewers crave extreme physics simulations and telemetry data. The immediate priority is converting this Short-form momentum into long-form watch hours by pinning 'Deep Dive' documentaries to the top of high-performing Short comments.",
+  "weekly_diagnosis": "Extreme physics simulations (Black Holes/Neutron Stars) are achieving 190%+ retention on Shorts, while JWST long-form content is the only viable path to 4,000 hours. The #1 priority is pinning 'First Stars' long-form links to high-performing Black Hole Shorts to bridge the gap between reach and watch hours.",
   "pending_rescues": [],
   "completed_rescues": [
     {
@@ -339,6 +339,16 @@
       "views_at_check": 5,
       "checked_at": "2027-01-01T16:48:43Z",
       "applied_at": "2027-01-01T16:48:44Z"
+    },
+    {
+      "video_id": "0tulipxKgF8",
+      "old_title": "The Monster That Swallows Solar Systems: M87*",
+      "suggested_title": "The Terrifying Scale of the Universe’s Largest Shadow",
+      "thumbnail_text": "TOO BIG",
+      "thumbnail_query": "M87 black hole",
+      "views_at_check": 42,
+      "checked_at": "2027-01-02T15:26:04Z",
+      "applied_at": "2027-01-02T15:26:41Z"
     }
   ],
   "playlists": {

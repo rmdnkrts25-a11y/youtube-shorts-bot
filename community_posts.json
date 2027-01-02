@@ -1,39 +1,39 @@
 {
-  "updated_at": "2027-01-01T16:49:27Z",
+  "updated_at": "2027-01-02T15:27:53Z",
   "featured_long_video": "https://youtu.be/thfLifdMHdw",
   "polls": [
     {
       "type": "quiz",
-      "question": "If you dropped a single teaspoon of a Neutron Star onto Earth, what would it weigh?",
+      "question": "How much would a single teaspoon of a Neutron Star weigh if brought back to Earth?",
       "options": [
-        "The weight of a blue whale",
-        "100,000 tons",
-        "4 billion tons",
-        "It would weigh nothing"
+        "100,000 Tons",
+        "A Great Pyramid",
+        "Mount Everest",
+        "The entire Moon"
       ],
-      "answer_comment": "A teaspoon of neutron star weighs as much as Mt. Everest, a density nearly as shocking as what NASA just found beneath Mars: https://youtu.be/thfLifdMHdw"
+      "answer_comment": "It’s Mount Everest—and if you find that density mind-blowing, wait until you see what NASA just found hiding deep beneath Mars: https://youtu.be/thfLifdMHdw"
     },
     {
       "type": "poll",
-      "question": "What would you actually see if you looked behind you while crossing a black hole's event horizon?",
+      "question": "If you fell into a Supermassive Black Hole, what would you actually see looking back at the universe?",
       "options": [
-        "Total and absolute darkness",
-        "The entire history of the universe",
-        "Your own back",
-        "A bright ring of frozen light"
+        "Total darkness",
+        "The entire history of time",
+        "A bright ring of frozen light",
+        "Infinite copies of yourself"
       ],
-      "answer_comment": "Relativity suggests you'd see the universe's entire history in a flash, a phenomenon as reality-bending as our latest Mars report: https://youtu.be/thfLifdMHdw"
+      "answer_comment": "You would see the universe's entire history flash by in a ring of light, a phenomenon as chilling as what NASA just found hiding deep beneath Mars: https://youtu.be/thfLifdMHdw"
     },
     {
       "type": "quiz",
-      "question": "Voyager 1 is 15 billion miles away; how long does it take its telemetry signal to reach Earth?",
+      "question": "Which of these 'Ocean Worlds' is now considered the most likely to harbor complex alien life?",
       "options": [
-        "8 minutes",
-        "2 hours",
-        "22.5 hours",
-        "6 days"
+        "Europa (Jupiter)",
+        "Enceladus (Saturn)",
+        "Titan (Saturn)",
+        "Mars (Subsurface)"
       ],
-      "answer_comment": "It takes 22.5 hours for light to travel that distance, yet the most vital signal in space was just detected deep under Mars: https://youtu.be/thfLifdMHdw"
+      "answer_comment": "Recent evidence points to Mars, specifically regarding the shocking biological signatures NASA just found hiding deep beneath the surface: https://youtu.be/thfLifdMHdw"
     }
   ]
 }
